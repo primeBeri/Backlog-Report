@@ -4,5 +4,15 @@
   "description": "A docked Task Report pane for the Backlog.md task Claude is working on: AC progress, current step, a Needs-you banner and a running log, all kept in the task file.",
   "license": "MIT",
   "types": "./types/index.d.ts",
-  "engines": { "claude-code": ">=2.1.352" }
+  "engines": {
+    "claude-code": ">=2.1.352"
+  },
+  "userConfig": {
+    "inProgressStatus": {
+      "type": "string",
+      "title": "In Progress status",
+      "description": "The Backlog.md status that marks the task being worked on.",
+      "default": "In Progress"
+    }
+  }
 }
