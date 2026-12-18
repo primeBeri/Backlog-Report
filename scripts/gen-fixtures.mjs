@@ -23,7 +23,7 @@ const lines = [
 const text = lines.join('\n')
 
 if (process.argv.includes('--check')) {
-  if (!existsSync(out) || readFileSync(out, 'utf8') !== text) {
+  if (!existsSync(out) || readFileSync(out, 'utf8').replace(/\r\n/g, '\n') !== text) {
     console.error('tests/fixtures/fixtures.generated.ts is out of date: run `npm run fixtures`.')
     process.exit(1)
   }
