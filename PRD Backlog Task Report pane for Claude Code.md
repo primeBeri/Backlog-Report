@@ -86,7 +86,7 @@ The Must rows make up the first release (v0.1); Should and Could rows follow in 
 | FR-13 | **Definition of Done.** Show the task’s Definition of Done items as a second checklist. | Could |
 | FR-14 | **Workspaces.** Support Backlog.md workspaces through `--project`. | Could |
 
-The log line format in implementation notes is `- [HH:MM] <state> · <step> — <note>`. Only lines in this format are shown in the log, so hand-written notes are left alone.
+The log line format in implementation notes is `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>`, in local time (for example `- [2026-12-18 14:05] working · Running tests`). Only lines in this format are shown in the log, so hand-written notes are left alone. The date is included from the first release so a log that spans several days can be ordered, and the parser never has to accept an older, undated format.
 
 ## Non-functional requirements
 
@@ -114,7 +114,7 @@ Development is test-first: write a failing test for each acceptance criterion, m
 Release acceptance criteria (v0.1):
 
 - [ ] Given one task in In Progress, `/report` opens the pane showing its ID, title and “2 / 5” AC.
-- [ ] Given `report_progress` with `checkAc: [3]`, the CLI receives `task edit <id> --check-ac 3 --append-notes "- [HH:MM] working · …"` and the pane shows 3 / 5 within 2 s.
+- [ ] Given `report_progress` with `checkAc: [3]`, the CLI receives `task edit <id> --check-ac 3 --append-notes "- [YYYY-MM-DD HH:MM] working · …"` and the pane shows 3 / 5 within 2 s.
 - [ ] Given state `blocked` with a note, the banner shows the note and a toast fires once.
 - [ ] Given a hand-written line in implementation notes, it does not appear in the log.
 - [ ] Given Claude edits the task with the CLI directly (not the tool), the pane still updates through the watch.

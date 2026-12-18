@@ -31,7 +31,7 @@ All engine/mods-API calls go through one thin adapter module.
 ## Hard constraints
 
 - **CLI only.** Never parse or write the Markdown task files directly; all reads use `backlog … --json`, all writes use `backlog task edit` so Backlog.md's own validation applies (e.g. Done is refused while AC are open). The mod must not integrate through the Backlog.md MCP server, which is removed in the 2.0 line.
-- **Log line format** in implementation notes: `- [HH:MM] <state> · <step> — <note>`. Only lines matching this format appear in the log; hand-written notes must be ignored.
+- **Log line format** in implementation notes: `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>` (local time, for example `- [2026-12-18 14:05] working · Running tests`; see decision-1). Only lines matching this format appear in the log; hand-written notes must be ignored.
 - **`schemaVersion`**: the JSON is expected at `schemaVersion: 2`. On any other version, show a version error and draw no task data.
 - **Active task selection**: the task in the configured "In Progress" status; if several, the one last set by `report_progress` or `/report <id>`; if none, an empty state naming the command.
 - **Coexistence with backlog-pane**: no shared state; this mod's command is `/report`, never `/backlog`.
