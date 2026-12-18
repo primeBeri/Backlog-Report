@@ -1,0 +1,162 @@
+# PRD: Backlog Task Report pane for Claude Code
+
+Dec 18, 2026
+
+## Summary
+
+Build **backlog-report**: a Claude Code mod that docks a focused report pane beside the chat. It shows the Backlog.md task Claude is working on right now: acceptance criteria ticking off, the current step, blockers, and a running log. Everything is read from and written to the Backlog.md task file, so the report outlives the session and sits in git.
+
+No existing mod does this. [backlog-pane](https://github.com/ezmg/backlog-pane) is a board for browsing and editing tasks. Progress mods such as [cc-progress](https://github.com/razorback16/cc-progress) and [ccprogress](https://github.com/amigoer/ccprogress) track the session, not a Backlog.md task, and lose their state when the session ends. The recommendation is a small, separate mod that runs alongside backlog-pane rather than a fork of it. Whether to propose it upstream instead is an open question (see Risks).
+
+## Problem and context
+
+During long runs, the only way to know where Claude is up to is to scroll the conversation, which mixes tool output, reasoning and replies. The user already plans work in [Backlog.md](https://github.com/MrLesk/Backlog.md), where each task has a description, acceptance criteria (AC), an implementation plan, implementation notes and a final summary. Those fields already hold most of a good progress report, but nothing shows them live beside the chat while Claude works.
+
+Useful facts from Backlog.md (CLI 1.57.4 on npm; the README on `main` describes a 2.0 line):
+
+- `backlog task list --json --watch` streams the full list again whenever a task changes, using a versioned schema (`schemaVersion: 2`).
+- `backlog task <id> --json` returns one task, including AC with their checked state and the `workflowHistory` of status changes.
+- `task edit` can check AC (`--check-ac 1,3`), append implementation notes (`--append-notes`) and set the final summary. Moving a task to the final status is refused while any AC is still open.
+- The README on `main` refers to the “removed 1.x MCP server”, so the CLI is the integration point to build on, not MCP.
+
+## Prior art and gap
+
+Seven community mods cover parts of this, but none shows a live report on the active Backlog.md task. Each falls into one of two groups: Backlog.md boards (planning) or session progress (ephemeral).
+
+| Mod | What it does | Backlog.md aware | Report survives the session | Gap for this need |
+| --- | --- | --- | --- | --- |
+| [backlog-pane](https://github.com/ezmg/backlog-pane) | Live kanban board in a side pane; edit tasks and AC; drafts a “Work on this task” prompt | Yes, via CLI and `--watch` | Yes (task files) | A board, not a report. No current-step view, no notes log. Its README lists “automatic sync when Claude finishes” and Definition of Done as not done yet |
+| [cc-progress](https://github.com/razorback16/cc-progress) | Dashboard pane: session stats, model-written percent and ETA, running commands, alerts for loops and stalls | No | No | Not tied to a task; costs extra model calls to estimate progress |
+| [ccprogress](https://github.com/amigoer/ccprogress) | Step checklist in the band above the prompt, plus a `/progress` pane | No | No | Its README says the Desktop app gained native task progress on 15 Oct 2026 |
+| [task-progress-reporter](https://awesomeclaudeplugins.com/fdaniel98/task-progress-reporter) | Fixed in-chat report format with weighted points and blockers | No | In the transcript only | Reports are in the main conversation, the opposite of what is wanted |
+| [ProgressCrabs](https://github.com/gkuba/ProgressCrabs) | Progress band plus a side pane of step bars | No | No | Session steps only |
+| [taskline](https://github.com/pepperonas/taskline), [cc-progress-band](https://github.com/devkinetic/cc-progress-band) | Bars above the prompt, fed by JSON files | No | No | For scripts and jobs, not task reporting |
+| [work-status](https://github.com/iftahs/claude-mods/pull/1) | Side pane of plan tasks and subagents | No | No | Open pull request, not released |
+
+The gap is narrow: one task, shown as a report, kept in Backlog.md. That supports building a small mod that runs alongside backlog-pane rather than a new board.
+
+## Goals and non-goals
+
+The goal is that the user can tell, in under 5 seconds and without scrolling the chat, which task is active, how far it has got, and whether Claude needs them.
+
+Goals:
+
+1. One docked pane showing the active Backlog.md task as a report.
+2. Progress taken from verifiable facts (AC checked out of AC total), not model guesses.
+3. Every report entry written to the task file, so it is versioned in git and readable after the session.
+4. A clear “needs you” state when Claude is blocked or waiting for approval.
+5. No extra model calls and no token cost for drawing the pane.
+
+Non-goals:
+
+- A kanban board or task editing (backlog-pane does that).
+- Syncing with Jira, Redmine or other trackers.
+- Multi-agent dashboards, cost or usage meters.
+- Estimating time to finish (ETA).
+
+## Users and user stories
+
+The primary user is a solo technical lead (for example a BIM manager writing C# tooling) who gives Claude long, multi-step tasks and checks in between other work.
+
+1. As the user, I glance at the pane and see the active task’s ID, title, status and “3 of 5 criteria met”, so I know where we are.
+2. As the user, I see the current step in one line and the last few log entries, so I can tell real progress from a loop.
+3. As the user, I see a prominent “Needs you” banner, and get a toast, when Claude is blocked or waiting for plan approval.
+4. As the user, I can open yesterday’s task file and read the same log, because it was written to implementation notes.
+5. As Claude, I call one tool, `report_progress`, at each milestone; the mod updates the task file and the pane together.
+6. As the user on mobile, I see a compact version with the same facts.
+
+## Functional requirements
+
+The Must rows make up the first release (v0.1); Should and Could rows follow in later releases.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-1 | **Active task.** Pick the task in the configured “In Progress” status. If there are several, use the one last set by `report_progress` or `/report <id>`. If there are none, show an empty state that names the command. | Must |
+| FR-2 | **Pane.** `/report` opens a docked pane titled “Task Report”. It also opens by itself the first time `report_progress` is called in a session. | Must |
+| FR-3 | **Live data.** Read the task with `backlog task <id> --json`. Refresh when `backlog task list --json --watch` sends a change. Never parse the Markdown file directly. | Must |
+| FR-4 | **Header.** Show the task ID, title, status and priority, and a progress bar of AC checked out of AC total (for example 3 / 5). | Must |
+| FR-5 | **Current step and log.** Show the newest step in one line, and the 5 most recent log entries newest first, read from implementation notes. | Must |
+| FR-6 | **`report_progress` tool.** Inputs: `taskId`, `step`, `note?`, `checkAc?` (AC numbers), `state` (working, blocked, awaiting-approval, done). The tool writes through the CLI only: `--append-notes` with a timestamped line, plus `--check-ac`. | Must |
+| FR-7 | **Needs you.** For the blocked or awaiting-approval state, show a banner at the top of the pane with the reason, a toast, and a status-line marker. The banner clears on the next working report. | Must |
+| FR-8 | **Prompt guidance.** Add a short system-prompt section telling Claude to call `report_progress` when it starts a task, at each AC it meets, when it is blocked, and when it finishes. | Must |
+| FR-9 | **Errors.** If the CLI is missing, there is no Backlog.md project, or the watch fails, show a plain message and a Retry button. | Must |
+| FR-10 | **Status line.** Show one entry such as `BACK-12 · 3/5 AC · Running tests`. | Should |
+| FR-11 | **Elapsed time.** Show the time since the task entered In Progress, from `workflowHistory`. | Should |
+| FR-12 | **Done card.** When the task reaches the final status, show its final summary and keep it until the next task starts. | Should |
+| FR-13 | **Definition of Done.** Show the task’s Definition of Done items as a second checklist. | Could |
+| FR-14 | **Workspaces.** Support Backlog.md workspaces through `--project`. | Could |
+
+The log line format in implementation notes is `- [HH:MM] <state> · <step> — <note>`. Only lines in this format are shown in the log, so hand-written notes are left alone.
+
+## Non-functional requirements
+
+- **Single source of truth.** Backlog.md task files hold all report data. The mod’s own state is only a cache, and rebuilding the pane from the CLI must give the same view.
+- **CLI only.** All writes go through `backlog task edit`, as backlog-pane does, so Backlog.md’s own validation still applies (for example, Done is refused while AC are open).
+- **No token cost.** Drawing the pane makes no model calls. The only cost is the short prompt section and the tool calls Claude makes.
+- **Freshness.** The pane updates within 2 seconds of a task file changing.
+- **Surfaces.** The pane works in the terminal, the desktop app, VS Code and mobile. Mobile shows a compact layout: header, banner, current step.
+- **Coexistence.** It runs alongside backlog-pane with no shared state and no conflicting commands (`/report`, not `/backlog`).
+- **Compatibility.** It checks `schemaVersion` in the JSON and shows a clear error on an unknown version, rather than drawing wrong data.
+- **Clean code.** Pure functions (a parser, a view-model builder, a command builder) are kept separate from the engine calls, so they can be tested without Claude Code.
+
+## Architecture and data flow
+
+The pane never trusts its own memory: it redraws from the task file, so a report written by the tool, by Claude running the CLI directly, or by a person editing the file all show the same way.
+
+*Diagram: Every report goes through the CLI into the task file, then back to the pane (backlog-report data flow · 7 parts)*
+
+The mod has three parts: a tool that turns reports into `backlog task edit` calls, a prompt section that tells Claude when to report, and a watcher that turns task JSON into the pane’s view model. Built with the Claude Code mods API (`$.tool.register`, `$.ui.open`, `$.ui.status`, `$.ui.toast`, `prompt.compose`, `$.process`), in TypeScript.
+
+## Acceptance criteria and test strategy
+
+Development is test-first: write a failing test for each acceptance criterion, make it pass, then refactor. Tests run with `claude plugin test` against a fake CLI that returns recorded JSON, so no real Backlog.md project is needed.
+
+Release acceptance criteria (v0.1):
+
+- [ ] Given one task in In Progress, `/report` opens the pane showing its ID, title and “2 / 5” AC.
+- [ ] Given `report_progress` with `checkAc: [3]`, the CLI receives `task edit <id> --check-ac 3 --append-notes "- [HH:MM] working · …"` and the pane shows 3 / 5 within 2 s.
+- [ ] Given state `blocked` with a note, the banner shows the note and a toast fires once.
+- [ ] Given a hand-written line in implementation notes, it does not appear in the log.
+- [ ] Given Claude edits the task with the CLI directly (not the tool), the pane still updates through the watch.
+- [ ] Given no `backlog` on PATH, the pane shows the install hint and a Retry button.
+- [ ] Given JSON with an unknown `schemaVersion`, the pane shows a version error and draws no task data.
+- [ ] With the mod and backlog-pane both loaded, both commands work and neither pane changes the other.
+
+Test layers:
+
+1. **Unit (pure).** `parseLog(notes)`, `toViewModel(taskJson)`, `buildEditArgs(report)`. These form most of the tests.
+2. **Mod tests.** Render the pane from seeded state and check the tree; call the tool and check the CLI arguments sent to the fake process.
+3. **Manual smoke test.** One real run on a sample Backlog.md project in the terminal and the desktop app before each release.
+
+## Risks, open questions and milestones
+
+| Risk | Effect | Mitigation |
+| --- | --- | --- |
+| Claude forgets to call `report_progress` | The pane goes stale | FR-8 prompt guidance; the watch still shows AC checked through the CLI; a “no report for 10 min” hint |
+| Backlog.md 2.0 changes the JSON or CLI flags | The pane breaks | The `schemaVersion` check; pin the tested CLI version in the README |
+| The mods API is in early access | Breaking changes between Claude Code releases | Keep engine calls in one thin adapter; pin the minimum Claude Code version |
+| Notes grow long on big tasks | Noise in the task file | One line per report; collapse old entries into the final summary when Done |
+| Overlap with the Desktop app’s native task progress | Duplicated information | Keep the pane task-centred and persistent, which native progress is not |
+
+Open questions:
+
+- [ ] Build a separate mod, or propose it as a “Report” view inside backlog-pane? Separate is faster to ship; upstream avoids two panes.
+- [ ] Should the log go in implementation notes or in comments? Backlog.md’s guide says notes are for execution progress and comments for discussion, which points to notes.
+- [ ] Should a session be able to report on several in-progress tasks, for example with subagents?
+- [ ] Where will it be hosted: a personal GitHub repo with a `marketplace.json`, or a work organisation?
+
+Milestones:
+
+1. **v0.1 (Must rows):** pane, the tool, the log, the Needs-you banner and errors. Built test-first.
+2. **v0.2 (Should rows):** status line, elapsed time, Done card.
+3. **v0.3 (Could rows):** Definition of Done, workspaces. Then decide on the upstream question.
+
+## Sources
+
+- [Backlog.md README](https://github.com/MrLesk/Backlog.md) and [CLI reference](https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md)
+- [backlog.md on npm](https://www.npmjs.com/package/backlog.md) (latest 1.57.4)
+- [backlog-pane](https://github.com/ezmg/backlog-pane)
+- [cc-progress](https://github.com/razorback16/cc-progress)
+- [ccprogress](https://github.com/amigoer/ccprogress)
+- [task-progress-reporter](https://awesomeclaudeplugins.com/fdaniel98/task-progress-reporter)
+- [ProgressCrabs](https://github.com/gkuba/ProgressCrabs), [taskline](https://github.com/pepperonas/taskline), [cc-progress-band](https://github.com/devkinetic/cc-progress-band), [work-status PR](https://github.com/iftahs/claude-mods/pull/1)
