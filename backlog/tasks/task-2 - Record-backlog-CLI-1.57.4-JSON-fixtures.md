@@ -1,9 +1,11 @@
 ---
 id: TASK-2
 title: Record backlog CLI 1.57.4 JSON fixtures
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T21:28:42Z'
+updated_date: '2026-12-18T23:31:27Z'
 labels: []
 milestone: m-0
 dependencies: []
@@ -30,3 +32,13 @@ Tests must run against a fake `backlog` CLI that replays recorded JSON, so no re
 - [ ] #5 Stdout, stderr and exit code are recorded for: no Backlog.md project; `task edit` moving a task to Done while AC are open
 - [ ] #6 The fixtures folder states the CLI version they were recorded with
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Create a throwaway Backlog.md 1.57.4 project in the scratchpad with tasks covering checked/open AC, log + hand-written notes, workflowHistory.
+2. Record task <id> --json and task list --json with 0, 1 and several In Progress tasks.
+3. Record a raw task list --json --watch stream across two edits, byte for byte.
+4. Record stdout/stderr/exit code for no-project and Done-with-open-AC.
+5. Derive an unknown-schemaVersion fixture from a recorded one, and write a README naming the CLI version.
+<!-- SECTION:PLAN:END -->
