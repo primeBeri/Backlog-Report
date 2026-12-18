@@ -4,6 +4,7 @@ title: Show elapsed time from workflowHistory (FR-11)
 status: To Do
 assignee: []
 created_date: '2026-12-18T21:28:53Z'
+updated_date: '2026-12-18T23:49:11Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -28,3 +29,9 @@ Knowing how long a task has been In Progress helps the user tell steady progress
 - [ ] #3 Elapsed time is hidden when there is no usable history
 - [ ] #4 The calculation is a pure function tested with an injected clock
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Found in TASK-2: backlog.md 1.57.4 exposes no workflowHistory (not in task <id> --json, not in the task file), so FR-11 needs another source of the In Progress start time before this task can be planned.
+<!-- SECTION:NOTES:END -->
