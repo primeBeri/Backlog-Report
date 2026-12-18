@@ -1,9 +1,11 @@
 ---
 id: TASK-9
 title: Implement the watcher for task list --json --watch
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T21:28:47Z'
+updated_date: '2026-12-18T23:57:54Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -24,10 +26,27 @@ The pane must update within 2 seconds of a task file changing, including changes
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Successive complete JSON values are read from the stream, including values split across chunks and several values in one chunk
+- [x] #1 Successive complete JSON values are read from the stream, including values split across chunks and several values in one chunk
 - [ ] #2 Each value triggers a refresh of the active task
 - [ ] #3 An edit made with the CLI directly, not through the tool, updates the pane within 2 s (release AC 5)
 - [ ] #4 The watch process ending or failing is reported as a watch-failed state
 - [ ] #5 The watch process is stopped when the mod unloads
 - [ ] #6 Tests use the recorded watch stream
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Failing tests in tests/watcher.test.ts: the reader on the recorded watch.raw split at every offset and as one chunk; the watch loop over the fake CLI's spawn for values, end, failure to start, no project and stop.
+2. hooks/lib/json-stream.ts: an incremental reader of complete top-level JSON values (string- and escape-aware brace matching).
+3. hooks/lib/watcher.ts: startWatch({ spawn, onValue, onFailed }) runs `backlog task list --json --watch`, calls onValue per value, reports an end or failure as watch-failed (cli-missing / no-project when that is the cause), and stop() ends the loop, which kills the child.
+4. Adapter: start the watch at session start, refresh the active task on each value, stop on session.end (the engine also kills it on unload). AC 2 and 3 are proved by mod tests with TASK-10/11.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+8 tests in tests/watcher.test.ts, red then green: the recorded 3-value watch.raw read in one chunk, split at many offsets and one character at a time; braces/escapes in strings; values handed on as they arrive; process end -> watch-failed; cannot start -> cli-missing; no-project stderr -> no-project; stop() ends the child with no failure.
+Finding: return() on an async generator suspended in an await is queued until it yields, so stop() hung. Fix: the watcher races each read against a stop signal, and the stream wrappers (fake, and the adapter's around $.process.spawn) are plain iterators whose return() acts at once, like the engine's stream which kills its child.
+AC 2, 3 and 5 need the adapter (refresh on each value, 2 s end-to-end, stop on unload) and are checked with the mod tests in TASK-10/11.
+<!-- SECTION:NOTES:END -->

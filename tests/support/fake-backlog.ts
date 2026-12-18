@@ -40,6 +40,8 @@ export class FakeWatch {
   private queue: ({ text: string } | { end: number })[] = []
   private waiter: Waiter | undefined
   starts = 0
+  /** How many watch processes were stopped or ended (the stream closed). */
+  closed = 0
 
   push(text: string): void {
     this.deliver({ text })
@@ -48,6 +50,14 @@ export class FakeWatch {
   /** Ends the watch process with an exit code. */
   end(code = 1): void {
     this.deliver({ end: code })
+  }
+
+  /** Wakes a pending read when the process is killed. */
+  cancel(): void {
+    this.queue = []
+    const waiter = this.waiter
+    this.waiter = undefined
+    waiter?.({ end: -1 })
   }
 
   private deliver(piece: { text: string } | { end: number }): void {
@@ -83,8 +93,8 @@ export type FakeBacklog = {
   missing: boolean
   /** What `$.process.run(argv)` gets: records the argv, then answers it or throws as the engine does. */
   run: (argv: readonly string[]) => CliReply
-  /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's pieces. */
-  spawn: (argv: readonly string[]) => AsyncGenerator<string, number>
+  /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's pieces and its exit code. */
+  spawn: (argv: readonly string[]) => AsyncIterator<string, number | null>
 }
 
 export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
@@ -103,14 +113,37 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
 
       return answer(argv)
     },
-    spawn: async function* (argv) {
+    spawn: argv => {
       fake.calls.push([...argv])
       if (argv[0] !== 'backlog' || fake.missing) throw notFound(argv)
       fake.watch.starts += 1
-      for (;;) {
-        const piece = await fake.watch.next()
-        if ('end' in piece) return piece.end
-        yield piece.text
+      let finished = false
+      const close = () => {
+        if (finished) return
+        finished = true
+        fake.watch.closed += 1
+        fake.watch.cancel()
+      }
+
+      // Like the engine's stream: return() ends the child at once, even mid-read.
+      return {
+        next: async () => {
+          if (finished) return { done: true, value: null }
+          const piece = await fake.watch.next()
+          if (finished) return { done: true, value: null }
+          if ('end' in piece) {
+            close()
+
+            return { done: true, value: piece.end }
+          }
+
+          return { done: false, value: piece.text }
+        },
+        return: async () => {
+          close()
+
+          return { done: true, value: null }
+        },
       }
     },
   }
@@ -133,10 +166,14 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
 
   on('process.spawn', async function* (_, e) {
     const pieces = fake.spawn(e.argv)
-    for (;;) {
-      const piece = await pieces.next()
-      if (piece.done) return { value: { code: piece.value, signal: null } }
-      yield { stream: 'stdout' as const, text: piece.value }
+    try {
+      for (;;) {
+        const piece = await pieces.next()
+        if (piece.done) return { value: { code: piece.value, signal: null } }
+        yield { stream: 'stdout' as const, text: piece.value }
+      }
+    } finally {
+      await pieces.return?.(null)
     }
   })
 
