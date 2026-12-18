@@ -4,7 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Pre-implementation. The only source of truth so far is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md). There is no package manifest, build script or test suite yet, and the folder is not a git repository. When scaffolding, add the real build/test commands to this file.
+v0.1 is being implemented (Backlog.md milestone m-0). The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+
+## Commands
+
+Requires Node 20+ and Claude Code 2.1.352 or later (`claude` on PATH). Run `npm install` once.
+
+- **Build:** `npm run build`: checks the generated fixtures are current, type-checks with `tsc` (TypeScript 7, `noEmit`; the engine loads the `.ts` sources directly), checks the adapter boundary and runs `claude plugin validate .`.
+- **Test:** `npm test`: runs every `tests/**/*.test.ts(x)` with `claude plugin test .`. There is no single-test filter; put a focused test in its own file while working if needed.
+- **Fixtures:** after changing anything under `tests/fixtures/backlog-1.57.4/`, run `npm run fixtures` to regenerate `tests/fixtures/fixtures.generated.ts` (tests cannot read files).
+- **Try it live:** `claude --plugin-dir .` in a Backlog.md project; in Git Bash set `MSYS_NO_PATHCONV=1` for headless `claude -p "/report"`.
+
+## Layout
+
+- `.claude-plugin/plugin.json`: the manifest (`engines` pins the minimum Claude Code); `types/index.d.ts`: the `$.state` contract.
+- `hooks/register.tsx`: **the adapter**, the only module that imports `claude-code` or uses `$`, `h` or JSX (enforced by `scripts/check-adapter.mjs`).
+- `hooks/lib/*.ts`: pure modules (parser, view model, edit args, selection, CLI client and watcher over injected functions, pane tree as plain nodes).
+- `tests/support/fake-backlog.ts`: the fake `backlog` CLI. The test environment has no processes, so it answers the mod's `process.run` / `process.spawn` calls by argv from recorded fixtures and records every argv.
+- `vendor/claude-code/index.d.ts`: the 2.1.352 API declarations, vendored so `tsc` works without a loaded session.
 
 ## What is being built
 
@@ -48,7 +65,7 @@ Target CLI: backlog.md 1.57.4 on npm (pin the tested version in the README).
 
 ## Testing
 
-Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. Layers:
+Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. The fake sits at the `$.process` boundary (`tests/support/fake-backlog.ts`), not on PATH. Layers:
 
 1. Unit tests on the pure functions (the bulk of the tests).
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.

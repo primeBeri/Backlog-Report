@@ -1,0 +1,16 @@
+{
+  "name": "backlog-report",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code mod: a Task Report pane for the Backlog.md task Claude is working on.",
+  "scripts": {
+    "fixtures": "node scripts/gen-fixtures.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "check:adapter": "node scripts/check-adapter.mjs",
+    "build": "node scripts/gen-fixtures.mjs --check && tsc -p tsconfig.json && node scripts/check-adapter.mjs && claude plugin validate .",
+    "test": "node scripts/gen-fixtures.mjs --check && claude plugin test ."
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

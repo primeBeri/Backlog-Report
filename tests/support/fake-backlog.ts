@@ -1,0 +1,144 @@
+// A fake `backlog` CLI for `claude plugin test`. The test environment runs no
+// processes, so the fake stands where the engine would: its hooks on
+// `process.run` and `process.spawn` sit beneath the mod, answer each argv
+// from recorded fixtures, and record every argv they receive (doc-1).
+import type { On } from 'claude-code'
+
+import { FIXTURES, type FixtureName } from '../fixtures/fixtures.generated.ts'
+
+export type CliReply = { exitCode: number; stdout: string; stderr: string }
+
+/** A route: argv after `backlog`, joined with spaces, or a test on the argv. */
+export type Route = [match: string | ((args: readonly string[]) => boolean), reply: CliReply | (() => CliReply)]
+
+export const ok = (stdout: string): CliReply => ({ exitCode: 0, stdout, stderr: '' })
+
+/** The recorded stdout, stderr and exit code of a fixture group such as `no-project.task-list`. */
+export const recorded = (base: string): CliReply => ({
+  exitCode: Number(fixture(`${base}.exitcode`).trim()),
+  stdout: fixture(`${base}.stdout`),
+  stderr: fixture(`${base}.stderr`),
+})
+
+export const fixture = (name: string): string => {
+  const text = (FIXTURES as Record<string, string>)[name]
+  if (text === undefined) throw new Error(`no fixture ${name}`)
+
+  return text
+}
+
+export const json = (name: FixtureName): string => FIXTURES[name]
+
+/** The engine's own words when a command cannot start (seen in a real session, doc-1). */
+const notFound = (argv: readonly string[]) =>
+  new Error(`$.process.run(${argv[0]}) failed to start: ENOENT: Command '${argv[0]}' not found or is in an unsafe location`)
+
+type Waiter = (piece: { text: string } | { end: number }) => void
+
+/** A watch stream the test feeds piece by piece. */
+export class FakeWatch {
+  private queue: ({ text: string } | { end: number })[] = []
+  private waiter: Waiter | undefined
+  starts = 0
+
+  push(text: string): void {
+    this.deliver({ text })
+  }
+
+  /** Ends the watch process with an exit code. */
+  end(code = 1): void {
+    this.deliver({ end: code })
+  }
+
+  private deliver(piece: { text: string } | { end: number }): void {
+    const waiter = this.waiter
+    if (waiter) {
+      this.waiter = undefined
+      waiter(piece)
+    } else {
+      this.queue.push(piece)
+    }
+  }
+
+  next(): Promise<{ text: string } | { end: number }> {
+    const piece = this.queue.shift()
+    if (piece) return Promise.resolve(piece)
+
+    return new Promise(resolve => {
+      this.waiter = resolve
+    })
+  }
+}
+
+export type FakeBacklog = {
+  /** Every argv the mod ran, `backlog` included, in order (run and spawn). */
+  calls: string[][]
+  /** The argv of `task edit` calls only. */
+  edits: () => string[][]
+  routes: Route[]
+  /** Puts a route ahead of the others, so it wins. */
+  route: (match: Route[0], reply: Route[1]) => void
+  watch: FakeWatch
+  /** When true, `backlog` is not on PATH: every run and spawn fails to start. */
+  missing: boolean
+  /** What `$.process.run(argv)` gets: records the argv, then answers it or throws as the engine does. */
+  run: (argv: readonly string[]) => CliReply
+  /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's pieces. */
+  spawn: (argv: readonly string[]) => AsyncGenerator<string, number>
+}
+
+export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
+  const fake: FakeBacklog = {
+    calls: [],
+    edits: () => fake.calls.filter(argv => argv[1] === 'task' && argv[2] === 'edit'),
+    routes: [...routes],
+    route: (match, reply) => {
+      fake.routes.unshift([match, reply])
+    },
+    watch: new FakeWatch(),
+    missing: false,
+    run: argv => {
+      fake.calls.push([...argv])
+      if (argv[0] !== 'backlog' || fake.missing) throw notFound(argv)
+
+      return answer(argv)
+    },
+    spawn: async function* (argv) {
+      fake.calls.push([...argv])
+      if (argv[0] !== 'backlog' || fake.missing) throw notFound(argv)
+      fake.watch.starts += 1
+      for (;;) {
+        const piece = await fake.watch.next()
+        if ('end' in piece) return piece.end
+        yield piece.text
+      }
+    },
+  }
+
+  const answer = (argv: readonly string[]): CliReply => {
+    const args = argv.slice(1)
+    const key = args.join(' ')
+    for (const [match, reply] of fake.routes) {
+      const hit = typeof match === 'string' ? match === key : match(args)
+      if (hit) return typeof reply === 'function' ? reply() : reply
+    }
+    if (args[0] === 'task' && args[1] === 'edit') return ok(`Updated task ${args[2]}\n`)
+
+    return { exitCode: 1, stdout: '', stderr: `fake backlog: no route for "${key}"\n` }
+  }
+
+  on('process.run', (_, e) => ({
+    value: { ...fake.run(e.argv), isStdoutTruncated: false, isStderrTruncated: false },
+  }))
+
+  on('process.spawn', async function* (_, e) {
+    const pieces = fake.spawn(e.argv)
+    for (;;) {
+      const piece = await pieces.next()
+      if (piece.done) return { value: { code: piece.value, signal: null } }
+      yield { stream: 'stdout' as const, text: piece.value }
+    }
+  })
+
+  return fake
+}

@@ -3,7 +3,7 @@ id: doc-1
 title: Mods API and test harness findings
 type: specification
 created_date: '2026-12-18T23:33:25Z'
-updated_date: '2026-12-18T23:33:29Z'
+updated_date: '2026-12-18T23:50:31Z'
 ---
 # Mods API and test harness findings (TASK-1)
 
@@ -50,3 +50,11 @@ A `ui.render` hook reads `e.surface`, one of `terminal`, `desktop`, `vscode`, `m
 ## Minimum Claude Code version
 
 2.1.352, the build on which every call above was confirmed. It is pinned in `plugin.json` as `engines: { "claude-code": ">=2.1.352" }` and stated in the README. Older builds were not tested.
+
+## Real-session probe (headless, Windows)
+
+Run with `claude -p "/spike" --plugin-dir <spike>` in a Backlog.md project on Windows 11, Claude Code 2.1.352:
+
+- `$.process.run(['backlog', '--version'])` resolves exit 0 with `1.57.4`: the engine finds the npm `.cmd` shim on PATH, so argv needs no `cmd /c` and no `.cmd` suffix.
+- A command that is not on PATH rejects with `HooksError: <plugin>: $.process.run(<cmd>) failed to start: ENOENT: Command '<cmd>' not found ...`. The CLI client treats a rejection that says `failed to start` or `ENOENT` as the CLI-missing error.
+- In Git Bash, run headless slash commands with `MSYS_NO_PATHCONV=1`, or `/report` is rewritten into a path.
