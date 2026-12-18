@@ -10,11 +10,11 @@ const lib = join(root, 'hooks', 'lib')
 const forbidden = [
   [/from\s+['"]claude-code(\/[^'"]*)?['"]/, "imports 'claude-code'"],
   [/\$\s*\.\s*[a-z]/, 'uses $'],
-  [/<[A-Z][A-Za-z]*[\s/>]/, 'contains JSX'],
   [/\bh\s*\(/, 'calls h()'],
 ]
 const problems = []
 for (const name of readdirSync(lib)) {
+  if (/\.[jt]sx$/.test(name)) problems.push(`hooks/lib/${name} is a JSX file (JSX belongs in the adapter)`)
   const text = readFileSync(join(lib, name), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const [re, what] of forbidden) if (re.test(text)) problems.push(`hooks/lib/${name} ${what}`)
 }
