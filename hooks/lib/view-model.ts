@@ -1,0 +1,73 @@
+// Task JSON → what the pane shows. The pane draws from this alone, so a report
+// written by the tool, by Claude using the CLI or by a person looks the same.
+import { parseLog, type LogEntry } from './parse-log.ts'
+import { schemaProblem, type SchemaProblem } from './schema.ts'
+
+export type Header = { id: string; title: string; status: string; priority: string | null }
+export type Progress = { checked: number; total: number; label: string }
+export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
+
+export type TaskView = {
+  kind: 'task'
+  header: Header
+  /** Null with no acceptance criteria: no progress bar is drawn. */
+  progress: Progress | null
+  current?: LogEntry
+  /** The 5 newest log entries, newest first. */
+  log: LogEntry[]
+  /** Set while the newest entry is blocked or awaiting approval. */
+  needsYou: NeedsYou | null
+}
+export type ErrorView = { kind: 'error' } & SchemaProblem
+export type ViewModel = TaskView | ErrorView
+export type CompactView = Omit<TaskView, 'log'> | ErrorView
+
+type TaskJson = {
+  id: string
+  title: string
+  status: string
+  priority?: string | null
+  acceptanceCriteriaCompleted?: number
+  acceptanceCriteriaCount?: number
+  acceptanceCriteria?: { checked: boolean }[]
+  implementationNotes?: string | null
+}
+
+const progressOf = (task: TaskJson): Progress | null => {
+  const list = task.acceptanceCriteria ?? []
+  const total = task.acceptanceCriteriaCount ?? list.length
+  const checked = task.acceptanceCriteriaCompleted ?? list.filter(ac => ac.checked).length
+  if (total <= 0) return null
+
+  return { checked, total, label: `${checked} / ${total}` }
+}
+
+const needsYouOf = (current: LogEntry | undefined): NeedsYou | null =>
+  current && (current.state === 'blocked' || current.state === 'awaiting-approval')
+    ? { state: current.state, reason: current.note || current.step }
+    : null
+
+/** Builds the pane's view model from `backlog task <id> --json` output (parsed). */
+export const toViewModel = (json: unknown): ViewModel => {
+  const problem = schemaProblem(json, 'task-view')
+  if (problem) return { kind: 'error', ...problem }
+  const task = (json as { task: TaskJson }).task
+  const log = parseLog(task.implementationNotes)
+
+  return {
+    kind: 'task',
+    header: { id: task.id, title: task.title, status: task.status, priority: task.priority ?? null },
+    progress: progressOf(task),
+    ...(log.current ? { current: log.current } : {}),
+    log: log.entries,
+    needsYou: needsYouOf(log.current),
+  }
+}
+
+/** The mobile layout's facts: header, banner and current step. */
+export const compactViewModel = (vm: ViewModel): CompactView => {
+  if (vm.kind === 'error') return vm
+  const { log: _log, ...compact } = vm
+
+  return compact
+}
