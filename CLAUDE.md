@@ -10,7 +10,7 @@ v0.1 is being implemented (Backlog.md milestone m-0). The spec is [PRD Backlog T
 
 Requires Node 20+ and Claude Code 2.1.352 or later (`claude` on PATH). Run `npm install` once.
 
-- **Build:** `npm run build`: checks the generated fixtures are current, type-checks with `tsc` (TypeScript 7, `noEmit`; the engine loads the `.ts` sources directly), checks the adapter boundary and runs `claude plugin validate .`.
+- **Build:** `npm run build`: checks the generated fixtures are current, type-checks with `tsc` (TypeScript 7, `noEmit`; the engine loads the `.ts` sources directly; needs `.claude-plugin/types/`, see Layout), checks the adapter boundary and runs `claude plugin validate .`.
 - **Test:** `npm test`: runs every `tests/**/*.test.ts(x)` with `claude plugin test .`. There is no single-test filter; put a focused test in its own file while working if needed.
 - **Fixtures:** after changing anything under `tests/fixtures/backlog-1.57.4/`, run `npm run fixtures` to regenerate `tests/fixtures/fixtures.generated.ts` (tests cannot read files).
 - **Try it live:** `claude --plugin-dir .` in a Backlog.md project; in Git Bash set `MSYS_NO_PATHCONV=1` for headless `claude -p "/report"`.
@@ -21,7 +21,7 @@ Requires Node 20+ and Claude Code 2.1.352 or later (`claude` on PATH). Run `npm 
 - `hooks/register.tsx`: **the adapter**, the only module that imports `claude-code` or uses `$`, `h` or JSX (enforced by `scripts/check-adapter.mjs`).
 - `hooks/lib/*.ts`: pure modules (parser, view model, edit args, selection, CLI client and watcher over injected functions, pane tree as plain nodes).
 - `tests/support/fake-backlog.ts`: the fake `backlog` CLI. The test environment has no processes, so it answers the mod's `process.run` / `process.spawn` calls by argv from recorded fixtures and records every argv.
-- `vendor/claude-code/index.d.ts`: the 2.1.352 API declarations, vendored so `tsc` works without a loaded session.
+- `.claude-plugin/types/` (gitignored): the Claude Code API declarations `tsc` reads. Claude Code writes them each time it loads the mod in an interactive `claude --plugin-dir .` session; they are Anthropic's and are not committed. Without them `npm run build` skips the type check with a warning (`scripts/typecheck.mjs`).
 
 ## What is being built
 
@@ -71,7 +71,7 @@ Test-first: write a failing test for each acceptance criterion in the PRD before
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.
 3. Manual smoke test on a real Backlog.md project (terminal and desktop) before each release.
 
-The test kit does not check a tool's output shape, and the vendored types say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
+The test kit does not check a tool's output shape, and the API declarations say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->

@@ -89,6 +89,8 @@ npm test        # claude plugin test . (unit and mod tests against a fake backlo
 claude --plugin-dir .   # try it live in a Backlog.md project
 ```
 
+The type check reads the Claude Code API declarations that Claude Code writes into `.claude-plugin/types/` when it loads the mod. They are not in this repository, so run `claude --plugin-dir .` here once before the first build; until then `npm run build` skips the type check with a warning.
+
 The tests run with `claude plugin test` against recorded backlog 1.57.4 output (`tests/fixtures/backlog-1.57.4/`), so no real Backlog.md project is needed. `hooks/register.tsx` is the only module that touches the Claude Code mods API; everything under `hooks/lib/` is plain TypeScript.
 
 ## Licence

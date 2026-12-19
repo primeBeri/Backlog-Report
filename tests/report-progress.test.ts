@@ -64,7 +64,7 @@ test('checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5', asy
  * Claude Code 2.1.353 refuses a plugin tool's result unless it is a string, an
  * array of content blocks or undefined ("a result that does not match its
  * output shape"), and the model then reads the call as failed although the
- * edit landed. The vendored 2.1.352 types say `unknown` and the test kit does
+ * edit landed. The 2.1.352 API declarations say `unknown` and the test kit does
  * not check the shape, so this test does.
  */
 const isContentBlocks = (value: unknown) =>

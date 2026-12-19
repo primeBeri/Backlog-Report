@@ -14,5 +14,11 @@
     "jsxFactory": "h",
     "jsxFragmentFactory": "Fragment"
   },
-  "include": ["vendor", "hooks", "types", "tests"]
+  "include": [
+    ".claude-plugin/types/claude-code/index.d.ts",
+    ".claude-plugin/types/claude-code-tools/index.d.ts",
+    "hooks",
+    "types",
+    "tests"
+  ]
 }

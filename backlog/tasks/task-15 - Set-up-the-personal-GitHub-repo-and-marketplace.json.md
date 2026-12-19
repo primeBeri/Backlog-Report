@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T12:20:23Z'
+updated_date: '2026-12-19T12:28:18Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -50,4 +50,6 @@ WAITING FOR THE USER: creating or publishing the public GitHub repo (AC 1, 2) an
 2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16. (#3 and #4, as intended.)
 
 2026-12-19: the user confirmed MIT. Added LICENSE (Copyright (c) 2026 primeBeri), 'license': 'MIT' in package.json, and a LICENSE link in the README. Before pushing, the user is deciding whether the vendored vendor/claude-code/index.d.ts may be published.
+
+2026-12-19: the user chose to remove the vendored Claude Code declarations (vendor/claude-code/index.d.ts) before publishing. They are Anthropic's, carry no licence and are not open source. tsc now reads the copy Claude Code writes into the gitignored .claude-plugin/types/ on an interactive load. scripts/typecheck.mjs skips the check with a warning when that copy is missing. The unpushed history of feat/v0.1 was rewritten so the file never appears in it.
 <!-- SECTION:NOTES:END -->
