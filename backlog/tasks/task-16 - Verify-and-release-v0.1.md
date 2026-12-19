@@ -1,11 +1,11 @@
 ---
 id: TASK-16
 title: Verify and release v0.1
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T12:11:14Z'
+updated_date: '2026-12-19T12:33:35Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -39,7 +39,7 @@ v0.1 is the Must rows of the PRD. It is done only when every release acceptance 
 - [x] #1 Each of the PRD's 8 release acceptance criteria is covered by a passing automated test
 - [x] #2 With the mod and backlog-pane both loaded, both commands work and neither pane changes the other
 - [x] #3 A manual smoke test on a sample Backlog.md project passes in the terminal and the desktop app
-- [ ] #4 The release is tagged v0.1.0
+- [x] #4 The release is tagged v0.1.0
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -91,4 +91,25 @@ Desktop app and backlog-pane checks passed (user, 2026-12-19):
 - Desktop app: the mod was installed from the local marketplace and steps 1-7 run in the Code tab. Pass.
 - Beside backlog-pane (ezmg/backlog-pane): /backlog and /report both work, each edits the other's view only through the task file, and neither pane's own state changes. Pass.
 AC #2 and #3 checked. Only AC #4 (tag v0.1.0) remains. It waits for TASK-15 (publish the repo, merge feat/v0.1 into main), then the user tags main.
+
+2026-12-19: tagged v0.1.0, an annotated tag on main at 78c2563 (after PR #1 and PR #2), and pushed it to origin at the user's request.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+v0.1 of backlog-report is verified and released as tag v0.1.0 on github.com/primeBeri/Backlog-Report.
+
+Automated: npm test gives 97 pass, with a test named for each of the PRD's 8 release AC. AC 8 runs against an inline backlog-pane stand-in. npm run build passes.
+Manual, by the user on Claude Code 2.1.353:
+- the 10-step terminal smoke test (report_progress, several AC in one call, blocked and awaiting-approval banners, /report <id>, watch stop and Retry, no project, CLI missing)
+- the desktop app run
+- the check beside the real backlog-pane
+All passed.
+
+Found and fixed during verification:
+- backlog.md 1.57.4 reads '--check-ac 1,3' as 1 only. buildEditArgs now sends one flag per AC, and the AC records for TASK-1 to TASK-15 were repaired.
+- Claude Code 2.1.353 refuses a plugin tool's non-string result, so report_progress returns a string. A test checks it.
+
+Follow-ups, not v0.1: the Should/Could tasks TASK-17 to TASK-27 for v0.2 and v0.3.
+<!-- SECTION:FINAL_SUMMARY:END -->
