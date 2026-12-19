@@ -2,6 +2,8 @@
 
 Recorded with **backlog.md 1.57.4** (`backlog --version` → `1.57.4`, Windows x64 build) on 2026-12-18, from a throwaway project initialised with `backlog init Sample --defaults --task-prefix back`. Nothing here is hand-made except the two files marked *derived*.
 
+The v0.2 files (marked *recorded 2026-12-19*) came from a second throwaway project set up the same way, with BACK-1's notes written in one `--append-notes` call so they match `task.BACK-1.json` exactly.
+
 The fake `backlog` CLI in the tests replays these files by argv (see `tests/support/fake-backlog.ts`). They are turned into a TypeScript module by `npm run fixtures`, because the test environment cannot read files.
 
 ## Task JSON (`backlog task <id> --json`)
@@ -12,6 +14,8 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 | `task.BACK-1.after-check-ac-3.json` | The same task after `task edit BACK-1 --check-ac 3 --append-notes "…"`: 3 of 5 AC |
 | `task.BACK-2.json` | To Do, no AC, no notes |
 | `task.BACK-3.json` | In Progress, 0 of 1 AC |
+| `task.BACK-1.done.json` | Recorded 2026-12-19 (v0.2): the same task (same notes) after `--check-ac 3 --check-ac 4 --check-ac 5 --final-summary "…" -s Done`: 5 of 5 AC, `finalSummary` set, and its own `dependencyGraph` node `completed: true` |
+| `task.BACK-3.done-no-summary.json` | Recorded 2026-12-19 (v0.2): BACK-3 after `-s Done` with no final summary: `finalSummary: null`, `completed: true` |
 | `task.BACK-1.unknown-schema.json` | *Derived* from `task.BACK-1.json` with `schemaVersion` set to 99 |
 
 ## Task lists (`backlog task list --json`)
@@ -21,6 +25,7 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 | `task-list.none-in-progress.json` | none |
 | `task-list.one-in-progress.json` | BACK-1 |
 | `task-list.several-in-progress.json` | BACK-1 and BACK-3 |
+| `task-list.back-1-done.json` | none: BACK-1 and BACK-3 Done, BACK-2 To Do (recorded 2026-12-19, v0.2) |
 | `task-list.schema-2.json` | *Derived* from the one-in-progress list with `schemaVersion` set to 2 |
 
 ## Watch stream (`backlog task list --json --watch`)
@@ -42,5 +47,6 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 
 - **`schemaVersion` is 1**, not 2, on every JSON output (`kind` is `task-list` or `task-view`). See decision-2: the mod expects 1.
 - **No `workflowHistory`**: neither `task <id> --json` nor the task file holds one, so FR-11 (elapsed time, v0.2) needs another source.
+- **The final status is visible as `completed`**: `task <id> --json` marks the task's own node in `dependencyGraph.nodes` `completed: true` once it is in the final status, whatever that status is named. The Done card (FR-12) reads it (decision-6).
 - **Done is not refused while AC are open**: the CLI accepts the move. The refusals it does make (an AC index out of range, an unknown task) are recorded for the tool's error path.
 - **`--check-ac` takes one index per flag**, not a comma list as the PRD's `--check-ac 1,3` suggests. 1.57.4 reads the leading integer of the value, so `--check-ac 1,3` checks #1 alone and still exits 0 with `Updated task`. Repeat the flag (`--check-ac 1 --check-ac 3`); `buildEditArgs` does, and the fake CLI reads the flag the same way. Found 2026-12-19 in a scratch project.

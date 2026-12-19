@@ -7,10 +7,13 @@
 //    the task most likely being worked on now (the fallback FR-1 left open).
 // 3. With none In Progress, the pinned task if it still exists (an explicit
 //    /report <id> on a To Do or finished task still shows it).
-// 4. Otherwise an empty state that names the command.
+// 4. Otherwise the last task shown In Progress this session, on condition
+//    the CLI shows it in its final status (FR-12, decision-6): the Done card
+//    stays until another task becomes active. The caller checks the condition.
+// 5. Otherwise an empty state that names the command.
 
 export type TaskSummary = { id: string; status: string; updatedAt: string | null; createdAt: string | null }
-export type ActiveTask = { kind: 'task'; taskId: string } | { kind: 'empty'; message: string }
+export type ActiveTask = { kind: 'task'; taskId: string; onlyIfDone?: true } | { kind: 'empty'; message: string }
 
 export const DEFAULT_IN_PROGRESS = 'In Progress'
 
@@ -30,6 +33,7 @@ export const selectActiveTask = (
   tasks: readonly TaskSummary[],
   pinned: string | null,
   inProgress: string = DEFAULT_IN_PROGRESS,
+  lastActive: string | null = null,
 ): ActiveTask => {
   const pin = pinned ? tasks.find(task => same(task.id, pinned)) : undefined
   const working = tasks.filter(task => same(task.status, inProgress))
@@ -37,6 +41,8 @@ export const selectActiveTask = (
   const [newest] = [...working].sort(newestFirst)
   if (newest) return { kind: 'task', taskId: newest.id }
   if (pin) return { kind: 'task', taskId: pin.id }
+  const last = lastActive ? tasks.find(task => same(task.id, lastActive)) : undefined
+  if (last) return { kind: 'task', taskId: last.id, onlyIfDone: true }
 
   return { kind: 'empty', message: emptyMessage(inProgress) }
 }

@@ -16,6 +16,8 @@ export type BacklogReportTaskView = {
   current?: BacklogReportLogEntry
   log: BacklogReportLogEntry[]
   needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
+  /** Present only when the task is in its final status: the pane draws the Done card. */
+  done?: { summary: string | null }
 }
 
 export type BacklogReportView =
@@ -39,6 +41,8 @@ declare module 'claude-code' {
       announced: string | null
       /** The status line last sent (FR-10 entry or FR-7 marker); null when clear. */
       status: string | null
+      /** The task last shown in the In Progress status this session (FR-12 Done card); null when none. */
+      lastActive: string | null
     }
   }
 }

@@ -48,6 +48,16 @@ const banner = (vm: TaskView): PaneNode | undefined =>
 const currentStep = (vm: TaskView): PaneNode =>
   text(vm.current ? `Now: ${vm.current.step}` : 'Now: no report yet', { wrap: 'truncate-end' })
 
+export const DONE_PLACEHOLDER = 'No final summary was written.'
+
+/** FR-12: in place of the step and log once the task is in its final status. */
+const doneCard = (vm: TaskView): PaneNode =>
+  box(
+    { flexDirection: 'column', borderStyle: 'round', borderColor: 'success', paddingX: 1 },
+    text('Done', { bold: true, color: 'success' }),
+    vm.done?.summary ? text(vm.done.summary, { wrap: 'wrap' }) : text(DONE_PLACEHOLDER, { dimColor: true }),
+  )
+
 const log = (vm: TaskView): PaneNode =>
   box(
     { flexDirection: 'column' },
@@ -72,6 +82,8 @@ export const buildPaneTree = (state: PaneState, layout: Layout): PaneNode => {
       )
     }
     case 'task':
+      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, header(state.vm), doneCard(state.vm))
+
       return layout === 'compact'
         ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm))
         : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm), log(state.vm))

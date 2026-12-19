@@ -52,8 +52,9 @@ const pinnedAtom = atom({ plugin: 'backlog-report', key: 'pinned' } as const, nu
 const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as const, false)
 const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as const, null)
 const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
+const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-1' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-2' })
 
 const clientFor = ($: $): BacklogClient => createBacklogClient(argv => $.process.run(argv))
 
@@ -102,6 +103,8 @@ const summary = (state: PaneState, asked: string | undefined): string => {
   return `${missing}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
 }
 
+const sameStatus = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 // Module state: a reload starts it over, and session.start runs again after one.
 let inProgress = DEFAULT_IN_PROGRESS
 let watch: Watch | undefined
@@ -112,8 +115,11 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   generation += 1
   const mine = generation
   const pinned = await read($, pinnedAtom)
-  const state = await computePaneState({ client: clientFor($), pinned, inProgress, ...(list === undefined ? {} : { list }) })
+  const lastActive = await read($, lastActiveAtom)
+  const state = await computePaneState({ client: clientFor($), pinned, inProgress, lastActive, ...(list === undefined ? {} : { list }) })
   if (mine === generation) {
+    // FR-12: remember the task last shown In Progress, so its Done card can follow.
+    if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
     await update($, viewAtom, (): PaneState => state)
     await announce($, state)
   }

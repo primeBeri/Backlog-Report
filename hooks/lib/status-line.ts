@@ -19,7 +19,8 @@ const cut = (text: string, max: number): string => {
 
 /** The status line for a pane state; null for none. Loading has no line of its own (see statusChange). */
 export const statusLine = (state: PaneState): StatusShown => {
-  if (state.kind !== 'task') return null
+  // A Done card (FR-12) is no active task: no entry.
+  if (state.kind !== 'task' || state.vm.done) return null
   const marker = needsYouStatus(state)
   if (marker) return marker
   const { header, progress, current } = state.vm

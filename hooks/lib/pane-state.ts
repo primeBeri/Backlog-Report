@@ -2,7 +2,7 @@
 // state is only a cache of this): list → active task → task JSON → view model.
 import type { BacklogClient, CliErrorCode } from './backlog-client.ts'
 import { schemaProblem } from './schema.ts'
-import { selectActiveTask, type TaskSummary } from './select-active-task.ts'
+import { emptyMessage, selectActiveTask, type TaskSummary } from './select-active-task.ts'
 import { toViewModel, type TaskView } from './view-model.ts'
 
 export type PaneErrorCode = CliErrorCode | 'watch-failed' | 'schema' | 'bad-json'
@@ -20,11 +20,13 @@ export type RefreshInput = {
   /** The pinned task id (report_progress or /report <id>), or null. */
   pinned: string | null
   inProgress: string
+  /** The last task shown In Progress this session (FR-12); null when none. */
+  lastActive?: string | null
   /** A task list already in hand (a watch value); read from the CLI when absent. */
   list?: unknown
 }
 
-export const computePaneState = async ({ client, pinned, inProgress, list }: RefreshInput): Promise<PaneState> => {
+export const computePaneState = async ({ client, pinned, inProgress, lastActive = null, list }: RefreshInput): Promise<PaneState> => {
   let listJson = list
   if (listJson === undefined) {
     const listed = await client.listTasks()
@@ -34,12 +36,14 @@ export const computePaneState = async ({ client, pinned, inProgress, list }: Ref
   const listProblem = schemaProblem(listJson, 'task-list')
   if (listProblem) return { kind: 'error', ...listProblem }
 
-  const active = selectActiveTask((listJson as { tasks: TaskSummary[] }).tasks, pinned, inProgress)
+  const active = selectActiveTask((listJson as { tasks: TaskSummary[] }).tasks, pinned, inProgress, lastActive)
   if (active.kind === 'empty') return active
 
   const got = await client.getTask(active.taskId)
   if (!got.ok) return { kind: 'error', code: got.error.code, message: got.error.message }
   const vm = toViewModel(got.value)
+  // The last active task is kept only as a Done card; anything else is no active task.
+  if (active.onlyIfDone && vm.kind === 'task' && !vm.done) return { kind: 'empty', message: emptyMessage(inProgress) }
 
   return vm.kind === 'error' ? { kind: 'error', code: vm.code, message: vm.message } : { kind: 'task', vm }
 }

@@ -6,6 +6,8 @@ import { schemaProblem, type SchemaProblem } from './schema.ts'
 export type Header = { id: string; title: string; status: string; priority: string | null }
 export type Progress = { checked: number; total: number; label: string }
 export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
+/** FR-12: the task is in its final status; summary null when none was written. */
+export type Done = { summary: string | null }
 
 export type TaskView = {
   kind: 'task'
@@ -17,6 +19,8 @@ export type TaskView = {
   log: LogEntry[]
   /** Set while the newest entry is blocked or awaiting approval. */
   needsYou: NeedsYou | null
+  /** Present only when the CLI shows the task completed (decision-6): the pane draws the Done card. */
+  done?: Done
 }
 export type ErrorView = { kind: 'error' } & SchemaProblem
 export type ViewModel = TaskView | ErrorView
@@ -31,6 +35,17 @@ type TaskJson = {
   acceptanceCriteriaCount?: number
   acceptanceCriteria?: { checked: boolean }[]
   implementationNotes?: string | null
+  finalSummary?: string | null
+  dependencyGraph?: { nodes?: { id: string; completed?: boolean }[] }
+}
+
+/** The CLI marks the task's own dependency-graph node completed when it is in the final status. */
+const doneOf = (task: TaskJson): Done | undefined => {
+  const self = task.dependencyGraph?.nodes?.find(node => node.id === task.id)
+  if (self?.completed !== true) return undefined
+  const summary = typeof task.finalSummary === 'string' && task.finalSummary.trim() !== '' ? task.finalSummary.trim() : null
+
+  return { summary }
 }
 
 const progressOf = (task: TaskJson): Progress | null => {
@@ -53,6 +68,7 @@ export const toViewModel = (json: unknown): ViewModel => {
   if (problem) return { kind: 'error', ...problem }
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)
+  const done = doneOf(task)
 
   return {
     kind: 'task',
@@ -60,7 +76,8 @@ export const toViewModel = (json: unknown): ViewModel => {
     progress: progressOf(task),
     ...(log.current ? { current: log.current } : {}),
     log: log.entries,
-    needsYou: needsYouOf(log.current),
+    needsYou: done ? null : needsYouOf(log.current),
+    ...(done ? { done } : {}),
   }
 }
 
