@@ -1,11 +1,11 @@
 ---
 id: TASK-8
 title: Implement the Backlog CLI client over $.process
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:46Z'
-updated_date: '2026-12-18T23:56:12Z'
+updated_date: '2026-12-19T00:05:51Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,7 +26,7 @@ All reads and writes go through the backlog CLI, and failures must reach the use
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 getTask(id), listTasks() and edit(args) run the backlog CLI through the adapter and return parsed JSON or the CLI output
+- [x] #1 getTask(id), listTasks() and edit(args) run the backlog CLI through the adapter and return parsed JSON or the CLI output
 - [x] #2 A missing `backlog` executable is reported as a CLI-missing error
 - [ ] #3 Running outside a Backlog.md project is reported as a no-project error
 - [ ] #4 Any other non-zero exit is reported with its stderr text intact
@@ -47,3 +47,9 @@ All reads and writes go through the backlog CLI, and failures must reach the use
 <!-- SECTION:NOTES:BEGIN -->
 8 tests in tests/backlog-client.test.ts against the fake CLI and recorded fixtures (red then green): getTask/listTasks/edit argv and results, cli-missing (engine's 'failed to start: ENOENT' wording), no-project (recorded 1.57.4 stderr), other non-zero exits keep stderr and exit code, non-JSON output and other run failures (e.g. a timeout) are 'failed'. AC 1's 'through the adapter' part is left unchecked until the adapter wiring is proved by the mod tests in TASK-10.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented the backlog CLI client (hooks/lib/backlog-client.ts) over an injected runner that the adapter fills with $.process.run: getTask, listTasks and edit return parsed JSON or stdout, and failures come back classified as cli-missing (the engine's 'failed to start: ENOENT'), no-project (1.57.4's stderr) or failed with stderr and exit code intact. 8 unit tests against the fake CLI plus the TASK-10 mod test showing the adapter runs task list, task <id> and the watch through $.process.
+<!-- SECTION:FINAL_SUMMARY:END -->

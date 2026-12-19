@@ -1,0 +1,119 @@
+// Shared set-up for mod tests: stand-ins for the engine calls the mod makes,
+// a session start, and mounting the Task Report pane on a named surface.
+import type { On } from 'claude-code'
+import type { Engine } from 'claude-code/testing'
+
+import { fakeBacklog, json, ok, type Route } from './fake-backlog.ts'
+
+declare const setTimeout: (run: () => void, ms: number) => unknown
+
+export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
+export type Surface = (typeof SURFACES)[number]
+
+export const PANE_ID = 'backlog-report'
+
+
+export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'widget' = 'dock') =>
+  ({
+    plugin: 'backlog-report',
+    component: 'Pane',
+    requestId: PANE_ID,
+    surface,
+    props: { title: 'Task Report', isFocused: false, bodyColumns: 60, placement, scroll: { offset: 0, bodyRows: 30 }, view: {} },
+  }) as const
+
+/** Records what the mod asks of the engine's UI and registries. */
+export const standIns = (on: On) => {
+  const seen = {
+    opened: [] as { id: string; title?: string }[],
+    toasts: [] as string[],
+    statuses: [] as (string | undefined)[],
+    commands: [] as string[],
+    tools: [] as string[],
+    modelCalls: 0,
+  }
+  on('command.register', (_: unknown, e: { name: string }) => {
+    seen.commands.push(e.name)
+
+    return { value: { command: e.name } }
+  })
+  on('tool.register', (_, e) => {
+    seen.tools.push(e.name)
+
+    return { value: { tool: `mcp__backlog-report__${e.name}` } }
+  })
+  on('ui.open', (_, e) => {
+    seen.opened.push({ id: e.id, ...(e.title === undefined ? {} : { title: e.title }) })
+
+    return { value: { isPlaced: true } }
+  })
+  on('ui.toast', (_, e) => {
+    seen.toasts.push(String(e.text))
+
+    return { value: undefined }
+  })
+  on('ui.status', (_, e) => {
+    seen.statuses.push(e.text)
+
+    return { value: undefined }
+  })
+  on('model.complete', () => {
+    seen.modelCalls += 1
+
+    return { deny: 'no model calls in tests' }
+  })
+  on('model.fork', () => {
+    seen.modelCalls += 1
+
+    return { deny: 'no model calls in tests' }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.end', (_, e) => ({ sessionId: e.sessionId }))
+
+  return seen
+}
+
+/** The usual world: one task In Progress (BACK-1 at 2 / 5). */
+export const oneInProgress: Route[] = [
+  ['task list --json', ok(json('task-list.one-in-progress.json'))],
+  ['task BACK-1 --json', ok(json('task.BACK-1.json'))],
+]
+
+export const world = (on: On, routes: Route[] = oneInProgress) => ({ fake: fakeBacklog(on, routes), seen: standIns(on) })
+
+/**
+ * Starts the session. Unless `keepWatch`, the session's watch is then ended:
+ * while a watch stream is open every act on a mounted drawing waits ~500 ms
+ * for it to settle, so only the tests about the watch keep it running.
+ */
+export const startSession = async ($: Engine, surface: Surface = 'terminal', { keepWatch = false } = {}) => {
+  await $.session.start({ cwd: '/project', surface, isInteractive: true } as never)
+  if (!keepWatch) await endSession($)
+}
+
+export const endSession = async ($: Engine) => {
+  await $.session.end({ reason: 'other', sessionId: 'test', resume: { id: 'test' } } as never)
+}
+
+/**
+ * The progress bar's shown text ("Acceptance criteria 2 / 5"). Mobile keeps a
+ * Progress element; the other surfaces' test drawings show it as its texts.
+ */
+export const progressText = async (ui: { find: (q: { type: string; text?: RegExp }) => Promise<{ text?: string } | undefined> }) =>
+  (await ui.find({ type: 'Progress' }))?.text ?? (await ui.find({ type: 'Text', text: /^Acceptance criteria/ }))?.text
+
+export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
+
+/** Polls until `check` passes or `ms` elapse; resolves with the elapsed time. */
+export const waitFor = async (check: () => boolean | Promise<boolean>, ms = 2000): Promise<number> => {
+  const started = Date.now()
+  for (;;) {
+    if (await check()) return Date.now() - started
+    if (Date.now() - started > ms) throw new Error(`condition not met within ${ms} ms`)
+    await sleep(10)
+  }
+}
+
+/** The shown text of every element of a type in a mounted pane. */
+export const textsOf = async (ui: { findAll: (q: { type: string }) => Promise<readonly { text?: string }[]> }, type = 'Text') =>
+  (await ui.findAll({ type })).map(found => found.text ?? '')

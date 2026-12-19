@@ -1,11 +1,11 @@
 ---
 id: TASK-9
 title: Implement the watcher for task list --json --watch
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:47Z'
-updated_date: '2026-12-18T23:57:54Z'
+updated_date: '2026-12-19T00:05:51Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -27,7 +27,7 @@ The pane must update within 2 seconds of a task file changing, including changes
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Successive complete JSON values are read from the stream, including values split across chunks and several values in one chunk
-- [ ] #2 Each value triggers a refresh of the active task
+- [x] #2 Each value triggers a refresh of the active task
 - [ ] #3 An edit made with the CLI directly, not through the tool, updates the pane within 2 s (release AC 5)
 - [ ] #4 The watch process ending or failing is reported as a watch-failed state
 - [ ] #5 The watch process is stopped when the mod unloads
@@ -50,3 +50,9 @@ The pane must update within 2 seconds of a task file changing, including changes
 Finding: return() on an async generator suspended in an await is queued until it yields, so stop() hung. Fix: the watcher races each read against a stop signal, and the stream wrappers (fake, and the adapter's around $.process.spawn) are plain iterators whose return() acts at once, like the engine's stream which kills its child.
 AC 2, 3 and 5 need the adapter (refresh on each value, 2 s end-to-end, stop on unload) and are checked with the mod tests in TASK-10/11.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented an incremental JSON value reader (hooks/lib/json-stream.ts) and the watch loop (hooks/lib/watcher.ts) for 'backlog task list --json --watch'. Values split across or packed into chunks are read whole; each value triggers a refresh in the adapter; an end or failure is reported as watch-failed (cli-missing / no-project when that is the cause); stop() ends the child at once and the adapter calls it on session.end (the engine also kills it on unload). 8 watcher tests on the recorded stream plus TASK-10 mod tests: refresh per watch value, release AC 5 (direct CLI edit shown within 2 s), and the watch closed when the session ends.
+<!-- SECTION:FINAL_SUMMARY:END -->

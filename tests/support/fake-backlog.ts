@@ -164,11 +164,15 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
     value: { ...fake.run(e.argv), isStdoutTruncated: false, isStderrTruncated: false },
   }))
 
-  on('process.spawn', async function* (_, e) {
+  on('process.spawn', async function* (_, e, next) {
     const pieces = fake.spawn(e.argv)
+    // The engine kills a child whose stream is closed; here the dispatch's abort does that.
+    const killed = new Promise<{ done: true; value: null }>(resolve => {
+      next.signal.addEventListener('abort', () => resolve({ done: true, value: null }))
+    })
     try {
       for (;;) {
-        const piece = await pieces.next()
+        const piece = await Promise.race([pieces.next(), killed])
         if (piece.done) return { value: { code: piece.value, signal: null } }
         yield { stream: 'stdout' as const, text: piece.value }
       }
