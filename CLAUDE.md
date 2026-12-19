@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1 is being implemented (Backlog.md milestone m-0). The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 is released (milestone m-0). v0.2 (milestone m-1: status line, elapsed time, Done card, stale-report hint, log collapse) is on branch feat/v0.2 awaiting a manual smoke test; its design choices are decision-3 to decision-8. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
@@ -60,7 +60,8 @@ Target CLI: backlog.md 1.57.4 on npm (pin the tested version in the README).
 
 ## Scope by release
 
-- **v0.1** = the PRD's "Must" rows (FR-1 to FR-9). Do not build Should/Could items (status line, elapsed time, Done card, Definition of Done, workspaces) until v0.1's acceptance criteria pass.
+- **v0.1** = the PRD's "Must" rows (FR-1 to FR-9), released as v0.1.0.
+- **v0.2** = the Should rows (FR-10 to FR-12) plus two risk mitigations (stale-report hint, log collapse), milestone m-1. The Could rows (FR-13, FR-14) are m-2: do not start them until v0.2 is released.
 - Explicit non-goals: kanban/task editing, external tracker sync, multi-agent dashboards, cost meters, ETA.
 
 ## Testing
