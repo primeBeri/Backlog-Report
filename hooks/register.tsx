@@ -2,7 +2,7 @@
 // `$`. Everything it draws or sends is computed by the pure modules in ./lib;
 // this file only moves data between them and the engine.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderElement } from 'claude-code'
+import type { EngineInterface, Register, RenderElement, Timer } from 'claude-code'
 
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
@@ -53,6 +53,7 @@ const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as c
 const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as const, null)
 const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
 const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
+const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-2' })
 
@@ -108,7 +109,25 @@ const sameStatus = (a: string, b: string): boolean => a.trim().toLowerCase() ===
 // Module state: a reload starts it over, and session.start runs again after one.
 let inProgress = DEFAULT_IN_PROGRESS
 let watch: Watch | undefined
+let tick: Timer | undefined
 let generation = 0
+
+/** The time the pane's time-based parts read (decision-5): now, written to $.state. */
+async function stamp($: $): Promise<void> {
+  const now = await $.clock.now()
+  await update($, nowAtom, () => now)
+}
+
+/** One tick a minute keeps the stale hint and elapsed time current; no CLI or model calls. */
+function ensureTicking($: $): void {
+  if (tick !== undefined) return
+  tick = $.clock.every(60_000, () => void stamp($).catch(() => {}))
+}
+
+function stopTicking(): void {
+  tick?.cancel()
+  tick = undefined
+}
 
 /** Rebuilds the pane from the CLI (or from a watch value); the newest refresh wins. */
 async function refresh($: $, list?: unknown): Promise<PaneState> {
@@ -120,6 +139,8 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   if (mine === generation) {
     // FR-12: remember the task last shown In Progress, so its Done card can follow.
     if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
+    await stamp($)
+    ensureTicking($)
     await update($, viewAtom, (): PaneState => state)
     await announce($, state)
   }
@@ -224,6 +245,7 @@ export const register: Register = (on, options) => {
 
   on('session.end', async ($, e, next) => {
     stopWatching()
+    stopTicking()
 
     return next(e)
   })
@@ -254,7 +276,9 @@ export const register: Register = (on, options) => {
     const els = $.ui.resolve(e) as unknown as Record<string, unknown>
     const state = await read($, viewAtom)
     const layout = e.surface === 'mobile' || e.props.placement === 'widget' ? 'compact' : 'full'
+    // Only a task view has time-based parts; reading `now` makes the minute tick redraw it.
+    const now = state.kind === 'task' ? await read($, nowAtom) : 0
 
-    return toElement(buildPaneTree(state, layout), els, async () => retry($)) as RenderElement
+    return toElement(buildPaneTree(state, layout, { now, inProgress }), els, async () => retry($)) as RenderElement
   })
 }

@@ -43,6 +43,8 @@ declare module 'claude-code' {
       status: string | null
       /** The task last shown in the In Progress status this session (FR-12 Done card); null when none. */
       lastActive: string | null
+      /** The time the stale hint and elapsed time are drawn for: written by each refresh and a one-minute tick. */
+      now: number
     }
   }
 }
