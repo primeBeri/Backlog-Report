@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T10:23:30Z'
+updated_date: '2026-12-19T12:11:14Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -37,8 +37,8 @@ v0.1 is the Must rows of the PRD. It is done only when every release acceptance 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Each of the PRD's 8 release acceptance criteria is covered by a passing automated test
-- [ ] #2 With the mod and backlog-pane both loaded, both commands work and neither pane changes the other
-- [ ] #3 A manual smoke test on a sample Backlog.md project passes in the terminal and the desktop app
+- [x] #2 With the mod and backlog-pane both loaded, both commands work and neither pane changes the other
+- [x] #3 A manual smoke test on a sample Backlog.md project passes in the terminal and the desktop app
 - [ ] #4 The release is tagged v0.1.0
 <!-- AC:END -->
 
@@ -86,4 +86,9 @@ Steps 9 and 10 passed (user, 2026-12-19):
 - Step 9: outside a project, /report showed 'No Backlog.md project here' with Retry. After backlog init, Retry moved the pane to the empty state.
 - Step 10: with npm removed from PATH, /report showed 'The backlog CLI is not installed' with the install hint and Retry.
 The terminal half of AC #3 is complete. The desktop app checklist is still to run.
+
+Desktop app and backlog-pane checks passed (user, 2026-12-19):
+- Desktop app: the mod was installed from the local marketplace and steps 1-7 run in the Code tab. Pass.
+- Beside backlog-pane (ezmg/backlog-pane): /backlog and /report both work, each edits the other's view only through the task file, and neither pane's own state changes. Pass.
+AC #2 and #3 checked. Only AC #4 (tag v0.1.0) remains. It waits for TASK-15 (publish the repo, merge feat/v0.1 into main), then the user tags main.
 <!-- SECTION:NOTES:END -->
