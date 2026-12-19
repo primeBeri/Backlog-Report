@@ -1,0 +1,42 @@
+// The $.state contract of backlog-report: the values the pane draws from.
+// Self-contained by rule (no imports). hooks/register.tsx checks at compile
+// time that BacklogReportView matches PaneState in hooks/lib/pane-state.ts.
+
+export type BacklogReportLogEntry = {
+  timestamp: string
+  state: 'working' | 'blocked' | 'awaiting-approval' | 'done'
+  step: string
+  note: string
+}
+
+export type BacklogReportTaskView = {
+  kind: 'task'
+  header: { id: string; title: string; status: string; priority: string | null }
+  progress: { checked: number; total: number; label: string } | null
+  current?: BacklogReportLogEntry
+  log: BacklogReportLogEntry[]
+  needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
+}
+
+export type BacklogReportView =
+  | { kind: 'loading' }
+  | { kind: 'empty'; message: string }
+  | { kind: 'task'; vm: BacklogReportTaskView }
+  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'watch-failed' | 'schema' | 'bad-json'; message: string }
+
+export type BacklogReportPinned = string | null
+
+declare module 'claude-code' {
+  interface PluginState {
+    'backlog-report': {
+      /** The task last named by report_progress or /report <id>; null when none. */
+      pinned: BacklogReportPinned
+      /** What the pane shows, rebuilt from the CLI on every refresh. */
+      view: Shaped<BacklogReportView>
+      /** Whether report_progress has opened the pane this session (it does so once). */
+      autoOpened: boolean
+      /** The needs-you state last announced by toast and status marker; null when none. */
+      announced: string | null
+    }
+  }
+}

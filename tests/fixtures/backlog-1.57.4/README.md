@@ -1,0 +1,46 @@
+# backlog CLI fixtures
+
+Recorded with **backlog.md 1.57.4** (`backlog --version` → `1.57.4`, Windows x64 build) on 2026-12-18, from a throwaway project initialised with `backlog init Sample --defaults --task-prefix back`. Nothing here is hand-made except the two files marked *derived*.
+
+The fake `backlog` CLI in the tests replays these files by argv (see `tests/support/fake-backlog.ts`). They are turned into a TypeScript module by `npm run fixtures`, because the test environment cannot read files.
+
+## Task JSON (`backlog task <id> --json`)
+
+| File | State |
+| --- | --- |
+| `task.BACK-1.json` | In Progress, high priority, 2 of 5 AC checked. Implementation notes hold dated log lines, a hand-written line, a line with an invalid time (`25:61`), a line with an unknown state (`thinking`), a line with no note part, and a `blocked` line followed by a `working` line |
+| `task.BACK-1.after-check-ac-3.json` | The same task after `task edit BACK-1 --check-ac 3 --append-notes "…"`: 3 of 5 AC |
+| `task.BACK-2.json` | To Do, no AC, no notes |
+| `task.BACK-3.json` | In Progress, 0 of 1 AC |
+| `task.BACK-1.unknown-schema.json` | *Derived* from `task.BACK-1.json` with `schemaVersion` set to 99 |
+
+## Task lists (`backlog task list --json`)
+
+| File | In Progress |
+| --- | --- |
+| `task-list.none-in-progress.json` | none |
+| `task-list.one-in-progress.json` | BACK-1 |
+| `task-list.several-in-progress.json` | BACK-1 and BACK-3 |
+| `task-list.schema-2.json` | *Derived* from the one-in-progress list with `schemaVersion` set to 2 |
+
+## Watch stream (`backlog task list --json --watch`)
+
+`watch.raw` is stdout byte for byte: three complete, pretty-printed JSON values back to back (LF line endings, no separator beyond the newline): the initial list, then one after `task edit BACK-1 --check-ac 3 --append-notes …`, then one after `task edit BACK-3 -s "To Do"`. `watch.stderr` was empty. Values are not one per line, so the reader must parse complete JSON values.
+
+## Errors (stdout, stderr, exit code)
+
+| Files | Command |
+| --- | --- |
+| `no-project.task-list.*` | `backlog task list --json` outside any Backlog.md project: exit 1, stderr `No Backlog.md project found. Run \`backlog init\` to initialize.` |
+| `no-project.task.*` | `backlog task BACK-1 --json` outside any project: same |
+| `edit.done-with-open-ac.*` | `backlog task edit BACK-1 -s Done` with 3 of 5 AC open: **exit 0, `Updated task BACK-1`**. 1.57.4 does not refuse it |
+| `edit.check-ac-out-of-range.*` | `backlog task edit BACK-1 --check-ac 9`: exit 1, refused with `No changes were applied.` |
+| `edit.unknown-task.*` | `backlog task edit BACK-99 --append-notes x`: exit 1 |
+| `task.unknown.*` | `backlog task BACK-99 --json`: exit 1 |
+
+## Where 1.57.4 differs from the PRD
+
+- **`schemaVersion` is 1**, not 2, on every JSON output (`kind` is `task-list` or `task-view`). See decision-2: the mod expects 1.
+- **No `workflowHistory`**: neither `task <id> --json` nor the task file holds one, so FR-11 (elapsed time, v0.2) needs another source.
+- **Done is not refused while AC are open**: the CLI accepts the move. The refusals it does make (an AC index out of range, an unknown task) are recorded for the tool's error path.
+- **`--check-ac` takes one index per flag**, not a comma list as the PRD's `--check-ac 1,3` suggests. 1.57.4 reads the leading integer of the value, so `--check-ac 1,3` checks #1 alone and still exits 0 with `Updated task`. Repeat the flag (`--check-ac 1 --check-ac 3`); `buildEditArgs` does, and the fake CLI reads the flag the same way. Found 2026-12-19 in a scratch project.

@@ -1,0 +1,5 @@
+node_modules/
+# Written by the engine when it loads the mod from a hot-reloaded folder.
+.claude-plugin/types/
+*.log
+.DS_Store

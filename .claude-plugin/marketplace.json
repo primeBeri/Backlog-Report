@@ -1,0 +1,12 @@
+{
+  "name": "backlog-report",
+  "owner": { "name": "primeBeri" },
+  "metadata": { "description": "backlog-report: a Task Report pane for the Backlog.md task Claude is working on." },
+  "plugins": [
+    {
+      "name": "backlog-report",
+      "source": "./",
+      "description": "A docked Task Report pane for the Backlog.md task Claude is working on: AC progress, current step, a Needs-you banner and a running log, all kept in the task file."
+    }
+  ]
+}

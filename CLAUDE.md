@@ -4,7 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Pre-implementation. The only source of truth so far is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md). There is no package manifest, build script or test suite yet, and the folder is not a git repository. When scaffolding, add the real build/test commands to this file.
+v0.1 is being implemented (Backlog.md milestone m-0). The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+
+## Commands
+
+Requires Node 20+ and Claude Code 2.1.352 or later (`claude` on PATH). Run `npm install` once.
+
+- **Build:** `npm run build`: checks the generated fixtures are current, type-checks with `tsc` (TypeScript 7, `noEmit`; the engine loads the `.ts` sources directly; needs `.claude-plugin/types/`, see Layout), checks the adapter boundary and runs `claude plugin validate .`.
+- **Test:** `npm test`: runs every `tests/**/*.test.ts(x)` with `claude plugin test .`. There is no single-test filter; put a focused test in its own file while working if needed.
+- **Fixtures:** after changing anything under `tests/fixtures/backlog-1.57.4/`, run `npm run fixtures` to regenerate `tests/fixtures/fixtures.generated.ts` (tests cannot read files).
+- **Try it live:** `claude --plugin-dir .` in a Backlog.md project; in Git Bash set `MSYS_NO_PATHCONV=1` for headless `claude -p "/report"`.
+
+## Layout
+
+- `.claude-plugin/plugin.json`: the manifest (`engines` pins the minimum Claude Code); `types/index.d.ts`: the `$.state` contract.
+- `hooks/register.tsx`: **the adapter**, the only module that imports `claude-code` or uses `$`, `h` or JSX (enforced by `scripts/check-adapter.mjs`).
+- `hooks/lib/*.ts`: pure modules (parser, view model, edit args, selection, CLI client and watcher over injected functions, pane tree as plain nodes).
+- `tests/support/fake-backlog.ts`: the fake `backlog` CLI. The test environment has no processes, so it answers the mod's `process.run` / `process.spawn` calls by argv from recorded fixtures and records every argv.
+- `.claude-plugin/types/` (gitignored): the Claude Code API declarations `tsc` reads. Claude Code writes them each time it loads the mod in an interactive `claude --plugin-dir .` session; they are Anthropic's and are not committed. Without them `npm run build` skips the type check with a warning (`scripts/typecheck.mjs`).
 
 ## What is being built
 
@@ -16,7 +33,7 @@ Load the `plugin-authoring` skill before writing mod code: the mods API (`$.tool
 
 Three parts, all redrawing from the task file rather than trusting in-memory state:
 
-1. **`report_progress` tool**: inputs `taskId`, `step`, `note?`, `checkAc?` (AC numbers), `state` (`working` | `blocked` | `awaiting-approval` | `done`). Translates into a single `backlog task edit <id> --check-ac … --append-notes "…"` call.
+1. **`report_progress` tool**: inputs `taskId`, `step`, `note?`, `checkAc?` (AC numbers), `state` (`working` | `blocked` | `awaiting-approval` | `done`). Translates into a single `backlog task edit <id> --check-ac <n> [--check-ac <n> …] --append-notes "…"` call (one `--check-ac` per AC: 1.57.4 reads `1,3` as 1 only).
 2. **Prompt section**: tells Claude to call `report_progress` at task start, at each AC met, when blocked, and on finish.
 3. **Watcher + pane**: `backlog task list --json --watch` triggers refreshes; each refresh reads `backlog task <id> --json` and builds a view model for the pane. Must update within 2 s of a file change.
 
@@ -30,9 +47,9 @@ All engine/mods-API calls go through one thin adapter module.
 
 ## Hard constraints
 
-- **CLI only.** Never parse or write the Markdown task files directly; all reads use `backlog … --json`, all writes use `backlog task edit` so Backlog.md's own validation applies (e.g. Done is refused while AC are open). The mod must not integrate through the Backlog.md MCP server, which is removed in the 2.0 line.
-- **Log line format** in implementation notes: `- [HH:MM] <state> · <step> — <note>`. Only lines matching this format appear in the log; hand-written notes must be ignored.
-- **`schemaVersion`**: the JSON is expected at `schemaVersion: 2`. On any other version, show a version error and draw no task data.
+- **CLI only.** Never parse or write the Markdown task files directly; all reads use `backlog … --json`, all writes use `backlog task edit` so Backlog.md's own validation applies (e.g. an out-of-range AC index is refused; note 1.57.4 does **not** refuse Done while AC are open, see tests/fixtures/backlog-1.57.4/README.md). The mod must not integrate through the Backlog.md MCP server, which is removed in the 2.0 line.
+- **Log line format** in implementation notes: `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>` (local time, for example `- [2026-12-18 14:05] working · Running tests`; see decision-1). Only lines matching this format appear in the log; hand-written notes must be ignored.
+- **`schemaVersion`**: the JSON is expected at `schemaVersion: 1`, the value backlog.md 1.57.4 emits (decision-2; the PRD said 2). On any other version, 2 included, show a version error and draw no task data.
 - **Active task selection**: the task in the configured "In Progress" status; if several, the one last set by `report_progress` or `/report <id>`; if none, an empty state naming the command.
 - **Coexistence with backlog-pane**: no shared state; this mod's command is `/report`, never `/backlog`.
 - **No token cost**: drawing the pane must make no model calls.
@@ -48,11 +65,13 @@ Target CLI: backlog.md 1.57.4 on npm (pin the tested version in the README).
 
 ## Testing
 
-Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. Layers:
+Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. The fake sits at the `$.process` boundary (`tests/support/fake-backlog.ts`), not on PATH. Layers:
 
 1. Unit tests on the pure functions (the bulk of the tests).
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.
 3. Manual smoke test on a real Backlog.md project (terminal and desktop) before each release.
+
+The test kit does not check a tool's output shape, and the API declarations say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->

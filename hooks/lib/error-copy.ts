@@ -1,0 +1,30 @@
+// FR-9: what the pane says for each way the CLI can fail. Every error offers
+// Retry, which rebuilds the pane and restarts the watch.
+import type { PaneErrorCode } from './pane-state.ts'
+import { BACKLOG_CLI_VERSION } from './version.ts'
+
+export type ErrorCopy = { title: string; lines: string[] }
+
+export const INSTALL_COMMAND = `npm install -g backlog.md@${BACKLOG_CLI_VERSION}`
+
+export const errorCopy = (code: PaneErrorCode, message: string): ErrorCopy => {
+  switch (code) {
+    case 'cli-missing':
+      return {
+        title: 'The backlog CLI is not installed',
+        lines: ['backlog-report reads tasks through the backlog command, which was not found on PATH.', `Install the tested version: ${INSTALL_COMMAND}`, 'Then press Retry.'],
+      }
+    case 'no-project':
+      return {
+        title: 'No Backlog.md project here',
+        lines: [message, 'Open Claude Code in a folder with a Backlog.md project, or run backlog init there. Then press Retry.'],
+      }
+    case 'watch-failed':
+      return { title: 'Live updates stopped', lines: [message, 'Retry restarts the watch.'] }
+    case 'schema':
+      return { title: 'Unsupported backlog version', lines: [message] }
+    case 'bad-json':
+    case 'failed':
+      return { title: 'The backlog CLI failed', lines: [message] }
+  }
+}

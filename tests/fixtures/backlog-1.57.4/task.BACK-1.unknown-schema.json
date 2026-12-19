@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 99,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-1",
+    "title": "Add login form",
+    "status": "In Progress",
+    "archived": false,
+    "type": null,
+    "priority": "high",
+    "project": null,
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 2,
+    "acceptanceCriteriaCount": 5,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 1000,
+    "createdAt": "2026-12-18T23:33:55Z",
+    "updatedAt": "2026-12-18T23:34:11Z",
+    "dueDate": null,
+    "isReady": true,
+    "path": "backlog/tasks/back-1 - Add-login-form.md",
+    "description": "Users sign in with email and password.",
+    "dependencyGraph": {
+      "root": "BACK-1",
+      "nodes": [
+        {
+          "id": "BACK-1",
+          "title": "Add login form",
+          "status": "In Progress",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": true,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "Form renders",
+        "checked": true
+      },
+      {
+        "index": 2,
+        "text": "Email is validated",
+        "checked": true
+      },
+      {
+        "index": 3,
+        "text": "Password is masked",
+        "checked": false
+      },
+      {
+        "index": 4,
+        "text": "Errors are shown",
+        "checked": false
+      },
+      {
+        "index": 5,
+        "text": "Session is stored",
+        "checked": false
+      }
+    ],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": "- [2026-12-18 09:12] working · Reading the auth module\n\nHand-written: the old form used jQuery, remove it later.\n\n- [2026-12-18 10:40] working · Form renders — added LoginForm component\n\n- [2026-12-18 25:61] working · Bad time line\n\n- [2026-12-18 11:05] thinking · Unknown state line\n\n- [2026-12-18 13:20] working · Email is validated — regex plus server check\n\n- [2026-12-18 14:05] blocked · Running tests — CI needs a TEST_DB_URL secret, please add it\n- [2026-12-18 14:07] working · Running tests",
+    "comments": [],
+    "finalSummary": null
+  }
+}
