@@ -8,6 +8,7 @@ import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
+import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
 import { computePaneState, LOADING, type PaneState } from './lib/pane-state.ts'
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
@@ -215,6 +216,12 @@ export const register: Register = (on, options) => {
     await $.ui.open({ id: PANE, title: TITLE })
 
     return { text: summary(state, asked) }
+  })
+
+  on('prompt.compose', async ($, e, next) => {
+    const composed = await next(e)
+
+    return { sections: [...composed.sections.filter(section => section.id !== PROMPT_SECTION_ID), { id: PROMPT_SECTION_ID, text: PROMPT_SECTION_TEXT, scope: 'session' as const }] }
   })
 
   on('tool.run', { tool: TOOL }, async ($, e) => {
