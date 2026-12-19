@@ -132,7 +132,14 @@ async function announce($: $, state: PaneState): Promise<void> {
 }
 
 async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing' | 'no-project'; message: string }): Promise<void> {
+  // Forget the dead watch, so the next successful refresh starts a new one.
+  watch = undefined
   await update($, viewAtom, (): PaneState => ({ kind: 'error', code: failure.code, message: failure.message }))
+}
+
+/** Starts the watch if none is running and the CLI answered. */
+function ensureWatching($: $, state: PaneState): void {
+  if (watch === undefined && state.kind !== 'error') startWatching($)
 }
 
 function startWatching($: $): void {
@@ -162,6 +169,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: u
 
   await update($, pinnedAtom, () => report.taskId.trim())
   const state = await refresh($)
+  ensureWatching($, state)
   const alreadyOpened = await read($, autoOpenedAtom)
   if (!alreadyOpened) {
     await update($, autoOpenedAtom, () => true)
@@ -203,6 +211,7 @@ export const register: Register = (on, options) => {
     const asked = String(e.args ?? '').trim().split(/\s+/)[0] || undefined
     if (asked) await update($, pinnedAtom, () => asked)
     const state = await refresh($)
+    ensureWatching($, state)
     await $.ui.open({ id: PANE, title: TITLE })
 
     return { text: summary(state, asked) }

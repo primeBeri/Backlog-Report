@@ -183,12 +183,22 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
     return { exitCode: 1, stdout: '', stderr: `fake backlog: no route for "${key}"\n` }
   }
 
-  on('process.run', (_, e) => ({
-    value: { ...fake.run(e.argv), isStdoutTruncated: false, isStderrTruncated: false },
-  }))
+  // A command that cannot start: the stand-in refuses the call with the engine's own words.
+  on('process.run', (_, e) => {
+    try {
+      return { value: { ...fake.run(e.argv), isStdoutTruncated: false, isStderrTruncated: false } }
+    } catch (thrown) {
+      return { deny: (thrown as Error).message }
+    }
+  })
 
   on('process.spawn', async function* (_, e, next) {
-    const pieces = fake.spawn(e.argv)
+    let pieces: AsyncIterator<string, number | null>
+    try {
+      pieces = fake.spawn(e.argv)
+    } catch (thrown) {
+      return { deny: (thrown as Error).message }
+    }
     // The engine kills a child whose stream is closed; here the dispatch's abort does that.
     const killed = new Promise<{ done: true; value: null }>(resolve => {
       next.signal.addEventListener('abort', () => resolve({ done: true, value: null }))

@@ -1,5 +1,6 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
+import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
 import type { PaneState } from './pane-state.ts'
 import type { TaskView } from './view-model.ts'
@@ -60,8 +61,16 @@ export const buildPaneTree = (state: PaneState, layout: Layout): PaneNode => {
       return box({ flexDirection: 'column' }, text('Loading the active task…', { dimColor: true }))
     case 'empty':
       return box({ flexDirection: 'column' }, text(state.message))
-    case 'error':
-      return box({ flexDirection: 'column' }, text(state.message, { color: 'error' }))
+    case 'error': {
+      const copy = errorCopy(state.code, state.message)
+
+      return box(
+        { flexDirection: 'column', gap: 1 },
+        text(copy.title, { bold: true, color: 'error' }),
+        ...copy.lines.map(line => text(line, { wrap: 'wrap' })),
+        box({ flexDirection: 'row' }, { type: 'Button', props: { key: 'retry', label: 'Retry', variant: 'primary' }, action: 'retry' }),
+      )
+    }
     case 'task':
       return layout === 'compact'
         ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm))
