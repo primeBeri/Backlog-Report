@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T10:05:02Z'
+updated_date: '2026-12-19T10:19:33Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -76,4 +76,9 @@ Terminal smoke test, continued by the user (2026-12-19, fixed build hot-reloaded
 - A report_progress 'working' call at 09:58 succeeded on the fixed build. The pane logged it as the newest line ('Now: Unblocked, checking direct CLI edit') and cleared the Needs-you banner. Confirmed by the user's screenshot.
 - TASK-28 was then archived and deleted by the user, so its AC #3 was not checked; this note stands in for it.
 Still to do for AC #3: '/report' and '/report <id>' typed in the terminal, the error state with Retry, and the whole checklist in the desktop app.
+
+Terminal checklist run by the user (2026-12-19, scratch project C:\temp\report-smoke, Claude Code 2.1.353, fixed build):
+- Steps 1-7 passed: /report on a fresh task, a working call with checkAc [1], checkAc [2, 3] in one call reaching 3 / 3, the blocked banner with a toast once and a status entry, awaiting approval, clearing on working, and /report TASK-2.
+- Step 8 passed: stopping the session's watch showed 'Live updates stopped' with Retry. Retry started a new watch, and a dated line appended with the CLI at 10:17 appeared in the pane without /report.
+- Steps 9 (no project, then Retry after backlog init) and 10 (no backlog on PATH) are still to run, then the desktop app checklist.
 <!-- SECTION:NOTES:END -->
