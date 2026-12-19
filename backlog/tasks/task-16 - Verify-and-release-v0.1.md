@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T09:55:24Z'
+updated_date: '2026-12-19T10:05:02Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -70,4 +70,10 @@ Smoke test in the terminal by the user (2026-12-19, throwaway TASK-28, session '
 - The pane opened by itself on the first report_progress call and showed TASK-28 with 2 / 3 AC, the 'Needs you · Blocked' banner with the note, 'Now: Waiting on a decision', and only the two dated log lines. The hand-written CLI note was left out. The user's screenshot confirms this.
 - RELEASE BUG found and fixed: every report_progress call was reported to the model as failed ('result that does not match its output shape'), although each edit landed. reportProgress returned { result: { taskId, logged }, content }, and 2.1.353 accepts a plugin tool's result only as a string, an array of content blocks or undefined. The vendored 2.1.352 types say unknown and the test kit checks no output shape, so neither tsc nor the tests caught it. Fix: result is now the summary string ('Reported on <id>. n / m AC. Logged: <line>'). New test: 'the tool answers with a result Claude Code accepts…'. Confirmed live with a headless claude -p call in a scratch project on 2.1.353: is_error false, line logged. Recorded in CLAUDE.md under Testing.
 - Still open: AC #3 needs the desktop app run, plus the rest of the terminal checklist on the fixed build. TASK-28's 'a direct CLI edit refreshes the pane' is unconfirmed, because the mod hot-reloaded at 09:53 when the fix was written, which also re-reads the task.
+
+Terminal smoke test, continued by the user (2026-12-19, fixed build hot-reloaded into 'claude --plugin-dir .'):
+- A direct 'backlog task edit TASK-28 --check-ac 3' moved the pane to 3 / 3 without /report being run. The watch path works live.
+- A report_progress 'working' call at 09:58 succeeded on the fixed build. The pane logged it as the newest line ('Now: Unblocked, checking direct CLI edit') and cleared the Needs-you banner. Confirmed by the user's screenshot.
+- TASK-28 was then archived and deleted by the user, so its AC #3 was not checked; this note stands in for it.
+Still to do for AC #3: '/report' and '/report <id>' typed in the terminal, the error state with Retry, and the whole checklist in the desktop app.
 <!-- SECTION:NOTES:END -->
