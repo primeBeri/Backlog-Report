@@ -22,8 +22,8 @@ export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'wid
     props: { title: 'Task Report', isFocused: false, bodyColumns: 60, placement, scroll: { offset: 0, bodyRows: 30 }, view: {} },
   }) as const
 
-/** The mocked clock's time in every mod test: 18 Dec 2026, 14:05 local time. */
-export const NOW = new Date(2026, 11, 18, 14, 5).getTime()
+/** The mocked clock's time in every mod test: 18 Dec 2026, 15:00 local time (after every recorded log entry). */
+export const NOW = new Date(2026, 11, 18, 15, 0).getTime()
 
 /** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
 export const standIns = (on: On) => {

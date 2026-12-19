@@ -35,6 +35,8 @@ declare module 'claude-code' {
       view: Shaped<BacklogReportView>
       /** Whether report_progress has opened the pane this session (it does so once). */
       autoOpened: boolean
+      /** The needs-you state last announced by toast and status marker; null when none. */
+      announced: string | null
     }
   }
 }

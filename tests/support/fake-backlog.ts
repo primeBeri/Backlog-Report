@@ -80,6 +80,24 @@ export class FakeWatch {
   }
 }
 
+/**
+ * The recorded task as the CLI would show it after the edits sent so far:
+ * each --append-notes line appended to the notes, each --check-ac checked.
+ */
+export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string[])[], id: string): string => {
+  const view = JSON.parse(FIXTURES[base]) as { task: { implementationNotes: string | null; acceptanceCriteria: { index: number; checked: boolean }[]; acceptanceCriteriaCompleted: number } }
+  const task = view.task
+  for (const argv of edits) {
+    if (argv[3] !== id) continue
+    const at = (flag: string) => argv.indexOf(flag)
+    if (at('--check-ac') > 0) for (const n of argv[at('--check-ac') + 1]!.split(',')) task.acceptanceCriteria.forEach(ac => { if (ac.index === Number(n)) ac.checked = true })
+    if (at('--append-notes') > 0) task.implementationNotes = [task.implementationNotes, argv[at('--append-notes') + 1]].filter(Boolean).join('\n\n')
+  }
+  task.acceptanceCriteriaCompleted = task.acceptanceCriteria.filter(ac => ac.checked).length
+
+  return JSON.stringify(view, null, 2)
+}
+
 export type FakeBacklog = {
   /** Every argv the mod ran, `backlog` included, in order (run and spawn). */
   calls: string[][]
@@ -88,6 +106,8 @@ export type FakeBacklog = {
   routes: Route[]
   /** Puts a route ahead of the others, so it wins. */
   route: (match: Route[0], reply: Route[1]) => void
+  /** Serves `task <id> --json` from a recorded task with every edit sent so far applied. */
+  liveTask: (id: string, base: FixtureName) => void
   watch: FakeWatch
   /** When true, `backlog` is not on PATH: every run and spawn fails to start. */
   missing: boolean
@@ -104,6 +124,9 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
     routes: [...routes],
     route: (match, reply) => {
       fake.routes.unshift([match, reply])
+    },
+    liveTask: (id, base) => {
+      fake.route(`task ${id} --json`, () => ok(liveTaskJson(base, fake.edits(), id)))
     },
     watch: new FakeWatch(),
     missing: false,

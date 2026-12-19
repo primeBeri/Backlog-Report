@@ -4,7 +4,7 @@ import { json, ok, recorded } from './support/fake-backlog.ts'
 import { paneTarget, progressText, startSession, waitFor, world } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
-// The stand-ins' mocked clock reads 18 Dec 2026 14:05 local time (NOW).
+// The stand-ins' mocked clock reads 18 Dec 2026 15:00 local time (NOW).
 
 /** BACK-1 reads 2 / 5 until a task edit has run, then 3 / 5, as the real CLI would. */
 const liveTask = (fake: ReturnType<typeof world>['fake']) =>
@@ -37,7 +37,7 @@ test('release AC 2: checkAc [3] sends one task edit with --check-ac 3 and the da
   const result = await $.tool.call(report({ taskId: 'BACK-1', step: 'Password is masked', note: 'input type=password', checkAc: [3], state: 'working' }))
 
   expect(fake.edits()).toEqual([
-    ['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3', '--append-notes', '- [2026-12-18 14:05] working · Password is masked — input type=password'],
+    ['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3', '--append-notes', '- [2026-12-18 15:00] working · Password is masked — input type=password'],
   ])
   await waitFor(async () => ((await progressText(ui)) ?? '').includes('3 / 5'), 2000)
   expect(Date.now() - started).toBeLessThan(2000)
@@ -51,7 +51,7 @@ test('each call makes exactly one task edit, without --check-ac when none is met
 
   await $.tool.call(report({ taskId: 'BACK-1', step: 'Running tests', state: 'working' }))
 
-  expect(fake.edits()).toEqual([['backlog', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 14:05] working · Running tests']])
+  expect(fake.edits()).toEqual([['backlog', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 15:00] working · Running tests']])
 })
 
 test('the call makes its taskId the active task', async ($, on) => {

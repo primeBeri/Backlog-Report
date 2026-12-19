@@ -32,6 +32,18 @@ const header = (vm: TaskView): PaneNode =>
       : undefined,
   )
 
+const BANNER_TITLE = { blocked: 'Needs you · Blocked', 'awaiting-approval': 'Needs you · Awaiting your approval' } as const
+
+/** FR-7: at the top of the pane while the newest entry is blocked or awaiting approval. */
+const banner = (vm: TaskView): PaneNode | undefined =>
+  vm.needsYou
+    ? box(
+        { flexDirection: 'column', borderStyle: 'round', borderColor: 'warning', paddingX: 1 },
+        text(BANNER_TITLE[vm.needsYou.state], { bold: true, color: 'warning' }),
+        text(vm.needsYou.reason, { wrap: 'wrap' }),
+      )
+    : undefined
+
 const currentStep = (vm: TaskView): PaneNode =>
   text(vm.current ? `Now: ${vm.current.step}` : 'Now: no report yet', { wrap: 'truncate-end' })
 
@@ -52,7 +64,7 @@ export const buildPaneTree = (state: PaneState, layout: Layout): PaneNode => {
       return box({ flexDirection: 'column' }, text(state.message, { color: 'error' }))
     case 'task':
       return layout === 'compact'
-        ? box({ flexDirection: 'column', gap: 1 }, header(state.vm), currentStep(state.vm))
-        : box({ flexDirection: 'column', gap: 1 }, header(state.vm), currentStep(state.vm), log(state.vm))
+        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm), log(state.vm))
   }
 }
