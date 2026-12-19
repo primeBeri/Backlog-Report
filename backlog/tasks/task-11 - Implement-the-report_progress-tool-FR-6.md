@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:48Z'
-updated_date: '2026-12-19T00:21:45Z'
+updated_date: '2026-12-19T09:55:25Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -52,6 +52,8 @@ Decisions: the tool is registered with isDeferred false so its schema is always 
 2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 
 2026-12-19 (TASK-16): checkAc with several numbers now sends one --check-ac flag per AC (see TASK-5). Before the fix, a call with checkAc [3, 4] would have checked only #3 against the real CLI. New test: 'checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5'.
+
+2026-12-19 (TASK-16): the tool's answer is now { result: '<summary string>' }. The earlier { result: { taskId, logged }, content } was refused by Claude Code 2.1.353 (a plugin tool's result must be a string, content blocks or undefined), so every call read as failed to the model although the edit landed. A test now checks the result shape.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

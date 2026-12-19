@@ -159,7 +159,10 @@ function stopWatching(): void {
 }
 
 /** Serves one report_progress call: one task edit, then the pane redrawn from the task file. */
-async function reportProgress($: $, input: Partial<Report>): Promise<{ result: unknown; content: { type: 'text'; text: string }[] } | { deny: string }> {
+// The result is a plain string: Claude Code 2.1.353 refuses a plugin tool's
+// result unless it is a string, an array of content blocks or undefined, and
+// the model then reads the call as failed although the edit landed.
+async function reportProgress($: $, input: Partial<Report>): Promise<{ result: string } | { deny: string }> {
   const problem = reportProblem(input)
   if (problem) return { deny: `report_progress: ${problem}` }
   const report = input as Report
@@ -179,7 +182,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: u
   const line = args.at(-1) ?? ''
   const progress = state.kind === 'task' && state.vm.progress ? ` ${state.vm.progress.label} AC.` : ''
 
-  return { result: { taskId: report.taskId.trim(), logged: line }, content: [{ type: 'text', text: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }] }
+  return { result: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }
 }
 
 async function retry($: $): Promise<void> {

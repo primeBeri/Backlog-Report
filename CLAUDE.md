@@ -71,6 +71,8 @@ Test-first: write a failing test for each acceptance criterion in the PRD before
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.
 3. Manual smoke test on a real Backlog.md project (terminal and desktop) before each release.
 
+The test kit does not check a tool's output shape, and the vendored types say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
+
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->
 <CRITICAL_INSTRUCTION>

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T00:21:51Z'
+updated_date: '2026-12-19T09:55:24Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -65,4 +65,9 @@ WAITING FOR THE USER (only they can do these):
 3. Tag the release v0.1.0 (AC 4), after TASK-15's repo is published. Nothing has been pushed, merged or tagged.
 
 Found during verification (2026-12-19): in backlog.md 1.57.4, --check-ac takes one index per flag and reads '--check-ac 1,3' as 1 alone, exiting 0. Fixed: buildEditArgs now emits one flag per AC (TASK-5 AC #3 reworded, with notes on TASK-5 and TASK-11). The fake CLI now reads the flag the same way. New tests: the buildEditArgs case and 'checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5'. The same quirk had left TASK-1 to TASK-14 marked Done with only AC #1 recorded, and TASK-15 with only #3. Their intended AC were re-checked with one flag each, and each task has a note saying so. Recorded in tests/fixtures/backlog-1.57.4/README.md and CLAUDE.md. Tests now 96 pass, 0 fail.
+
+Smoke test in the terminal by the user (2026-12-19, throwaway TASK-28, session 'claude --plugin-dir .' on Claude Code 2.1.353):
+- The pane opened by itself on the first report_progress call and showed TASK-28 with 2 / 3 AC, the 'Needs you · Blocked' banner with the note, 'Now: Waiting on a decision', and only the two dated log lines. The hand-written CLI note was left out. The user's screenshot confirms this.
+- RELEASE BUG found and fixed: every report_progress call was reported to the model as failed ('result that does not match its output shape'), although each edit landed. reportProgress returned { result: { taskId, logged }, content }, and 2.1.353 accepts a plugin tool's result only as a string, an array of content blocks or undefined. The vendored 2.1.352 types say unknown and the test kit checks no output shape, so neither tsc nor the tests caught it. Fix: result is now the summary string ('Reported on <id>. n / m AC. Logged: <line>'). New test: 'the tool answers with a result Claude Code accepts…'. Confirmed live with a headless claude -p call in a scratch project on 2.1.353: is_error false, line logged. Recorded in CLAUDE.md under Testing.
+- Still open: AC #3 needs the desktop app run, plus the rest of the terminal checklist on the fixed build. TASK-28's 'a direct CLI edit refreshes the pane' is unconfirmed, because the mod hot-reloaded at 09:53 when the fix was written, which also re-reads the task.
 <!-- SECTION:NOTES:END -->

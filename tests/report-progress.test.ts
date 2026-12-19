@@ -60,6 +60,33 @@ test('checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5', asy
   await ui.unmount()
 })
 
+/**
+ * Claude Code 2.1.353 refuses a plugin tool's result unless it is a string, an
+ * array of content blocks or undefined ("a result that does not match its
+ * output shape"), and the model then reads the call as failed although the
+ * edit landed. The vendored 2.1.352 types say `unknown` and the test kit does
+ * not check the shape, so this test does.
+ */
+const isContentBlocks = (value: unknown) =>
+  Array.isArray(value) && value.every(block => typeof block === 'object' && block !== null && typeof (block as { type?: unknown }).type === 'string')
+
+test('the tool answers with a result Claude Code accepts: a string naming the task, progress and logged line', async ($, on) => {
+  const { fake } = world(on)
+  liveTask(fake)
+  await startSession($)
+
+  const answer = (await $.tool.call(report({ taskId: 'BACK-1', step: 'Password is masked', checkAc: [3], state: 'working' }))) as { result?: unknown; content?: unknown; deny?: unknown }
+
+  expect(answer.deny).toBeUndefined()
+  const { result } = answer
+  expect(typeof result === 'string' || result === undefined || isContentBlocks(result)).toBe(true)
+  expect(typeof result).toBe('string')
+  expect(result).toContain('BACK-1')
+  expect(result).toContain('3 / 5')
+  expect(result).toContain('- [2026-12-18 15:00] working · Password is masked')
+  if (answer.content !== undefined) expect(isContentBlocks(answer.content)).toBe(true)
+})
+
 test('each call makes exactly one task edit, without --check-ac when none is met', async ($, on) => {
   const { fake } = world(on)
   await startSession($)
