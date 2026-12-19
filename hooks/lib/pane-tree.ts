@@ -1,5 +1,6 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
+import { elapsedFor } from './elapsed.ts'
 import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
 import type { PaneState } from './pane-state.ts'
@@ -26,11 +27,20 @@ const text = (value: string, props: Record<string, unknown> = {}): PaneNode => (
 
 export const logText = (entry: LogEntry): string => `${entry.timestamp} ${entry.state} · ${entry.step}${entry.note ? ` — ${entry.note}` : ''}`
 
-const header = (vm: TaskView): PaneNode =>
+/** FR-11: the full layout only; mobile and the widget keep the v0.1 compact set. */
+const elapsed = (vm: TaskView, layout: Layout, context: PaneContext): PaneNode | undefined => {
+  if (layout !== 'full' || !context.now || !context.inProgress) return undefined
+  const words = elapsedFor(vm, context.now, context.inProgress)
+
+  return words ? text(words, { dimColor: true }) : undefined
+}
+
+const header = (vm: TaskView, layout: Layout = 'full', context: PaneContext = {}): PaneNode =>
   box(
     { flexDirection: 'column' },
     box({ flexDirection: 'row', gap: 1 }, text(vm.header.id, { bold: true }), text(vm.header.title, { bold: true, wrap: 'truncate-end' })),
     text([vm.header.status, vm.header.priority].filter(Boolean).join(' · '), { dimColor: true }),
+    elapsed(vm, layout, context),
     vm.progress
       ? { type: 'Progress', props: { label: 'Acceptance criteria', value: vm.progress.checked, max: vm.progress.total, valueText: vm.progress.label } }
       : undefined,
@@ -96,7 +106,7 @@ export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneCon
       if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, header(state.vm), doneCard(state.vm))
 
       return layout === 'compact'
-        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm), hint(state.vm, context))
-        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm), hint(state.vm, context), log(state.vm))
+        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), log(state.vm))
   }
 }

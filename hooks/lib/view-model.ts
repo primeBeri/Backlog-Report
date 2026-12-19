@@ -1,5 +1,6 @@
 // Task JSON → what the pane shows. The pane draws from this alone, so a report
 // written by the tool, by Claude using the CLI or by a person looks the same.
+import { spellStart } from './elapsed.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
 
@@ -21,10 +22,12 @@ export type TaskView = {
   needsYou: NeedsYou | null
   /** Present only when the CLI shows the task completed (decision-6): the pane draws the Done card. */
   done?: Done
+  /** FR-11: the current spell's first log entry, when there is one (decision-4). */
+  spellStart?: string
 }
 export type ErrorView = { kind: 'error' } & SchemaProblem
 export type ViewModel = TaskView | ErrorView
-export type CompactView = Omit<TaskView, 'log'> | ErrorView
+export type CompactView = Omit<TaskView, 'log' | 'spellStart'> | ErrorView
 
 type TaskJson = {
   id: string
@@ -69,6 +72,7 @@ export const toViewModel = (json: unknown): ViewModel => {
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)
   const done = doneOf(task)
+  const start = spellStart(task.implementationNotes)
 
   return {
     kind: 'task',
@@ -78,13 +82,14 @@ export const toViewModel = (json: unknown): ViewModel => {
     log: log.entries,
     needsYou: done ? null : needsYouOf(log.current),
     ...(done ? { done } : {}),
+    ...(start ? { spellStart: start } : {}),
   }
 }
 
 /** The mobile layout's facts: header, banner and current step. */
 export const compactViewModel = (vm: ViewModel): CompactView => {
   if (vm.kind === 'error') return vm
-  const { log: _log, ...compact } = vm
+  const { log: _log, spellStart: _start, ...compact } = vm
 
   return compact
 }

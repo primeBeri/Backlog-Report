@@ -18,6 +18,8 @@ export type BacklogReportTaskView = {
   needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
   /** Present only when the task is in its final status: the pane draws the Done card. */
   done?: { summary: string | null }
+  /** FR-11: the timestamp of the current spell's first log entry, when there is one. */
+  spellStart?: string
 }
 
 export type BacklogReportView =

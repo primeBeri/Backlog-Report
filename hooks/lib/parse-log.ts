@@ -31,15 +31,23 @@ export const parseLogLine = (line: string): LogEntry | undefined => {
   return { timestamp: `${y}-${mo}-${d} ${h}:${mi}`, state: state as ReportState, step, note: (rawNote ?? '').trim() }
 }
 
-/** The newest LOG_SIZE log entries, newest first, and the newest as the current step. */
-export const parseLog = (notes: string | null | undefined): Log => {
+/**
+ * Every log entry in the notes, newest first: by timestamp, then the later
+ * line (an entry written later in the same minute).
+ */
+export const allLogEntries = (notes: string | null | undefined): LogEntry[] => {
   const found = (notes ?? '')
     .split('\n')
     .map((line, index) => ({ entry: parseLogLine(line), index }))
     .filter((one): one is { entry: LogEntry; index: number } => one.entry !== undefined)
-  // Newest first: by timestamp, then the later line (an entry written later in the same minute).
   found.sort((a, b) => (a.entry.timestamp === b.entry.timestamp ? b.index - a.index : a.entry.timestamp < b.entry.timestamp ? 1 : -1))
-  const entries = found.slice(0, LOG_SIZE).map(one => one.entry)
+
+  return found.map(one => one.entry)
+}
+
+/** The newest LOG_SIZE log entries, newest first, and the newest as the current step. */
+export const parseLog = (notes: string | null | undefined): Log => {
+  const entries = allLogEntries(notes).slice(0, LOG_SIZE)
 
   return entries[0] ? { entries, current: entries[0] } : { entries }
 }
