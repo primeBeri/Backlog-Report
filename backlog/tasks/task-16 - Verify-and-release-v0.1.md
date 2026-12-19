@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T10:19:33Z'
+updated_date: '2026-12-19T10:23:30Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -81,4 +81,9 @@ Terminal checklist run by the user (2026-12-19, scratch project C:\temp\report-s
 - Steps 1-7 passed: /report on a fresh task, a working call with checkAc [1], checkAc [2, 3] in one call reaching 3 / 3, the blocked banner with a toast once and a status entry, awaiting approval, clearing on working, and /report TASK-2.
 - Step 8 passed: stopping the session's watch showed 'Live updates stopped' with Retry. Retry started a new watch, and a dated line appended with the CLI at 10:17 appeared in the pane without /report.
 - Steps 9 (no project, then Retry after backlog init) and 10 (no backlog on PATH) are still to run, then the desktop app checklist.
+
+Steps 9 and 10 passed (user, 2026-12-19):
+- Step 9: outside a project, /report showed 'No Backlog.md project here' with Retry. After backlog init, Retry moved the pane to the empty state.
+- Step 10: with npm removed from PATH, /report showed 'The backlog CLI is not installed' with the install hint and Retry.
+The terminal half of AC #3 is complete. The desktop app checklist is still to run.
 <!-- SECTION:NOTES:END -->
