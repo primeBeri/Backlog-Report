@@ -33,6 +33,8 @@ declare module 'claude-code' {
       pinned: BacklogReportPinned
       /** What the pane shows, rebuilt from the CLI on every refresh. */
       view: Shaped<BacklogReportView>
+      /** Whether report_progress has opened the pane this session (it does so once). */
+      autoOpened: boolean
     }
   }
 }

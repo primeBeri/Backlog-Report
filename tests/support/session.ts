@@ -1,7 +1,7 @@
 // Shared set-up for mod tests: stand-ins for the engine calls the mod makes,
 // a session start, and mounting the Task Report pane on a named surface.
 import type { On } from 'claude-code'
-import type { Engine } from 'claude-code/testing'
+import { mock, type Engine } from 'claude-code/testing'
 
 import { fakeBacklog, json, ok, type Route } from './fake-backlog.ts'
 
@@ -22,7 +22,10 @@ export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'wid
     props: { title: 'Task Report', isFocused: false, bodyColumns: 60, placement, scroll: { offset: 0, bodyRows: 30 }, view: {} },
   }) as const
 
-/** Records what the mod asks of the engine's UI and registries. */
+/** The mocked clock's time in every mod test: 18 Dec 2026, 14:05 local time. */
+export const NOW = new Date(2026, 11, 18, 14, 5).getTime()
+
+/** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
 export const standIns = (on: On) => {
   const seen = {
     opened: [] as { id: string; title?: string }[],
@@ -30,7 +33,9 @@ export const standIns = (on: On) => {
     statuses: [] as (string | undefined)[],
     commands: [] as string[],
     tools: [] as string[],
+    toolSpecs: [] as Record<string, unknown>[],
     modelCalls: 0,
+    clock: mock.clock(on, { now: NOW }),
   }
   on('command.register', (_: unknown, e: { name: string }) => {
     seen.commands.push(e.name)
@@ -39,6 +44,7 @@ export const standIns = (on: On) => {
   })
   on('tool.register', (_, e) => {
     seen.tools.push(e.name)
+    seen.toolSpecs.push(e as unknown as Record<string, unknown>)
 
     return { value: { tool: `mcp__backlog-report__${e.name}` } }
   })

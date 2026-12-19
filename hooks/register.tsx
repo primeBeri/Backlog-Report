@@ -5,6 +5,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
+import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
+import { REPORT_STATES } from './lib/parse-log.ts'
 import { computePaneState, LOADING, type PaneState } from './lib/pane-state.ts'
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
@@ -21,8 +23,30 @@ export const CONTRACT_MATCHES_PANE_STATE: Same<BacklogReportView, PaneState> = t
 
 const PANE = 'backlog-report'
 const TITLE = 'Task Report'
+const TOOL = 'mcp__backlog-report__report_progress'
+
+const REPORT_TOOL = {
+  name: 'report_progress',
+  title: 'Report progress',
+  description:
+    'Report progress on the Backlog.md task you are working on. Writes one dated line to the task\'s implementation notes and checks any acceptance criteria you name, through the backlog CLI, and updates the Task Report pane beside the chat. Call it when you start a task, each time an acceptance criterion is met, when you are blocked or waiting for approval, and when you finish.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      taskId: { type: 'string', description: 'The Backlog.md task ID, for example "BACK-12".' },
+      step: { type: 'string', description: 'What you are doing now, in a few words (one line).' },
+      note: { type: 'string', description: 'Optional detail; for blocked or awaiting-approval, what you need from the user.' },
+      checkAc: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Numbers of acceptance criteria met since the last report.' },
+      state: { type: 'string', enum: [...REPORT_STATES], description: 'working, blocked, awaiting-approval or done.' },
+    },
+    required: ['taskId', 'step', 'state'],
+    additionalProperties: false,
+  },
+  isDeferred: false,
+} as const
 
 const pinnedAtom = atom({ plugin: 'backlog-report', key: 'pinned' } as const, null)
+const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as const, false)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-1' })
 
@@ -108,6 +132,29 @@ function stopWatching(): void {
   watch = undefined
 }
 
+/** Serves one report_progress call: one task edit, then the pane redrawn from the task file. */
+async function reportProgress($: $, input: Partial<Report>): Promise<{ result: unknown; content: { type: 'text'; text: string }[] } | { deny: string }> {
+  const problem = reportProblem(input)
+  if (problem) return { deny: `report_progress: ${problem}` }
+  const report = input as Report
+  const now = await $.clock.now()
+  const args = buildEditArgs(report, () => new Date(now))
+  const edited = await clientFor($).edit(args)
+  if (!edited.ok) return { deny: edited.error.message }
+
+  await update($, pinnedAtom, () => report.taskId.trim())
+  const state = await refresh($)
+  const alreadyOpened = await read($, autoOpenedAtom)
+  if (!alreadyOpened) {
+    await update($, autoOpenedAtom, () => true)
+    await $.ui.open({ id: PANE, title: TITLE })
+  }
+  const line = args.at(-1) ?? ''
+  const progress = state.kind === 'task' && state.vm.progress ? ` ${state.vm.progress.label} AC.` : ''
+
+  return { result: { taskId: report.taskId.trim(), logged: line }, content: [{ type: 'text', text: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }] }
+}
+
 async function retry($: $): Promise<void> {
   await update($, viewAtom, (): PaneState => LOADING)
   const state = await refresh($)
@@ -121,6 +168,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     await $.command.register({ name: 'report', description: 'Show the Task Report pane for the active Backlog.md task', argumentHint: '[task-id]' })
+    await $.tool.register(REPORT_TOOL)
     const state = await refresh($)
     if (state.kind !== 'error' || state.code === 'schema' || state.code === 'failed') startWatching($)
 
@@ -140,6 +188,12 @@ export const register: Register = (on, options) => {
     await $.ui.open({ id: PANE, title: TITLE })
 
     return { text: summary(state, asked) }
+  })
+
+  on('tool.run', { tool: TOOL }, async ($, e) => {
+    const { taskId, step, note, checkAc, state } = e as unknown as Partial<Report>
+
+    return reportProgress($, { taskId, step, state, ...(note === undefined ? {} : { note }), ...(checkAc === undefined ? {} : { checkAc }) })
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
