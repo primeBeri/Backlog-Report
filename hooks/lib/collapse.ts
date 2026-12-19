@@ -1,0 +1,89 @@
+// TASK-21: once a task is Done, its report log moves out of the notes into a
+// short digest appended to the final summary (decision-7). Only lines in the
+// log format move; every other line of the notes is the person's own and
+// stays as written. The write is one `backlog task edit`, which 1.57.4
+// applies all or nothing.
+import { allLogEntries, parseLogLine, type LogEntry } from './parse-log.ts'
+import { schemaProblem } from './schema.ts'
+import type { TaskSummary } from './select-active-task.ts'
+import { toViewModel } from './view-model.ts'
+
+export type Split = { kept: string; entries: LogEntry[] }
+export type CollapsePlan = { args: string[]; entries: number }
+/** Tasks seen In Progress this session, each with its status at the last refresh. */
+export type Watched = Record<string, string>
+
+const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/**
+ * The trigger (decision-7): every task seen In Progress this session is
+ * watched; a watched task whose list status changes to anything but In
+ * Progress is a candidate, once per change. Whether that status is final is
+ * the CLI's to say (planCollapse). Tasks gone from the list are dropped.
+ */
+export const statusMoves = (watched: Watched, tasks: readonly TaskSummary[], inProgress: string): { next: Watched; moved: string[] } => {
+  const next: Watched = {}
+  const moved: string[] = []
+  for (const task of tasks) {
+    const before = watched[task.id]
+    if (same(task.status, inProgress)) next[task.id] = task.status
+    else if (before !== undefined) {
+      next[task.id] = task.status
+      if (!same(before, task.status)) moved.push(task.id)
+    }
+  }
+
+  return { next, moved }
+}
+
+const NEEDED = { blocked: 'blocked', 'awaiting-approval': 'awaiting approval' } as const
+
+/** The notes without their log lines (blank-line runs squeezed to one), and the log entries, oldest first. */
+export const splitNotes = (notes: string | null | undefined): Split => {
+  const lines = (notes ?? '').replace(/\r\n?/g, '\n').split('\n')
+  const kept: string[] = []
+  for (const line of lines) {
+    if (parseLogLine(line)) continue
+    const blank = line.trim() === ''
+    if (blank && (kept.length === 0 || kept.at(-1)?.trim() === '')) continue
+    kept.push(blank ? '' : line)
+  }
+  while (kept.length > 0 && kept.at(-1) === '') kept.pop()
+
+  return { kept: kept.join('\n'), entries: allLogEntries(notes).reverse() }
+}
+
+/** A heading with the count and span, one bullet per distinct step (with its latest note), one per time the user was needed. */
+export const logDigest = (entries: readonly LogEntry[]): string => {
+  const first = entries[0]?.timestamp ?? ''
+  const last = entries.at(-1)?.timestamp ?? ''
+  const count = entries.length === 1 ? '1 report' : `${entries.length} reports`
+  const span = first === last ? `${count} at ${first}.` : `${count} from ${first} to ${last}.`
+  const steps = new Map<string, string>()
+  for (const entry of entries) {
+    const needed = entry.state === 'blocked' || entry.state === 'awaiting-approval'
+    if (!steps.has(entry.step)) steps.set(entry.step, '')
+    if (!needed && entry.note) steps.set(entry.step, entry.note)
+  }
+  const needs = entries.flatMap(entry =>
+    entry.state === 'blocked' || entry.state === 'awaiting-approval' ? [`- Needed you (${NEEDED[entry.state]}, ${entry.timestamp}): ${entry.note || entry.step}`] : [],
+  )
+
+  return [`Report log, collapsed by backlog-report: ${span}`, ...[...steps].map(([step, note]) => `- ${step}${note ? ` — ${note}` : ''}`), ...needs].join('\n')
+}
+
+/**
+ * The one `task edit` that collapses a task's log, from fresh
+ * `backlog task <id> --json` output; undefined unless the JSON is the
+ * expected schema, the CLI shows the task completed, and a log line is left.
+ */
+export const planCollapse = (json: unknown): CollapsePlan | undefined => {
+  if (schemaProblem(json, 'task-view')) return undefined
+  const vm = toViewModel(json)
+  if (vm.kind !== 'task' || !vm.done) return undefined
+  const task = (json as { task: { id: string; implementationNotes?: string | null } }).task
+  const { kept, entries } = splitNotes(task.implementationNotes)
+  if (entries.length === 0) return undefined
+
+  return { args: ['task', 'edit', task.id, '--notes', kept, '--append-final-summary', logDigest(entries)], entries: entries.length }
+}

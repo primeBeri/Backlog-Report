@@ -29,6 +29,16 @@ export const fixture = (name: string): string => {
 
 export const json = (name: FixtureName): string => FIXTURES[name]
 
+/** Where the npm shim's own cli.js sits when `fake.cmdShim` is on. */
+export const SHIM_DIR = 'C:\\Users\\me\\AppData\\Roaming\\npm'
+export const SHIM_CLI = `${SHIM_DIR}\\node_modules\\backlog.md\\cli.js`
+
+/** A call through `node <cli.js>` (the CLI without its cmd.exe shim) read as the `backlog` call it is. */
+export const asBacklog = (argv: readonly string[]): string[] => (argv[0] === 'node' && argv[1] === SHIM_CLI ? ['backlog', ...argv.slice(2)] : [...argv])
+
+/** The engine's refusal on Windows when an argument holds a line end and `backlog` is an npm .cmd shim (seen live, 2026-12-19). */
+const cmdLineEnd = () => new Error('$.process.run(backlog) failed to start: EINVAL: a line end or Ctrl-Z cannot go through cmd.exe')
+
 /** The engine's own words when a command cannot start (seen in a real session, doc-1). */
 const notFound = (argv: readonly string[]) =>
   new Error(`$.process.run(${argv[0]}) failed to start: ENOENT: Command '${argv[0]}' not found or is in an unsafe location`)
@@ -83,14 +93,16 @@ export class FakeWatch {
 /**
  * The recorded task as the CLI would show it after the edits sent so far:
  * each --append-notes line appended to the notes, each --check-ac checked
- * the way 1.57.4 reads it.
+ * the way 1.57.4 reads it, and --notes, --final-summary and
+ * --append-final-summary applied as 1.57.4 does (seen in a scratch project,
+ * 2026-12-19: --notes replaces, an empty value clears to null; appends join
+ * with a blank line).
  */
 export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string[])[], id: string): string => {
-  const view = JSON.parse(FIXTURES[base]) as { task: { implementationNotes: string | null; acceptanceCriteria: { index: number; checked: boolean }[]; acceptanceCriteriaCompleted: number } }
+  const view = JSON.parse(FIXTURES[base]) as { task: { implementationNotes: string | null; finalSummary?: string | null; acceptanceCriteria: { index: number; checked: boolean }[]; acceptanceCriteriaCompleted: number } }
   const task = view.task
   for (const argv of edits) {
     if (argv[3] !== id) continue
-    const at = (flag: string) => argv.indexOf(flag)
     // As backlog.md 1.57.4: each --check-ac takes one index, read as its leading
     // integer, so "--check-ac 1,3" checks only #1 (and exits 0). Repeat the flag.
     argv.forEach((flag, i) => {
@@ -98,7 +110,14 @@ export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string
       const n = Number.parseInt(argv[i + 1] ?? '', 10)
       task.acceptanceCriteria.forEach(ac => { if (ac.index === n) ac.checked = true })
     })
-    if (at('--append-notes') > 0) task.implementationNotes = [task.implementationNotes, argv[at('--append-notes') + 1]].filter(Boolean).join('\n\n')
+    const join = (before: string | null | undefined, added: string) => [before, added].filter(Boolean).join('\n\n') || null
+    argv.forEach((flag, i) => {
+      const value = argv[i + 1] ?? ''
+      if (flag === '--notes') task.implementationNotes = value === '' ? null : value
+      if (flag === '--append-notes') task.implementationNotes = join(task.implementationNotes, value)
+      if (flag === '--final-summary') task.finalSummary = value === '' ? null : value
+      if (flag === '--append-final-summary') task.finalSummary = join(task.finalSummary, value)
+    })
   }
   task.acceptanceCriteriaCompleted = task.acceptanceCriteria.filter(ac => ac.checked).length
 
@@ -108,8 +127,10 @@ export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string
 export type FakeBacklog = {
   /** Every argv the mod ran, `backlog` included, in order (run and spawn). */
   calls: string[][]
-  /** The argv of `task edit` calls only. */
+  /** The argv of `task edit` calls that ran (a call refused before it started is not one), as `backlog` calls. */
   edits: () => string[][]
+  /** Calls refused before they started (the cmd.exe line-end refusal). */
+  refused: Set<string[]>
   routes: Route[]
   /** Puts a route ahead of the others, so it wins. */
   route: (match: Route[0], reply: Route[1]) => void
@@ -118,6 +139,12 @@ export type FakeBacklog = {
   watch: FakeWatch
   /** When true, `backlog` is not on PATH: every run and spawn fails to start. */
   missing: boolean
+  /**
+   * When true, `backlog` is an npm .cmd shim as on Windows: an argument with a
+   * line end is refused before it starts, `where.exe backlog` finds the shim,
+   * and `node <SHIM_CLI> ...` runs the CLI itself.
+   */
+  cmdShim: boolean
   /** What `$.process.run(argv)` gets: records the argv, then answers it or throws as the engine does. */
   run: (argv: readonly string[]) => CliReply
   /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's pieces and its exit code. */
@@ -127,7 +154,8 @@ export type FakeBacklog = {
 export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
   const fake: FakeBacklog = {
     calls: [],
-    edits: () => fake.calls.filter(argv => argv[1] === 'task' && argv[2] === 'edit'),
+    edits: () => fake.calls.filter(argv => !fake.refused.has(argv)).map(asBacklog).filter(argv => argv[1] === 'task' && argv[2] === 'edit'),
+    refused: new Set(),
     routes: [...routes],
     route: (match, reply) => {
       fake.routes.unshift([match, reply])
@@ -137,8 +165,18 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
     },
     watch: new FakeWatch(),
     missing: false,
+    cmdShim: false,
     run: argv => {
-      fake.calls.push([...argv])
+      const call = [...argv]
+      fake.calls.push(call)
+      if (fake.cmdShim && !fake.missing) {
+        if (argv[0] === 'where.exe' && argv[1] === 'backlog') return ok(`${SHIM_DIR}\\backlog\r\n${SHIM_DIR}\\backlog.cmd\r\n`)
+        if (argv[0] === 'node' && argv[1] === SHIM_CLI) return answer(asBacklog(argv))
+        if (argv[0] === 'backlog' && argv.some(arg => /[\r\n\x1a]/.test(arg))) {
+          fake.refused.add(call)
+          throw cmdLineEnd()
+        }
+      }
       if (argv[0] !== 'backlog' || fake.missing) throw notFound(argv)
 
       return answer(argv)
@@ -186,6 +224,7 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
       if (hit) return typeof reply === 'function' ? reply() : reply
     }
     if (args[0] === 'task' && args[1] === 'edit') return ok(`Updated task ${args[2]}\n`)
+    if (key === '--version') return ok('1.57.4\n')
 
     return { exitCode: 1, stdout: '', stderr: `fake backlog: no route for "${key}"\n` }
   }

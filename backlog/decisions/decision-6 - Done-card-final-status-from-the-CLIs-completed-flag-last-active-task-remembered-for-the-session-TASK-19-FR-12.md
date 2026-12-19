@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-19T13:09:18Z'
 id: decision-6
 title: >-
   Done card: final status from the CLI's completed flag, last active task
@@ -24,6 +25,7 @@ FR-12: when the task reaches the final status, show its final summary until the 
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
 - The empty state is no longer shown right after the last active task is finished; it shows the Done card instead (FR-12 intent). With no task finished this session, the empty state is as in v0.1.
+- With other tasks already In Progress, FR-1 moves the pane to one of them as soon as the task is finished, so no Done card is shown (seen in the live check; the log still collapses, decision-7).
 - One extra `task <id> --json` read per refresh while the card shows.
 - Two more `$.state` keys and a new view shape tag.
 <!-- SECTION:CONSEQUENCES:END -->

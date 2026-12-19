@@ -23,6 +23,12 @@
       "title": "In Progress status",
       "description": "The Backlog.md status that marks the task being worked on.",
       "default": "In Progress"
+    },
+    "collapseLogOnDone": {
+      "type": "boolean",
+      "title": "Collapse the report log on Done",
+      "description": "When a task this session tracked reaches its final status, move its report log lines out of the implementation notes into a short digest appended to the final summary. Hand-written notes stay.",
+      "default": true
     }
   }
 }

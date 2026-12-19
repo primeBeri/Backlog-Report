@@ -6,12 +6,15 @@ import type { EngineInterface, Register, RenderElement, Timer } from 'claude-cod
 
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
+import { planCollapse, statusMoves } from './lib/collapse.ts'
+import { findDirectCli } from './lib/direct-cli.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
-import { computePaneState, LOADING, type PaneState } from './lib/pane-state.ts'
+import { LOADING, refreshPane, type PaneState } from './lib/pane-state.ts'
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
+import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 
@@ -54,10 +57,15 @@ const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as con
 const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
 const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
 const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
+const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-2' })
 
-const clientFor = ($: $): BacklogClient => createBacklogClient(argv => $.process.run(argv))
+/** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
+let directCli: Promise<string[] | undefined> | undefined
+
+const clientFor = ($: $): BacklogClient =>
+  createBacklogClient(argv => $.process.run(argv), { direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))) })
 
 /** `$.process.spawn` as the watcher takes it: return() ends the child at once. */
 const spawnFor =
@@ -108,6 +116,7 @@ const sameStatus = (a: string, b: string): boolean => a.trim().toLowerCase() ===
 
 // Module state: a reload starts it over, and session.start runs again after one.
 let inProgress = DEFAULT_IN_PROGRESS
+let collapseOn = true
 let watch: Watch | undefined
 let tick: Timer | undefined
 let generation = 0
@@ -135,7 +144,7 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   const mine = generation
   const pinned = await read($, pinnedAtom)
   const lastActive = await read($, lastActiveAtom)
-  const state = await computePaneState({ client: clientFor($), pinned, inProgress, lastActive, ...(list === undefined ? {} : { list }) })
+  const { state, tasks } = await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, ...(list === undefined ? {} : { list }) })
   if (mine === generation) {
     // FR-12: remember the task last shown In Progress, so its Done card can follow.
     if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
@@ -143,9 +152,41 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     ensureTicking($)
     await update($, viewAtom, (): PaneState => state)
     await announce($, state)
+    // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
+    if (tasks) {
+      let moved: string[] = []
+      await update($, watchedAtom, watched => {
+        const seen = statusMoves(watched, tasks, inProgress)
+        moved = seen.moved
+
+        return seen.next
+      })
+      if (collapseOn) for (const id of moved) await collapseOnce($, id)
+    }
   }
 
   return state
+}
+
+/**
+ * TASK-21 (decision-7): moves the report log of a task just seen leaving In
+ * Progress into its final summary, if the CLI shows it in its final status.
+ * Plans from a fresh read and writes with one `backlog task edit`, all or
+ * nothing. Each move is handled once (statusMoves), so a refusal is not retried.
+ */
+async function collapseOnce($: $, id: string): Promise<void> {
+  const client = clientFor($)
+  const fresh = await client.getTask(id)
+  const plan = fresh.ok ? planCollapse(fresh.value) : undefined
+  if (!plan) return
+  const edited = await client.edit(plan.args)
+  if (!edited.ok) {
+    $.ui.toast(`backlog-report could not collapse the report log of ${id}: ${edited.error.message}`)
+
+    return
+  }
+  $.ui.toast(`backlog-report collapsed ${plan.entries} report log ${plan.entries === 1 ? 'entry' : 'entries'} of ${id} into its final summary.`)
+  await refresh($)
 }
 
 /**
@@ -218,9 +259,21 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
     await $.ui.open({ id: PANE, title: TITLE })
   }
   const line = args.at(-1) ?? ''
-  const progress = state.kind === 'task' && state.vm.progress ? ` ${state.vm.progress.label} AC.` : ''
+  const progress = ` ${(await progressOf($, report.taskId.trim(), state)) ?? ''}`.trimEnd()
 
   return { result: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }
+}
+
+/** "2 / 5 AC." for the reported task: from the pane when it shows that task, else read from the CLI. */
+async function progressOf($: $, id: string, state: PaneState): Promise<string | undefined> {
+  let vm = state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
+  if (!vm) {
+    const got = await clientFor($).getTask(id)
+    const read = got.ok ? toViewModel(got.value) : undefined
+    vm = read?.kind === 'task' ? read : undefined
+  }
+
+  return vm?.progress ? `${vm.progress.label} AC.` : undefined
 }
 
 async function retry($: $): Promise<void> {
@@ -232,6 +285,7 @@ async function retry($: $): Promise<void> {
 export const register: Register = (on, options) => {
   const configured = options.inProgressStatus
   inProgress = typeof configured === 'string' && configured.trim() !== '' ? configured.trim() : DEFAULT_IN_PROGRESS
+  collapseOn = options.collapseLogOnDone !== false
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)

@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-19T13:09:18Z'
 id: decision-7
 title: >-
   Collapse the report log on an observed move to the final status, in one atomic
@@ -15,10 +16,10 @@ TASK-21 collapses log-format lines into the final summary on Done. Claude moves 
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-- Trigger: a refresh shows the last active task (TASK-19) completed. That is a move to the final status this session saw happen; tasks already Done when the session started are never touched. Once per task per session (`$.state` key `collapsed`).
-- Safety: read `backlog task <id> --json` again just before writing and work from that; do nothing if it is no longer completed or holds no log-format line. Then one `backlog task edit <id> --notes <kept> --append-final-summary <digest>` call: 1.57.4 applies all or nothing (verified: a refused edit reports "No changes were applied."). Kept notes are every line that is not in the log format, runs of blank lines squeezed to one.
+- Trigger (amended after the live check, 2026-12-19): every task seen In Progress this session is watched, with its status at the last refresh ($.state key `watched`). A watched task whose list status changes to anything but In Progress is checked once for that change. The CLI decides whether the new status is final. Tasks already Done when the session started are never touched. The first design followed the task the pane showed, and the live check showed it misses the move when another task is already In Progress: FR-1 moves the pane on at once.
+- Safety: read `backlog task <id> --json` again just before writing and work from that; do nothing if it is not completed or holds no log-format line. Then one `backlog task edit <id> --notes <kept> --append-final-summary <digest>` call: 1.57.4 applies all or nothing (verified: a refused edit reports "No changes were applied."). Kept notes are every line that is not in the log format, runs of blank lines squeezed to one. On Windows the multi-line edit may go through node (decision-8).
 - Digest: a heading line with the count and time span, one bullet per distinct step (with its latest note), and one bullet per blocked or awaiting-approval entry.
-- A new option `collapseLogOnDone` (default true) turns it off. A failed edit shows one toast and is not retried.
+- A new option `collapseLogOnDone` (default true) turns it off. A failed edit shows one toast and is not retried (the change was handled).
 - AC #4 is reworded: nothing is collapsed unless the CLI shows the task in its final status; the mod never moves a task to Done.
 <!-- SECTION:DECISION:END -->
 

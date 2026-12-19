@@ -15,6 +15,9 @@ export type PaneState =
 
 export const LOADING: PaneState = { kind: 'loading' }
 
+/** A refresh's pane state, and the task list it read (null when there was none to read). */
+export type Refreshed = { state: PaneState; tasks: TaskSummary[] | null }
+
 export type RefreshInput = {
   client: BacklogClient
   /** The pinned task id (report_progress or /report <id>), or null. */
@@ -26,17 +29,25 @@ export type RefreshInput = {
   list?: unknown
 }
 
-export const computePaneState = async ({ client, pinned, inProgress, lastActive = null, list }: RefreshInput): Promise<PaneState> => {
+export const computePaneState = async (input: RefreshInput): Promise<PaneState> => (await refreshPane(input)).state
+
+/** computePaneState, also handing back the task list it read. */
+export const refreshPane = async ({ client, pinned, inProgress, lastActive = null, list }: RefreshInput): Promise<Refreshed> => {
   let listJson = list
   if (listJson === undefined) {
     const listed = await client.listTasks()
-    if (!listed.ok) return { kind: 'error', code: listed.error.code, message: listed.error.message }
+    if (!listed.ok) return { state: { kind: 'error', code: listed.error.code, message: listed.error.message }, tasks: null }
     listJson = listed.value
   }
   const listProblem = schemaProblem(listJson, 'task-list')
-  if (listProblem) return { kind: 'error', ...listProblem }
+  if (listProblem) return { state: { kind: 'error', ...listProblem }, tasks: null }
+  const tasks = (listJson as { tasks: TaskSummary[] }).tasks
 
-  const active = selectActiveTask((listJson as { tasks: TaskSummary[] }).tasks, pinned, inProgress, lastActive)
+  return { state: await stateFor(client, tasks, pinned, inProgress, lastActive), tasks }
+}
+
+const stateFor = async (client: BacklogClient, tasks: TaskSummary[], pinned: string | null, inProgress: string, lastActive: string | null): Promise<PaneState> => {
+  const active = selectActiveTask(tasks, pinned, inProgress, lastActive)
   if (active.kind === 'empty') return active
 
   const got = await client.getTask(active.taskId)

@@ -47,6 +47,8 @@ declare module 'claude-code' {
       lastActive: string | null
       /** The time the stale hint and elapsed time are drawn for: written by each refresh and a one-minute tick. */
       now: number
+      /** Tasks seen In Progress this session, each with its status at the last refresh (TASK-21 trigger). */
+      watched: Record<string, string>
     }
   }
 }

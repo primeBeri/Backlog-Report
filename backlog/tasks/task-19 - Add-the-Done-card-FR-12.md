@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:53Z'
-updated_date: '2026-12-19T12:54:43Z'
+updated_date: '2026-12-19T13:09:39Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -52,6 +52,8 @@ Decision: decision-6 (final status from the CLI's completed flag; last active ta
 Minor choices: the card keeps the header and AC bar and drops the current step, log, banner and needs-you (an old blocked line on a Done task raises no toast or marker); same card in the full and compact layouts; the FR-10 status entry is cleared for a Done card. A last active task the CLI shows not completed (moved back to To Do) gives the v0.1 empty state. The view model's `done` field is present only when completed, so v0.1 view models are unchanged; view shape tag bumped to view-2.
 Fixtures: three new recordings from 1.57.4 (task.BACK-1.done.json, task.BACK-3.done-no-summary.json, task-list.back-1-done.json), README updated.
 Verified: npm test 116 pass (8 new "TASK-19 AC n" tests); tsc clean.
+
+Live check (2026-12-19, during TASK-21): with other tasks already In Progress, FR-1 moves the pane to one of them as soon as the task is finished, so no Done card shows in that case; recorded in decision-6's consequences.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
