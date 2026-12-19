@@ -1,6 +1,7 @@
 {
   "name": "backlog-report",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Claude Code mod: a Task Report pane for the Backlog.md task Claude is working on.",
   "scripts": {

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T00:21:24Z'
+updated_date: '2026-12-19T12:20:23Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -48,4 +48,6 @@ Done: .claude-plugin/marketplace.json (marketplace "backlog-report", owner prime
 WAITING FOR THE USER: creating or publishing the public GitHub repo (AC 1, 2) and the clean install from GitHub (AC 5). The repo already has the remote https://github.com/primeBeri/Backlog-Report.git, which the README and marketplace assume; nothing was pushed. Please also confirm before publishing: (a) the MIT licence in plugin.json/README (no LICENSE file was added, as it needs your copyright line); (b) vendor/claude-code/index.d.ts, the vendored Claude Code 2.1.352 API declarations used for type-checking, which would become public with the repo.
 
 2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16. (#3 and #4, as intended.)
+
+2026-12-19: the user confirmed MIT. Added LICENSE (Copyright (c) 2026 primeBeri), 'license': 'MIT' in package.json, and a LICENSE link in the README. Before pushing, the user is deciding whether the vendored vendor/claude-code/index.d.ts may be published.
 <!-- SECTION:NOTES:END -->

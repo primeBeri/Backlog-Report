@@ -93,4 +93,4 @@ The tests run with `claude plugin test` against recorded backlog 1.57.4 output (
 
 ## Licence
 
-MIT.
+MIT. See [LICENSE](LICENSE).
