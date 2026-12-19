@@ -37,6 +37,8 @@ declare module 'claude-code' {
       autoOpened: boolean
       /** The needs-you state last announced by toast and status marker; null when none. */
       announced: string | null
+      /** The status line last sent (FR-10 entry or FR-7 marker); null when clear. */
+      status: string | null
     }
   }
 }

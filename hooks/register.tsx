@@ -7,6 +7,7 @@ import type { EngineInterface, Register, RenderElement } from 'claude-code'
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
+import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
 import { computePaneState, LOADING, type PaneState } from './lib/pane-state.ts'
@@ -50,6 +51,7 @@ const REPORT_TOOL = {
 const pinnedAtom = atom({ plugin: 'backlog-report', key: 'pinned' } as const, null)
 const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as const, false)
 const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as const, null)
+const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-1' })
 
@@ -119,7 +121,10 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   return state
 }
 
-/** FR-7: one toast per change to needs-you, and a status marker while it lasts. */
+/**
+ * FR-7: one toast per change to needs-you. FR-10 and FR-7 share the status
+ * line (decision-3): the marker while needs-you lasts, else the task entry.
+ */
 async function announce($: $, state: PaneState): Promise<void> {
   let change: NeedsYouChange = { next: null }
   // update may run the function again on a conflicting write: act only on the run that landed.
@@ -129,7 +134,13 @@ async function announce($: $, state: PaneState): Promise<void> {
     return change.next
   })
   if (change.toast) $.ui.toast(change.toast)
-  if (change.status !== undefined) $.ui.status(change.status ?? undefined)
+  let line: StatusChange = { next: null }
+  await update($, statusAtom, previous => {
+    line = statusChange(previous, state)
+
+    return line.next
+  })
+  if (line.status !== undefined) $.ui.status(line.status ?? undefined)
 }
 
 async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing' | 'no-project'; message: string }): Promise<void> {

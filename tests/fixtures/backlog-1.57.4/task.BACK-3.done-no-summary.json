@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-3",
+    "title": "Fix flaky test",
+    "status": "Done",
+    "archived": false,
+    "type": null,
+    "priority": "medium",
+    "project": null,
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 0,
+    "acceptanceCriteriaCount": 1,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 3000,
+    "createdAt": "2026-12-19T12:47:31Z",
+    "updatedAt": "2026-12-19T12:47:33Z",
+    "dueDate": null,
+    "isReady": false,
+    "path": "backlog/tasks/back-3 - Fix-flaky-test.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-3",
+      "nodes": [
+        {
+          "id": "BACK-3",
+          "title": "Fix flaky test",
+          "status": "Done",
+          "state": "resolved",
+          "completed": true,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": false,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "Test passes 20 times in a row",
+        "checked": false
+      }
+    ],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": null,
+    "comments": [],
+    "finalSummary": null
+  }
+}
