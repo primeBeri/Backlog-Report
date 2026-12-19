@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:42Z'
-updated_date: '2026-12-18T23:52:04Z'
+updated_date: '2026-12-19T00:21:21Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -27,10 +27,10 @@ The repo has no package manifest, build or tests yet. Every v0.1 feature is buil
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The TypeScript project builds with one command and one passing test runs with another
-- [ ] #2 A fake `backlog` executable replays the recorded fixtures and records the arguments it was called with
-- [ ] #3 Exactly one adapter module imports the Claude Code mods API; pure modules do not
-- [ ] #4 CLAUDE.md lists the real build and test commands and no longer says the project is pre-implementation
-- [ ] #5 The folder has a .gitignore that excludes build output and dependencies
+- [x] #2 A fake `backlog` executable replays the recorded fixtures and records the arguments it was called with
+- [x] #3 Exactly one adapter module imports the Claude Code mods API; pure modules do not
+- [x] #4 CLAUDE.md lists the real build and test commands and no longer says the project is pre-implementation
+- [x] #5 The folder has a .gitignore that excludes build output and dependencies
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,6 +51,8 @@ Repo root is the plugin folder. Build: npm run build (fixtures check, tsc 7.1.2,
 Adaptation (per doc-1): the fake backlog is not an executable but the process.run/process.spawn stand-in; the test kit's $ has no process noun, so the fake also exposes run/spawn methods for direct tests, and the hooks are exercised through the mod from TASK-8 on.
 Decision: the API declarations are vendored under vendor/ so tsc runs without a loaded session; flagged for the user to review before the repo is published (TASK-15).
 Real-session probe: $.process.run(['backlog', ...]) works on Windows via PATH; a missing command rejects with "failed to start: ENOENT".
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -33,7 +33,7 @@ Load the `plugin-authoring` skill before writing mod code: the mods API (`$.tool
 
 Three parts, all redrawing from the task file rather than trusting in-memory state:
 
-1. **`report_progress` tool**: inputs `taskId`, `step`, `note?`, `checkAc?` (AC numbers), `state` (`working` | `blocked` | `awaiting-approval` | `done`). Translates into a single `backlog task edit <id> --check-ac … --append-notes "…"` call.
+1. **`report_progress` tool**: inputs `taskId`, `step`, `note?`, `checkAc?` (AC numbers), `state` (`working` | `blocked` | `awaiting-approval` | `done`). Translates into a single `backlog task edit <id> --check-ac <n> [--check-ac <n> …] --append-notes "…"` call (one `--check-ac` per AC: 1.57.4 reads `1,3` as 1 only).
 2. **Prompt section**: tells Claude to call `report_progress` at task start, at each AC met, when blocked, and on finish.
 3. **Watcher + pane**: `backlog task list --json --watch` triggers refreshes; each refresh reads `backlog task <id> --json` and builds a view model for the pane. Must update within 2 s of a file change.
 

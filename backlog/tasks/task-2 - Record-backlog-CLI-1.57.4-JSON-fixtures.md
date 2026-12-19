@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:42Z'
-updated_date: '2026-12-18T23:49:18Z'
+updated_date: '2026-12-19T00:21:21Z'
 labels: []
 milestone: m-0
 dependencies: []
@@ -26,11 +26,11 @@ Tests must run against a fake `backlog` CLI that replays recorded JSON, so no re
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Fixtures exist for `backlog task <id> --json` with a mix of checked and open AC, implementation notes holding both log lines and hand-written lines, and a workflowHistory
-- [ ] #2 Fixtures exist for `backlog task list --json` with 0, 1 and several tasks In Progress
-- [ ] #3 A recorded `task list --json --watch` stream holds at least two successive JSON values exactly as emitted
-- [ ] #4 A fixture with an unknown schemaVersion exists
-- [ ] #5 Stdout, stderr and exit code are recorded for: no Backlog.md project; `task edit` moving a task to Done while AC are open
-- [ ] #6 The fixtures folder states the CLI version they were recorded with
+- [x] #2 Fixtures exist for `backlog task list --json` with 0, 1 and several tasks In Progress
+- [x] #3 A recorded `task list --json --watch` stream holds at least two successive JSON values exactly as emitted
+- [x] #4 A fixture with an unknown schemaVersion exists
+- [x] #5 Stdout, stderr and exit code are recorded for: no Backlog.md project; `task edit` moving a task to Done while AC are open
+- [x] #6 The fixtures folder states the CLI version they were recorded with
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,6 +49,8 @@ Tests must run against a fake `backlog` CLI that replays recorded JSON, so no re
 Recorded from a throwaway 1.57.4 project (prefix BACK) into tests/fixtures/backlog-1.57.4, with a README naming the version.
 PRD differences found: (1) schemaVersion is 1, not 2: the user chose to expect 1 (decision-2, CLAUDE.md updated). (2) No workflowHistory exists in 1.57.4: the user chose to record the absence for AC 1; noted on TASK-18. (3) Done is NOT refused while AC are open (exit 0): recorded as-is for AC 5; refusals the CLI does make (AC index out of range, unknown task) are also recorded for the tool error path.
 The watch emits complete pretty-printed JSON values (one initial + one per change), not one per line.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:46Z'
-updated_date: '2026-12-19T00:05:51Z'
+updated_date: '2026-12-19T00:21:22Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,9 +28,9 @@ All reads and writes go through the backlog CLI, and failures must reach the use
 <!-- AC:BEGIN -->
 - [x] #1 getTask(id), listTasks() and edit(args) run the backlog CLI through the adapter and return parsed JSON or the CLI output
 - [x] #2 A missing `backlog` executable is reported as a CLI-missing error
-- [ ] #3 Running outside a Backlog.md project is reported as a no-project error
-- [ ] #4 Any other non-zero exit is reported with its stderr text intact
-- [ ] #5 Tests run against the fake CLI
+- [x] #3 Running outside a Backlog.md project is reported as a no-project error
+- [x] #4 Any other non-zero exit is reported with its stderr text intact
+- [x] #5 Tests run against the fake CLI
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,6 +46,8 @@ All reads and writes go through the backlog CLI, and failures must reach the use
 
 <!-- SECTION:NOTES:BEGIN -->
 8 tests in tests/backlog-client.test.ts against the fake CLI and recorded fixtures (red then green): getTask/listTasks/edit argv and results, cli-missing (engine's 'failed to start: ENOENT' wording), no-project (recorded 1.57.4 stderr), other non-zero exits keep stderr and exit code, non-JSON output and other run failures (e.g. a timeout) are 'failed'. AC 1's 'through the adapter' part is left unchecked until the adapter wiring is proved by the mod tests in TASK-10.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

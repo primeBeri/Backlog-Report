@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:47Z'
-updated_date: '2026-12-19T00:05:51Z'
+updated_date: '2026-12-19T00:21:22Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,10 +28,10 @@ The pane must update within 2 seconds of a task file changing, including changes
 <!-- AC:BEGIN -->
 - [x] #1 Successive complete JSON values are read from the stream, including values split across chunks and several values in one chunk
 - [x] #2 Each value triggers a refresh of the active task
-- [ ] #3 An edit made with the CLI directly, not through the tool, updates the pane within 2 s (release AC 5)
-- [ ] #4 The watch process ending or failing is reported as a watch-failed state
-- [ ] #5 The watch process is stopped when the mod unloads
-- [ ] #6 Tests use the recorded watch stream
+- [x] #3 An edit made with the CLI directly, not through the tool, updates the pane within 2 s (release AC 5)
+- [x] #4 The watch process ending or failing is reported as a watch-failed state
+- [x] #5 The watch process is stopped when the mod unloads
+- [x] #6 Tests use the recorded watch stream
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,6 +49,8 @@ The pane must update within 2 seconds of a task file changing, including changes
 8 tests in tests/watcher.test.ts, red then green: the recorded 3-value watch.raw read in one chunk, split at many offsets and one character at a time; braces/escapes in strings; values handed on as they arrive; process end -> watch-failed; cannot start -> cli-missing; no-project stderr -> no-project; stop() ends the child with no failure.
 Finding: return() on an async generator suspended in an await is queued until it yields, so stop() hung. Fix: the watcher races each read against a stop signal, and the stream wrappers (fake, and the adapter's around $.process.spawn) are plain iterators whose return() acts at once, like the engine's stream which kills its child.
 AC 2, 3 and 5 need the adapter (refresh on each value, 2 s end-to-end, stop on unload) and are checked with the mod tests in TASK-10/11.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

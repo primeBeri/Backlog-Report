@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:47Z'
-updated_date: '2026-12-19T00:05:51Z'
+updated_date: '2026-12-19T00:21:23Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,12 +28,12 @@ This is the user-facing heart of v0.1: a docked pane the user can glance at to s
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Given one task In Progress, `/report` opens a docked pane titled "Task Report" showing its ID, title and "2 / 5" AC (release AC 1)
-- [ ] #2 `/report <id>` makes that task the active one
-- [ ] #3 The pane shows the current step in one line and the 5 newest log entries, newest first
-- [ ] #4 With no active task, the empty state names the `/report <id>` command
-- [ ] #5 On mobile the pane uses the compact layout: header, banner and current step
-- [ ] #6 A mod test renders the pane from seeded state and checks the tree
-- [ ] #7 Drawing the pane makes no model calls
+- [x] #2 `/report <id>` makes that task the active one
+- [x] #3 The pane shows the current step in one line and the 5 newest log entries, newest first
+- [x] #4 With no active task, the empty state names the `/report <id>` command
+- [x] #5 On mobile the pane uses the compact layout: header, banner and current step
+- [x] #6 A mod test renders the pane from seeded state and checks the tree
+- [x] #7 Drawing the pane makes no model calls
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -50,6 +50,8 @@ This is the user-facing heart of v0.1: a docked pane the user can glance at to s
 12 mod tests in tests/pane.test.tsx (red first: module not answering /report), helpers in tests/support/session.ts.
 Engine findings: (1) $ may only be passed to functions declared at the top level of the module or imported, so refresh/watch/retry are top-level functions over module variables; (2) the $.state contract must be self-contained, so it restates PaneState and the adapter fails to compile if they differ; (3) in the test drawing a Progress shows as Text on terminal/desktop/vscode but stays a Progress on mobile; (4) while a watch stream is open every act waits ~500 ms to settle, so tests not about the watch end the session after start; (5) the fake's spawn hook races its read with the dispatch abort, as the engine kills a closed stream's child.
 Decisions: compact layout on mobile and in the desktop widget seat; empty/error text in the pane; /report <id> pins case-insensitively and says when the id was not found.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

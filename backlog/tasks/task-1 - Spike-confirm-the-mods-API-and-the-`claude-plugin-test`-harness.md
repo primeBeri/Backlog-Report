@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:27:17Z'
-updated_date: '2026-12-18T23:33:35Z'
+updated_date: '2026-12-19T00:21:21Z'
 labels: []
 milestone: m-0
 dependencies: []
@@ -27,10 +27,10 @@ The mods API is in early access and changes between Claude Code releases, and th
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The current signatures and behaviour of $.tool.register, $.ui.open, $.ui.status, $.ui.toast, prompt.compose and $.process are recorded
-- [ ] #2 It is established whether `claude plugin test` exists and whether tests can replace $.process with a fake `backlog` executable; if not, the alternative test approach is named
-- [ ] #3 It is established how a docked pane detects a mobile surface so a compact layout can be drawn
-- [ ] #4 The minimum Claude Code version that supports the needed calls is recorded
-- [ ] #5 Findings are saved as a Backlog.md document and linked from this task
+- [x] #2 It is established whether `claude plugin test` exists and whether tests can replace $.process with a fake `backlog` executable; if not, the alternative test approach is named
+- [x] #3 It is established how a docked pane detects a mobile surface so a compact layout can be drawn
+- [x] #4 The minimum Claude Code version that supports the needed calls is recorded
+- [x] #5 Findings are saved as a Backlog.md document and linked from this task
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,6 +47,8 @@ The mods API is in early access and changes between Claude Code releases, and th
 
 <!-- SECTION:NOTES:BEGIN -->
 Spike mod run under claude plugin validate and claude plugin test on Claude Code 2.1.352; every PRD call confirmed (shapes in doc-1). Adaptation: tests cannot run a real fake executable (the test environment has no process), so the fake backlog CLI lives at the $.process boundary: test hooks on process.run and process.spawn replay recorded fixtures by argv and record the argv. The PRD's intent (recorded JSON, no real project, CLI arguments asserted) holds, so no scope change.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

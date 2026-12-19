@@ -35,7 +35,11 @@ export const logLine = (report: Report, at: Date): string => {
   return `- [${formatLocalMinute(at)}] ${report.state} · ${step}${note ? ` — ${note}` : ''}`
 }
 
-/** `task edit <id> [--check-ac 1,3] --append-notes "<line>"`; throws a clear Error on a bad report. */
+/**
+ * `task edit <id> [--check-ac 1 --check-ac 3] --append-notes "<line>"`; throws
+ * a clear Error on a bad report. One flag per AC: backlog.md 1.57.4 reads only
+ * the leading integer of a value, so "--check-ac 1,3" would check #1 alone.
+ */
 export const buildEditArgs = (report: Report, now: () => Date): string[] => {
   const problem = reportProblem(report)
   if (problem) throw new Error(problem)
@@ -43,7 +47,7 @@ export const buildEditArgs = (report: Report, now: () => Date): string[] => {
 
   return [
     'task', 'edit', report.taskId.trim(),
-    ...(ac.length > 0 ? ['--check-ac', ac.join(',')] : []),
+    ...ac.flatMap(n => ['--check-ac', String(n)]),
     '--append-notes', logLine(report, now()),
   ]
 }

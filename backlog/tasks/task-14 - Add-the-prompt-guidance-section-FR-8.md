@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:50Z'
-updated_date: '2026-12-19T00:12:23Z'
+updated_date: '2026-12-19T00:21:24Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,9 +26,9 @@ The pane is only as fresh as Claude's reports; the main risk in the PRD is that 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A prompt section is added through prompt.compose
-- [ ] #2 It tells Claude to call report_progress when starting a task, at each AC met, when blocked or awaiting approval, and when finishing
-- [ ] #3 It is short (a few sentences) and never mentions `/backlog`
-- [ ] #4 A test asserts the section is present in the composed prompt
+- [x] #2 It tells Claude to call report_progress when starting a task, at each AC met, when blocked or awaiting approval, and when finishing
+- [x] #3 It is short (a few sentences) and never mentions `/backlog`
+- [x] #4 A test asserts the section is present in the composed prompt
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -42,6 +42,8 @@ The pane is only as fresh as Claude's reports; the main risk in the PRD is that 
 
 <!-- SECTION:NOTES:BEGIN -->
 3 mod tests in tests/prompt-guide.test.ts (red then green). The section is appended last with scope 'session' (its text names a plugin tool, so it is not shared across organisations' caches); any earlier copy of the section is replaced rather than duplicated. Two sentences, under 700 characters, no /backlog.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

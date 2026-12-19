@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:49Z'
-updated_date: '2026-12-19T00:09:12Z'
+updated_date: '2026-12-19T00:21:23Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -27,10 +27,10 @@ The user checks in between other work, so a blocked or waiting Claude must be ob
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Given state blocked or awaiting-approval with a note, a banner at the top of the pane shows the note
-- [ ] #2 A toast fires once when the state changes to blocked or awaiting-approval, not on every refresh (release AC 3)
-- [ ] #3 A status-line marker shows while the task needs the user
-- [ ] #4 The next working report clears the banner and the marker
-- [ ] #5 Mod tests cover banner, toast count and clearing
+- [x] #2 A toast fires once when the state changes to blocked or awaiting-approval, not on every refresh (release AC 3)
+- [x] #3 A status-line marker shows while the task needs the user
+- [x] #4 The next working report clears the banner and the marker
+- [x] #5 Mod tests cover banner, toast count and clearing
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -48,6 +48,8 @@ The user checks in between other work, so a blocked or waiting Claude must be ob
 7 tests in tests/needs-you.test.ts (3 unit on the pure needsYouChange, 4 mod), red then green. The fake CLI gained a live task route that applies the edits sent so far, as the real CLI would.
 Decisions: the announced needs-you state is keyed by task, entry time, state and reason, kept in $.state so a reload does not re-toast; the toast follows the update that landed (update may retry its function); a loading refresh keeps the marker, an empty/error/working state clears it; the banner heads both the full and the compact (mobile) layouts.
 Test data fix: the mocked clock moved to 15:00 so new reports are newer than every recorded entry.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

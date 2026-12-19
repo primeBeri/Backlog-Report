@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:43Z'
-updated_date: '2026-12-18T23:53:09Z'
+updated_date: '2026-12-19T00:21:21Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,12 +26,12 @@ The pane's current step and log come from implementation notes (see decision-1).
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Lines in the format `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>` (for example `- [2026-12-18 14:05] working · Running tests`) are parsed into timestamp, state, step and note
-- [ ] #2 Lines with an invalid date or time are treated as malformed and ignored
-- [ ] #3 A line with no note part (no ` — <note>`) is parsed with an empty note
-- [ ] #4 Hand-written and malformed lines, and lines with an unknown state, are ignored
-- [ ] #5 The result holds at most the 5 newest entries, newest first
-- [ ] #6 The newest entry is exposed as the current step; with no entries there is no current step
-- [ ] #7 Unit tests cover each case above
+- [x] #2 Lines with an invalid date or time are treated as malformed and ignored
+- [x] #3 A line with no note part (no ` — <note>`) is parsed with an empty note
+- [x] #4 Hand-written and malformed lines, and lines with an unknown state, are ignored
+- [x] #5 The result holds at most the 5 newest entries, newest first
+- [x] #6 The newest entry is exposed as the current step; with no entries there is no current step
+- [x] #7 Unit tests cover each case above
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,6 +47,8 @@ The pane's current step and log come from implementation notes (see decision-1).
 
 <!-- SECTION:NOTES:BEGIN -->
 10 unit tests in tests/parse-log.test.ts (written failing first, then green): format parse, all four states, invalid dates/times (25:61, month 13, 30 Feb, hour 24, short year), empty note, hand-written/malformed/unknown-state/empty-step lines, the recorded BACK-1 notes, 5-newest across days, same-minute tie (later line first), current step present/absent, CRLF. Decision: newest is by timestamp, later line first on ties; the note is split on the first ' — '.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

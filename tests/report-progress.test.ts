@@ -45,6 +45,21 @@ test('release AC 2: checkAc [3] sends one task edit with --check-ac 3 and the da
   await ui.unmount()
 })
 
+test('checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5', async ($, on) => {
+  const { fake } = world(on)
+  fake.liveTask('BACK-1', 'task.BACK-1.json') // replays each edit sent, as 1.57.4 reads it
+  await startSession($)
+
+  await $.tool.call(report({ taskId: 'BACK-1', step: 'Password rules', checkAc: [3, 4], state: 'working' }))
+
+  expect(fake.edits()).toEqual([
+    ['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3', '--check-ac', '4', '--append-notes', '- [2026-12-18 15:00] working · Password rules'],
+  ])
+  const ui = await $.ui.mount(paneTarget('terminal'))
+  expect(await progressText(ui)).toContain('4 / 5')
+  await ui.unmount()
+})
+
 test('each call makes exactly one task edit, without --check-ac when none is met', async ($, on) => {
   const { fake } = world(on)
   await startSession($)

@@ -43,3 +43,4 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 - **`schemaVersion` is 1**, not 2, on every JSON output (`kind` is `task-list` or `task-view`). See decision-2: the mod expects 1.
 - **No `workflowHistory`**: neither `task <id> --json` nor the task file holds one, so FR-11 (elapsed time, v0.2) needs another source.
 - **Done is not refused while AC are open**: the CLI accepts the move. The refusals it does make (an AC index out of range, an unknown task) are recorded for the tool's error path.
+- **`--check-ac` takes one index per flag**, not a comma list as the PRD's `--check-ac 1,3` suggests. 1.57.4 reads the leading integer of the value, so `--check-ac 1,3` checks #1 alone and still exits 0 with `Updated task`. Repeat the flag (`--check-ac 1 --check-ac 3`); `buildEditArgs` does, and the fake CLI reads the flag the same way. Found 2026-12-19 in a scratch project.

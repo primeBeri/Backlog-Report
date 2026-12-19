@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:51Z'
-updated_date: '2026-12-19T00:18:09Z'
+updated_date: '2026-12-19T00:21:51Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -63,4 +63,6 @@ WAITING FOR THE USER (only they can do these):
 1. Manual smoke test on a sample Backlog.md project in the terminal and in the desktop app (AC 3): claude --plugin-dir . then /report, a report_progress call, a blocked state, and a direct backlog task edit.
 2. Load backlog-pane beside this mod and check that /backlog and /report both work and neither pane changes the other (AC 2).
 3. Tag the release v0.1.0 (AC 4), after TASK-15's repo is published. Nothing has been pushed, merged or tagged.
+
+Found during verification (2026-12-19): in backlog.md 1.57.4, --check-ac takes one index per flag and reads '--check-ac 1,3' as 1 alone, exiting 0. Fixed: buildEditArgs now emits one flag per AC (TASK-5 AC #3 reworded, with notes on TASK-5 and TASK-11). The fake CLI now reads the flag the same way. New tests: the buildEditArgs case and 'checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5'. The same quirk had left TASK-1 to TASK-14 marked Done with only AC #1 recorded, and TASK-15 with only #3. Their intended AC were re-checked with one flag each, and each task has a note saying so. Recorded in tests/fixtures/backlog-1.57.4/README.md and CLAUDE.md. Tests now 96 pass, 0 fail.
 <!-- SECTION:NOTES:END -->

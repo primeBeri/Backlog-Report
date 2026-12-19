@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:49Z'
-updated_date: '2026-12-19T00:11:00Z'
+updated_date: '2026-12-19T00:21:23Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,11 +28,11 @@ The mod depends on an external CLI, a Backlog.md project and a long-running watc
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Given no `backlog` on PATH, the pane shows an install hint pinning backlog.md 1.57.4 and a Retry button (release AC 6)
-- [ ] #2 Given no Backlog.md project, the pane shows a plain message and a Retry button
-- [ ] #3 Given the watch fails, the pane shows a plain message and a Retry button that restarts the watch
-- [ ] #4 Given an unknown schemaVersion, the pane shows a version error and draws no task data (release AC 7)
-- [ ] #5 Retry recovers to the normal pane once the cause is fixed, without reloading the mod
-- [ ] #6 Mod tests cover each error state
+- [x] #2 Given no Backlog.md project, the pane shows a plain message and a Retry button
+- [x] #3 Given the watch fails, the pane shows a plain message and a Retry button that restarts the watch
+- [x] #4 Given an unknown schemaVersion, the pane shows a version error and draws no task data (release AC 7)
+- [x] #5 Retry recovers to the normal pane once the cause is fixed, without reloading the mod
+- [x] #6 Mod tests cover each error state
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,6 +49,8 @@ The mod depends on an external CLI, a Backlog.md project and a long-running watc
 7 mod tests in tests/errors.test.tsx on terminal and desktop (red then green): cli-missing with the 1.57.4 install hint, no-project with the CLI's own message, both unknown-schema paths (list and task), watch failure with Retry restarting the watch, Retry recovering from a missing CLI once it is installed, and the watch restarted by the next successful refresh.
 Fake fix: a missing command is now refused with { deny } carrying the engine's ENOENT wording (a throwing test hook is skipped and looked like "no implementation").
 Decision: every error state, the version error included, offers Retry; a failed watch is forgotten so /report or report_progress start a new one after any successful refresh.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

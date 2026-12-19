@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:48Z'
-updated_date: '2026-12-19T00:07:30Z'
+updated_date: '2026-12-19T00:21:45Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -28,11 +28,11 @@ Claude needs one tool to call at each milestone that updates the task file and t
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The tool takes taskId, step, note (optional), checkAc (optional AC numbers) and state (working, blocked, awaiting-approval, done)
-- [ ] #2 Each call makes exactly one `backlog task edit` call built by buildEditArgs
-- [ ] #3 Given checkAc [3], the fake CLI receives `task edit <id> --check-ac 3 --append-notes "- [YYYY-MM-DD HH:MM] working · …"` and the pane shows 3 / 5 within 2 s (release AC 2)
-- [ ] #4 The call makes taskId the active task
-- [ ] #5 The pane opens by itself on the first call in a session, and not on later calls
-- [ ] #6 When the CLI refuses the edit, the tool returns the CLI error text to Claude
+- [x] #2 Each call makes exactly one `backlog task edit` call built by buildEditArgs
+- [x] #3 Given checkAc [3], the fake CLI receives `task edit <id> --check-ac 3 --append-notes "- [YYYY-MM-DD HH:MM] working · …"` and the pane shows 3 / 5 within 2 s (release AC 2)
+- [x] #4 The call makes taskId the active task
+- [x] #5 The pane opens by itself on the first call in a session, and not on later calls
+- [x] #6 When the CLI refuses the edit, the tool returns the CLI error text to Claude
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -48,6 +48,10 @@ Claude needs one tool to call at each milestone that updates the task file and t
 <!-- SECTION:NOTES:BEGIN -->
 7 mod tests in tests/report-progress.test.ts (red first: no tool.call implementation), then green.
 Decisions: the tool is registered with isDeferred false so its schema is always in the prompt; the time comes from $.clock.now() (mocked to 18 Dec 2026 14:05 in tests) and is formatted in local time; an invalid report or a CLI refusal is returned as { deny }, which the model reads as an error result carrying the CLI's own text; the once-per-session auto-open is kept in a $.state value (autoOpened) so a mod reload does not reopen the pane.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
+
+2026-12-19 (TASK-16): checkAc with several numbers now sends one --check-ac flag per AC (see TASK-5). Before the fix, a call with checkAc [3, 4] would have checked only #3 against the real CLI. New test: 'checkAc [3, 4] checks both AC in one task edit: the pane shows 4 / 5'.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

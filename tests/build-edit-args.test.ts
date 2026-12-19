@@ -18,8 +18,8 @@ test('buildEditArgs: with checkAc empty or missing, --check-ac is left out', () 
   expect(buildEditArgs({ taskId: 'BACK-1', step: 'Running tests', note: 'CI needs a secret', checkAc: [], state: 'blocked' }, now)).toEqual(['task', 'edit', 'BACK-1', '--append-notes', line])
 })
 
-test('buildEditArgs: several AC numbers are joined with commas', () => {
-  expect(buildEditArgs({ taskId: 'BACK-1', step: 'Done', checkAc: [1, 3, 5], state: 'done' }, now).slice(3, 5)).toEqual(['--check-ac', '1,3,5'])
+test('buildEditArgs: several AC numbers give one --check-ac flag each (1.57.4 reads only the first of "1,3,5")', () => {
+  expect(buildEditArgs({ taskId: 'BACK-1', step: 'Done', checkAc: [1, 3, 5], state: 'done' }, now).slice(3, 9)).toEqual(['--check-ac', '1', '--check-ac', '3', '--check-ac', '5'])
 })
 
 test('buildEditArgs: without a note the line has no note part', () => {

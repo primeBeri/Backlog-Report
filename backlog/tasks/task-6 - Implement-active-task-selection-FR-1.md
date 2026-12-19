@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:45Z'
-updated_date: '2026-12-18T23:54:35Z'
+updated_date: '2026-12-19T00:21:22Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -26,11 +26,11 @@ The pane shows one task, but several tasks can be In Progress at once. FR-1 says
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 With one task In Progress, that task is chosen
-- [ ] #2 With several In Progress, the task last set by report_progress or `/report <id>` is chosen
-- [ ] #3 With several In Progress and none set, a documented fallback rule picks one, and it is tested
-- [ ] #4 With none In Progress, the result is an empty state that names the `/report <id>` command
-- [ ] #5 The In Progress status name can be configured and defaults to "In Progress"
-- [ ] #6 Unit tests cover each case above
+- [x] #2 With several In Progress, the task last set by report_progress or `/report <id>` is chosen
+- [x] #3 With several In Progress and none set, a documented fallback rule picks one, and it is tested
+- [x] #4 With none In Progress, the result is an empty state that names the `/report <id>` command
+- [x] #5 The In Progress status name can be configured and defaults to "In Progress"
+- [x] #6 Unit tests cover each case above
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,6 +47,8 @@ The pane shows one task, but several tasks can be In Progress at once. FR-1 says
 9 unit tests in tests/select-active-task.test.ts (red then green) against the recorded 0/1/several In Progress lists.
 Decision (fallback rule, AC 3): with several In Progress and no usable pin, the most recently updated wins (updatedAt, then createdAt, then the higher id number), because that is the task most likely being worked on now. Also: a pin on a task no longer In Progress gives way to an In Progress task; with none In Progress, a pinned task that still exists is shown (so /report <id> on any task works); ids and status names match case-insensitively.
 Config: userConfig inProgressStatus (default "In Progress") added to plugin.json; validate accepts it. The adapter passes it to selectActiveTask in TASK-10.
+
+2026-12-19: AC re-checked with one --check-ac flag per AC. The earlier finalisation passed a comma list (--check-ac 1,2,3), which backlog.md 1.57.4 reads as the first index only while still exiting 0, so only #1 had been recorded. The indices are the ones the finalisation meant to check; no AC was judged anew. Found during TASK-16.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

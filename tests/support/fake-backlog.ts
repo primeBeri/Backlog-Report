@@ -82,7 +82,8 @@ export class FakeWatch {
 
 /**
  * The recorded task as the CLI would show it after the edits sent so far:
- * each --append-notes line appended to the notes, each --check-ac checked.
+ * each --append-notes line appended to the notes, each --check-ac checked
+ * the way 1.57.4 reads it.
  */
 export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string[])[], id: string): string => {
   const view = JSON.parse(FIXTURES[base]) as { task: { implementationNotes: string | null; acceptanceCriteria: { index: number; checked: boolean }[]; acceptanceCriteriaCompleted: number } }
@@ -90,7 +91,13 @@ export const liveTaskJson = (base: FixtureName, edits: readonly (readonly string
   for (const argv of edits) {
     if (argv[3] !== id) continue
     const at = (flag: string) => argv.indexOf(flag)
-    if (at('--check-ac') > 0) for (const n of argv[at('--check-ac') + 1]!.split(',')) task.acceptanceCriteria.forEach(ac => { if (ac.index === Number(n)) ac.checked = true })
+    // As backlog.md 1.57.4: each --check-ac takes one index, read as its leading
+    // integer, so "--check-ac 1,3" checks only #1 (and exits 0). Repeat the flag.
+    argv.forEach((flag, i) => {
+      if (flag !== '--check-ac') return
+      const n = Number.parseInt(argv[i + 1] ?? '', 10)
+      task.acceptanceCriteria.forEach(ac => { if (ac.index === n) ac.checked = true })
+    })
     if (at('--append-notes') > 0) task.implementationNotes = [task.implementationNotes, argv[at('--append-notes') + 1]].filter(Boolean).join('\n\n')
   }
   task.acceptanceCriteriaCompleted = task.acceptanceCriteria.filter(ac => ac.checked).length
