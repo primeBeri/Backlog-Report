@@ -1,9 +1,11 @@
 ---
 id: TASK-16
 title: Verify and release v0.1
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T21:28:51Z'
+updated_date: '2026-12-19T00:18:09Z'
 labels: []
 milestone: m-0
 dependencies:
@@ -34,8 +36,31 @@ v0.1 is the Must rows of the PRD. It is done only when every release acceptance 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each of the PRD's 8 release acceptance criteria is covered by a passing automated test
+- [x] #1 Each of the PRD's 8 release acceptance criteria is covered by a passing automated test
 - [ ] #2 With the mod and backlog-pane both loaded, both commands work and neither pane changes the other
 - [ ] #3 A manual smoke test on a sample Backlog.md project passes in the terminal and the desktop app
 - [ ] #4 The release is tagged v0.1.0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Name a test for each of the PRD's 8 release ACs: add 'release AC 4' (hand-written note line absent from the pane log) and 'release AC 8' (an inline backlog-pane stand-in plugin registering /backlog and its own pane, loaded with this mod: both commands answer, each pane draws only its own tree, and opening or redrawing one leaves the other's state unchanged).
+2. Run npm test and npm run build; check AC 1.
+3. AC 2 automated part covered by the AC 8 test; the real backlog-pane check, the manual smoke test (terminal and desktop) and the v0.1.0 tag wait for the user. Leave the task In Progress with a note listing them.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Automated checks done (2026-12-19):
+- npm test: 95 pass, 0 fail. Each of the PRD's 8 release ACs has a test named 'release AC n' (AC 1 and 5 in pane.test.tsx, AC 2 in report-progress.test.ts, AC 3 in needs-you.test.ts, AC 4 and 8 in release.test.tsx, AC 6 and 7 in errors.test.tsx).
+- npm run build: exit 0 (fixtures current, tsc, adapter boundary, claude plugin validate: passed with warnings for the CLAUDE.md at the root and the missing icon).
+- Release AC 8 is tested against an inline stand-in for backlog-pane (its own /backlog command, pane and state): both commands answer, each pane draws only its own tree, and neither changes what the other draws. AC 2 here stays open until the real backlog-pane check.
+- Real headless run: claude -p "/report" --plugin-dir <repo> in a scratch Backlog.md project (backlog.md 1.57.4) printed 'Task Report: BACK-1 Add login form (3 / 5 AC).' No backlog watch process was left running afterwards.
+
+WAITING FOR THE USER (only they can do these):
+1. Manual smoke test on a sample Backlog.md project in the terminal and in the desktop app (AC 3): claude --plugin-dir . then /report, a report_progress call, a blocked state, and a direct backlog task edit.
+2. Load backlog-pane beside this mod and check that /backlog and /report both work and neither pane changes the other (AC 2).
+3. Tag the release v0.1.0 (AC 4), after TASK-15's repo is published. Nothing has been pushed, merged or tagged.
+<!-- SECTION:NOTES:END -->
