@@ -70,7 +70,7 @@ Report log, collapsed by backlog-report: 5 reports from 2026-12-18 09:12 to 2026
 - Needed you (blocked, 2026-12-18 14:05): CI needs a TEST_DB_URL secret
 ```
 
-It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history.
+It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. The mod waits about 3 seconds after it sees the move, reads the task again, and writes nothing if the notes changed meanwhile (a toast says so). Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history.
 
 The pane redraws whenever any task file changes (it keeps `backlog task list --json --watch` running), whether the change came from the tool, from Claude running the CLI itself, or from you editing the file.
 
@@ -102,7 +102,8 @@ Set it in `/config`, or in settings under `pluginConfigs["backlog-report"].optio
 - Its JSON is at `schemaVersion: 1`, and the mod expects exactly that.
 - It does **not** refuse moving a task to Done while acceptance criteria are open. Other refusals (an AC number that does not exist, an unknown task) reach Claude as the CLI's own error text. The log is collapsed only once the CLI shows the task completed.
 - It has no `workflowHistory`. The elapsed time therefore counts from the first report of the current spell of work: the earliest log entry after the newest `done` entry. Time before Claude's first report is not counted, and a task moved back to To Do without a `done` report keeps its old start.
-- It does not lock a task file while editing it, so two edits to one task at the same moment can lose one of them. Don't have several agents report on the same task at once.
+- It does not lock a task file while editing it, so two edits to one task at the same moment can lose one of them. The mod sends its own edits one at a time, and report_progress re-reads the task and tells Claude to report again if its line did not land, but an edit by someone else can still be lost. Don't have several agents report on the same task at once.
+- backlog.md 2.0 does lock a task file: an edit made while another runs is refused with "being modified by another process". The mod retries its own edits a few times; if Claude's own move to Done is refused while a collapse runs, Claude should simply run it again.
 - On Windows, npm installs `backlog` as a `.cmd` shim, which cannot take an argument with a line break. The collapse edit needs one, so when Claude Code refuses it the mod sends the same edit to the same CLI through `node` and the shim's own `cli.js`, after checking that both report the same version.
 
 ## Develop

@@ -4,6 +4,7 @@
 // can show a plain message (FR-9) and the tool can hand Claude the CLI's text.
 
 import { CMD_LINE_END } from './direct-cli.ts'
+import type { WriteQueue } from './write-queue.ts'
 
 export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed' | 'timeout'
 export type CliError = { code: CliErrorCode; message: string; stderr?: string; exitCode?: number }
@@ -32,7 +33,17 @@ export type ClientOptions = {
    * when the engine refuses an argument's line end (decision-8).
    */
   direct?: () => Promise<readonly string[] | undefined>
+  /** The one queue every edit goes through (TASK-30); edits run as they come without it. */
+  queue?: WriteQueue
+  /** Waits between retries of an edit refused by 2.0's file lock; no retries without it. */
+  wait?: (ms: number) => Promise<void>
 }
+
+/** backlog.md 2.0's refusal while another process edits the same task (B4): nothing was applied. */
+export const LOCKED = /is being modified by another process/i
+/** How many times a locked edit is tried again, and the wait before each try. */
+export const LOCK_RETRIES = 3
+export const LOCK_WAIT_MS = 400
 
 const NO_PROJECT = /No Backlog\.md project found/i
 /** How the engine words a command it cannot start (seen in a real session, doc-1). */
@@ -90,9 +101,19 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
     }
   }
 
+  const editOnce = async (args: readonly string[]): Promise<CliResult<string>> => {
+    let got = await call(args)
+    for (let tries = 0; options.wait && tries < LOCK_RETRIES && !got.ok && LOCKED.test(got.error.message); tries++) {
+      await options.wait(LOCK_WAIT_MS * (tries + 1))
+      got = await call(args)
+    }
+
+    return got
+  }
+
   return {
     getTask: id => callJson(['task', id, '--json']),
     listTasks: () => callJson(['task', 'list', '--json']),
-    edit: args => call(args),
+    edit: args => (options.queue ? options.queue(() => editOnce(args)) : editOnce(args)),
   }
 }

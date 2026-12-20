@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 import { logDigest, planCollapse, splitNotes, statusMoves } from '../hooks/lib/collapse.ts'
 import { allLogEntries } from '../hooks/lib/parse-log.ts'
 import { json, liveTaskJson, ok, recorded, SHIM_CLI } from './support/fake-backlog.ts'
-import { endSession, paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { endSession, passCollapseWait, paneTarget, startSession, textsOf, world } from './support/session.ts'
 
 const RECORDED_NOTES = (JSON.parse(json('task.BACK-1.json')) as { task: { implementationNotes: string } }).task.implementationNotes
 const SUMMARY = 'Login form added: validation, masking, error messages and a stored session.'
@@ -89,7 +89,7 @@ test('TASK-21 AC 4: only a watched task moving off In Progress is a candidate, o
 })
 
 test('TASK-21 AC 1: the log collapses even when the pane moves on to another task already In Progress (v0.2 live check)', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   await startSession($)
   await $.tool.call({ tool: 'mcp__backlog-report__report_progress', taskId: 'BACK-1', step: 'Wrapping up', state: 'working' } as never)
@@ -100,6 +100,7 @@ test('TASK-21 AC 1: the log collapses even when the pane moves on to another tas
   fake.liveTask('BACK-1', 'task.BACK-1.done.json')
 
   const reply = (await $.command.run({ command: 'report', args: '' } as never)) as { text: string }
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(reply.text).toContain('BACK-3')
@@ -114,6 +115,7 @@ test('TASK-21 AC 1, AC 2: when the active task is moved to Done with the CLI, it
   finishBack1(fake)
 
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake)).toEqual([COLLAPSE_EDIT])
@@ -130,12 +132,13 @@ test('TASK-21 AC 1, AC 2: when the active task is moved to Done with the CLI, it
 })
 
 test('TASK-21 AC 3: every write goes through `backlog task edit`, and the mod never sets a status', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   await startSession($)
   await $.tool.call({ tool: 'mcp__backlog-report__report_progress', taskId: 'BACK-1', step: 'Finishing', checkAc: [3], state: 'done' } as never)
   finishBack1(fake)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   const reads = (argv: string[]) => argv.at(-1) === '--json' || (argv[2] === 'list' && argv.includes('--watch'))
@@ -146,20 +149,21 @@ test('TASK-21 AC 3: every write goes through `backlog task edit`, and the mod ne
 })
 
 test('TASK-21 AC 4: a move to Done that the CLI refuses collapses nothing', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.route(args => args.includes('-s'), recorded('edit.check-ac-out-of-range'))
   await startSession($)
 
   // Claude's own command, refused as a whole: the task stays In Progress.
   expect(fake.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '9', '-s', 'Done']).exitCode).toBe(1)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake)).toEqual([])
 })
 
 test('TASK-21 AC 4: a done report on a task still In Progress collapses nothing', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   await startSession($)
 
@@ -170,19 +174,20 @@ test('TASK-21 AC 4: a done report on a task still In Progress collapses nothing'
 })
 
 test('TASK-21 AC 4: a task already Done when the session started is never touched', async ($, on) => {
-  const { fake } = world(on, [
+  const { fake, seen } = world(on, [
     ['task list --json', ok(json('task-list.back-1-done.json'))],
     ['task BACK-1 --json', ok(json('task.BACK-1.done.json'))],
   ])
   await startSession($)
   await $.command.run({ command: 'report', args: 'BACK-1' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake)).toEqual([])
 })
 
 test('TASK-21 AC 4: the task is read again just before writing; no longer Done there, nothing is written', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   await startSession($)
   fake.route('task list --json', ok(json('task-list.back-1-done.json')))
   let reads = 0
@@ -190,6 +195,7 @@ test('TASK-21 AC 4: the task is read again just before writing; no longer Done t
   fake.route('task BACK-1 --json', () => ok(json(++reads === 1 ? 'task.BACK-1.done.json' : 'task.BACK-1.json')))
 
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(reads).toBeGreaterThanOrEqual(2)
@@ -197,12 +203,14 @@ test('TASK-21 AC 4: the task is read again just before writing; no longer Done t
 })
 
 test('TASK-21: the log collapses once per task per session', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   await startSession($)
   finishBack1(fake)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   fake.run(['backlog', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 15:05] done · Late report'])
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake)).toEqual([COLLAPSE_EDIT])
@@ -215,7 +223,9 @@ test('TASK-21: a collapse the CLI refuses is reported once and not retried', asy
   fake.route(args => args.includes('--notes'), { exitCode: 1, stdout: '', stderr: 'Implementation Notes has no section markers.\nNo changes were applied.\n' })
 
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake).length).toBe(1)
@@ -225,23 +235,25 @@ test('TASK-21: a collapse the CLI refuses is reported once and not retried', asy
 })
 
 test('TASK-21: the collapseLogOnDone option turns it off', { options: { collapseLogOnDone: false } }, async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   await startSession($)
   finishBack1(fake)
 
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(modEdits(fake)).toEqual([])
 })
 
 test('TASK-21 AC 1, AC 3: on Windows, where backlog is an npm .cmd shim that refuses line ends, the edit goes to the same CLI through node (v0.2 live check)', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.cmdShim = true
   await startSession($)
   finishBack1(fake)
 
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(fake.calls.filter(argv => argv[0] === 'node' && argv[2] === 'task')).toEqual([['node', SHIM_CLI, ...COLLAPSE_EDIT.slice(1)]])

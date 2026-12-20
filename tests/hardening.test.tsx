@@ -5,13 +5,13 @@ import { JsonStreamReader, MAX_VALUE_CHARS } from '../hooks/lib/json-stream.ts'
 import { startWatch, STDERR_KEEP, type SpawnCli, type WatchFailure, type WatchPiece } from '../hooks/lib/watcher.ts'
 import { shouldWatch } from '../hooks/lib/watch-rule.ts'
 import { json, ok, recorded } from './support/fake-backlog.ts'
-import { endSession, paneTarget, settleStartup, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { endSession, passCollapseWait, paneTarget, settleStartup, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const BLOCKED = '- [2026-12-18 14:30] blocked · Deploying — the staging key expired, please renew it'
 
 test('TASK-29 AC 1: a watch failure is still shown when a slow refresh that started earlier finishes afterwards', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   await startSession($, 'terminal', { keepWatch: true })
   const release = fake.hold('task BACK-1 --json')
 
@@ -44,7 +44,7 @@ test('TASK-29 AC 2: a watch failure clears the status line entry and the Needs-y
 })
 
 test('TASK-29 AC 3: report_progress returns its result string once the edit has landed, even when opening the pane throws', async ($, on) => {
-  const { fake } = world(on, undefined, { openThrows: true })
+  const { fake, seen } = world(on, undefined, { openThrows: true })
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   await startSession($)
 
@@ -57,7 +57,7 @@ test('TASK-29 AC 3: report_progress returns its result string once the edit has 
 })
 
 test('TASK-29 AC 3: report_progress returns its result string even when the refresh after the edit cannot read the task', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   await startSession($)
   fake.route('task list --json', { exitCode: 1, stdout: '', stderr: 'boom\n' })
   fake.route('task BACK-1 --json', { exitCode: 1, stdout: '', stderr: 'boom\n' })
@@ -69,7 +69,7 @@ test('TASK-29 AC 3: report_progress returns its result string even when the refr
 })
 
 test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   const release = fake.hold('task list --json')
 
   const started = $.session.start({ cwd: '/project', surface: 'terminal', isInteractive: true } as never).then(() => 'started')
@@ -81,7 +81,7 @@ test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($
 })
 
 test('TASK-29 AC 4: a read the CLI does not answer within 10 s shows "backlog did not answer" with Retry, and Retry asks again', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   fake.hang('task list --json')
   await startSession($)
 
@@ -142,7 +142,7 @@ test('TASK-29 AC 6: one rule says when to start the watch, for session.start, Re
   for (const code of ['cli-missing', 'no-project', 'timeout'] as const) expect(shouldWatch({ kind: 'error', code, message: 'x' })).toBe(false)
 
   // A failed read: session.start starts the watch, and so does Retry (it did not before).
-  const { fake } = world(on, [['task list --json', { exitCode: 1, stdout: '', stderr: 'disk hiccup\n' }]])
+  const { fake, seen } = world(on, [['task list --json', { exitCode: 1, stdout: '', stderr: 'disk hiccup\n' }]])
   await startSession($)
   expect(fake.watch.starts).toBe(1)
   const ui = await $.ui.mount(paneTarget('terminal'))
@@ -160,6 +160,7 @@ test('TASK-29 AC 7: a Done card raises no Needs-you toast or marker, even when i
   await startSession($)
 
   const reply = (await $.command.run({ command: 'report', args: 'BACK-1' } as never)) as { text: string }
+  await passCollapseWait(seen)
   await endSession($)
 
   expect(reply.text).toContain('BACK-1')
@@ -184,7 +185,7 @@ test('TASK-29 AC 7: the minute tick makes no CLI calls (decision-5)', async ($, 
 })
 
 test('TASK-29 AC 7: the refused-move test can fail: an accepted move to Done collapses, a refused one does not', async ($, on) => {
-  const { fake } = world(on)
+  const { fake, seen } = world(on)
   // A stateful CLI: the list and the task read Done only once a move to Done was accepted.
   let accepted = false
   fake.route(args => args[0] === 'task' && args[1] === 'edit' && args.includes('-s'), () => recorded('edit.check-ac-out-of-range'))
@@ -200,11 +201,13 @@ test('TASK-29 AC 7: the refused-move test can fail: an accepted move to Done col
   // Refused as a whole: the task stays In Progress and nothing collapses.
   expect(fake.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '9', '-s', 'Done']).exitCode).toBe(1)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   expect(collapses()).toEqual([])
 
   // The same session with the move accepted does collapse: the check above can fail.
   expect(fake.run(['backlog', 'task', 'edit', 'BACK-1', '-s', 'Done']).exitCode).toBe(0)
   await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
   await endSession($)
   expect(collapses().length).toBe(1)
 })

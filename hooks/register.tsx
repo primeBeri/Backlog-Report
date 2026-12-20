@@ -6,6 +6,7 @@ import type { EngineInterface, Register, RenderElement, Timer } from 'claude-cod
 
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
+import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { planCollapse, statusMoves } from './lib/collapse.ts'
 import { findDirectCli } from './lib/direct-cli.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
@@ -64,9 +65,17 @@ const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADIN
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
+/** One queue for every edit the mod sends (TASK-30). */
+const writes = createWriteQueue()
+/** How long the collapse waits after the move before it reads the task again (TASK-30). */
+const COLLAPSE_WAIT_MS = 3_000
 
 const clientFor = ($: $): BacklogClient =>
-  createBacklogClient((argv, init) => $.process.run(argv, init), { direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))) })
+  createBacklogClient((argv, init) => $.process.run(argv, init), {
+    direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))),
+    queue: writes,
+    wait: ms => $.clock.sleep(ms),
+  })
 
 /** `$.process.spawn` as the watcher takes it: return() ends the child at once. */
 const spawnFor =
@@ -164,7 +173,8 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
 
         return seen.next
       })
-      if (collapseOn) for (const id of moved) await collapseOnce($, id)
+      // In the background: the collapse waits before it writes (TASK-30), and nothing should wait on it.
+      if (collapseOn) for (const id of moved) void collapseOnce($, id).catch(() => {})
     }
   }
 
@@ -174,14 +184,25 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
 /**
  * TASK-21 (decision-7): moves the report log of a task just seen leaving In
  * Progress into its final summary, if the CLI shows it in its final status.
- * Plans from a fresh read and writes with one `backlog task edit`, all or
- * nothing. Each move is handled once (statusMoves), so a refusal is not retried.
+ * Plans from a fresh read, waits about 3 s for the edits around the move to
+ * settle, reads again and writes only if the plan is unchanged (TASK-30), with
+ * one `backlog task edit`, all or nothing, through the write queue. Each move
+ * is handled once (statusMoves), so a refusal is not retried.
  */
 async function collapseOnce($: $, id: string): Promise<void> {
   const client = clientFor($)
+  const first = await client.getTask(id)
+  const planned = first.ok ? planCollapse(first.value) : undefined
+  if (!planned) return
+  await $.clock.sleep(COLLAPSE_WAIT_MS)
   const fresh = await client.getTask(id)
   const plan = fresh.ok ? planCollapse(fresh.value) : undefined
   if (!plan) return
+  if (JSON.stringify(plan.args) !== JSON.stringify(planned.args)) {
+    $.ui.toast(`backlog-report left the report log of ${id} as it is: its notes changed while the collapse waited.`)
+
+    return
+  }
   const edited = await client.edit(plan.args)
   if (!edited.ok) {
     $.ui.toast(`backlog-report could not collapse the report log of ${id}: ${edited.error.message}`)
@@ -281,22 +302,27 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   }
   let progress = ''
   try {
-    progress = ` ${(await progressOf($, id, state)) ?? ''}`.trimEnd()
+    const fresh = await clientFor($).getTask(id)
+    // TASK-30: 1.57.4 has no file lock, so a concurrent edit can drop the line although the edit said it worked.
+    const notes = fresh.ok ? (fresh.value as { task?: { implementationNotes?: string | null } }).task?.implementationNotes : undefined
+    if (fresh.ok && notes !== undefined && !hasLine(notes, line)) {
+      return {
+        deny: `report_progress: the edit to ${id} exited without an error, but its line is not in the task's notes now: another edit to ${id} at the same moment may have overwritten it. Call report_progress again with the same input. Line: ${line}`,
+      }
+    }
+    progress = ` ${progressFrom(fresh.ok ? fresh.value : undefined, id, state) ?? ''}`.trimEnd()
   } catch {
     // Progress is a courtesy in the answer.
   }
+  void state
 
   return { result: `Reported on ${id}.${progress} Logged: ${line}` }
 }
 
-/** "2 / 5 AC." for the reported task: from the pane when it shows that task, else read from the CLI. */
-async function progressOf($: $, id: string, state: PaneState): Promise<string | undefined> {
-  let vm = state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
-  if (!vm) {
-    const got = await clientFor($).getTask(id)
-    const read = got.ok ? toViewModel(got.value) : undefined
-    vm = read?.kind === 'task' ? read : undefined
-  }
+/** "2 / 5 AC." for the reported task, from its fresh JSON, else from the pane when it shows that task. */
+function progressFrom(json: unknown, id: string, state: PaneState): string | undefined {
+  const read = json === undefined ? undefined : toViewModel(json)
+  const vm = read?.kind === 'task' ? read : state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
 
   return vm?.progress ? `${vm.progress.label} AC.` : undefined
 }

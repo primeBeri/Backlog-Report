@@ -141,6 +141,7 @@ Test layers:
 | Backlog.md 2.0 changes the JSON or CLI flags | The pane breaks | The `schemaVersion` check; pin the tested CLI version in the README |
 | The mods API is in early access | Breaking changes between Claude Code releases | Keep engine calls in one thin adapter; pin the minimum Claude Code version |
 | Notes grow long on big tasks | Noise in the task file | One line per report; collapse old entries into the final summary when Done |
+| Two edits to one task at the same moment (TASK-30) | On backlog.md 1.57.4, which has no file lock, one write is lost; on 2.0 the second edit is refused ("being modified by another process") | The mod sends its own edits one at a time and retries a locked edit up to 3 times; report_progress checks its line landed and asks Claude to report again if not; the collapse waits about 3 s, re-reads and writes nothing if the notes changed. An edit by another process between that read and the write can still be lost on 1.57.4, and Claude may need to retry its own move to Done on 2.0 while a collapse runs |
 | Overlap with the Desktop app’s native task progress | Duplicated information | Keep the pane task-centred and persistent, which native progress is not |
 
 Open questions:

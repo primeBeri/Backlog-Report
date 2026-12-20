@@ -151,6 +151,17 @@ export const endSession = async ($: Engine) => {
 export const progressText = async (ui: { find: (q: { type: string; text?: RegExp }) => Promise<{ text?: string } | undefined> }) =>
   (await ui.find({ type: 'Progress' }))?.text ?? (await ui.find({ type: 'Text', text: /^Acceptance criteria/ }))?.text
 
+/**
+ * Moves the mocked clock past the collapse's wait (TASK-30: about 3 s after
+ * the move), in steps, so a wait that starts a little later is passed too.
+ */
+export const passCollapseWait = async (seen: { clock: { advance: (ms: number) => Promise<unknown> } }) => {
+  for (let step = 0; step < 6; step++) {
+    await seen.clock.advance(1_000)
+    await sleep(20)
+  }
+}
+
 export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
 /** Polls until `check` passes or `ms` elapse; resolves with the elapsed time. */

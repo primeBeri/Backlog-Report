@@ -6,9 +6,13 @@ import { paneTarget, progressText, startSession, waitFor, world } from './suppor
 const TOOL = 'mcp__backlog-report__report_progress'
 // The stand-ins' mocked clock reads 18 Dec 2026 15:00 local time (NOW).
 
-/** BACK-1 reads 2 / 5 until a task edit has run, then 3 / 5, as the real CLI would. */
-const liveTask = (fake: ReturnType<typeof world>['fake']) =>
-  fake.route('task BACK-1 --json', () => ok(json(fake.edits().length > 0 ? 'task.BACK-1.after-check-ac-3.json' : 'task.BACK-1.json')))
+/**
+ * BACK-1 as the real CLI would show it after each edit (2 / 5, then 3 / 5 with
+ * the logged line in its notes). The replaying fake, since report_progress
+ * checks that its line landed (TASK-30); a fixed snapshot recorded with
+ * another line would read as a lost update.
+ */
+const liveTask = (fake: ReturnType<typeof world>['fake']) => fake.liveTask('BACK-1', 'task.BACK-1.json')
 
 const report = (input: Record<string, unknown>) => ({ tool: TOOL, ...input }) as never
 
@@ -151,7 +155,7 @@ test('the result gives the reported task\'s own AC progress, even when the pane 
   const { fake } = world(on)
   await startSession($)
   // BACK-3 (0 / 1 AC) is reported on while the pane follows BACK-1 (2 / 5), the newest In Progress.
-  fake.route('task BACK-3 --json', ok(json('task.BACK-3.json')))
+  fake.liveTask('BACK-3', 'task.BACK-3.json')
   fake.route('task list --json', ok(json('task-list.one-in-progress.json')))
 
   const result = await $.tool.call({ tool: TOOL, taskId: 'BACK-3', step: 'Looking at the flaky test', state: 'working' } as never)
