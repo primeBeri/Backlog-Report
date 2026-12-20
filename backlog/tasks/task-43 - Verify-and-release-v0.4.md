@@ -1,12 +1,15 @@
 ---
 id: TASK-43
 title: Verify and release v0.4
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-20T18:36:27Z'
-updated_date: '2026-12-20T22:55:27Z'
+updated_date: '2026-12-20T23:13:27Z'
 field_updated_at:
-  content: '2026-12-20T22:55:27.184Z'
+  status: '2026-12-20T23:00:10.752Z'
+  assignee: '2026-12-20T23:00:10.752Z'
+  content: '2026-12-20T23:13:27.938Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -23,6 +26,12 @@ references:
 priority: medium
 type: task
 ordinal: 43000
+workflow_history:
+  - at: '2026-12-20T23:00:10Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-20T23:13:27Z'
+    checked: {ac: [1, 3, 4]}
 ---
 
 ## Description
@@ -33,9 +42,23 @@ v0.4 (milestone m-3) adds the outcome of the several-tasks spike (TASK-25) and t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
-- [ ] #2 A manual smoke test passes on backlog.md 1.57.4 and 2.0, in the terminal and the desktop app
-- [ ] #3 Any follow-up task created by the TASK-25 spike is done or moved out of m-3
-- [ ] #4 Build and tests are run again on the current Claude Code release
+- [x] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
+- [ ] #2 A manual smoke test passes in the terminal on backlog.md 1.57.4 and 2.0, and in the desktop app on 2.0
+- [x] #3 Any follow-up task created by the TASK-25 spike is done or moved out of m-3
+- [x] #4 Build and tests are run again on the current Claude Code release
 - [ ] #5 The release is tagged v0.4.0
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-20, prepared on feat/v0.4: version 0.4.0 in plugin.json, package.json and package-lock.json (where v0.3.0 bumped it; hooks/lib/version.ts keeps the tested CLI versions 1.57.4 and 2.0.0); README and CLAUDE.md status and scope updated for v0.4. Not tagged.
+
+AC #1: npm test 439 pass / 0 fail; the main suites run on the 1.57.4 and 2.0.0 fakes (forEachCli), release.test.tsx (the v0.1 release AC) included. AC #4: npm run build exits 0 with the type check, on Claude Code 2.1.353 (claude --version; the current release). AC #3: the spike's follow-up TASK-50 is Done in m-3. Global backlog 2.0.3 is npm latest, so no newer 2.0.x needed comparing with the 2.0.0 fixtures.
+
+Headless live checks (claude -p --plugin-dir <repo> --strict-mcp-config, installed backlog-report and backlog-pane disabled at local scope in each scratch project; status lines and toasts read from --debug-file logs): C:\temp\lc4-v1 (prefix-installed 1.57.4 via the project's env.PATH; the project was not upgraded) and C:\temp\lc4-v2 (global 2.0.3). On both: /report drew BACK-1 (0 / 3 AC); report_progress checked AC #1 then #2 and #3; a by-hand notes-only edit reached the status line in 0.9 s; two edits 0.12 s (1.57.4) and 0.37 s (2.0.3) apart both reached the pane (2.0.3 showed A then B; 1.57.4 went straight to B, with both in the log); after the move to Done the collapse moved 5 reports into the final summary and left the log-format line inside a code fence alone; the done report sent 10 s later stayed in the notes. Scratch projects deleted.
+
+Manual-Checks.md overwritten for the v0.4 smoke test: A (terminal, 1.57.4 via env.PATH), B (terminal, 2.0.3), C (desktop, 2.0.3, with the compact error line), D (TASK-44 demo project and screenshot to C:\temp\v04-shots\task-report-pane.png), known behaviour, failure capture, release steps (accept decisions 13-17, merge PR #12, start the second goal) and cleanup. Left for the user: AC #2 (the manual smoke test) and #5 (the tag, in the second goal).
+
+- [2026-12-20 23:13] awaiting-approval · Release prepared; manual smoke test handed over — AC #2 (Manual-Checks.md A-D) and #5 (tag) left for the user and the second goal
+<!-- SECTION:NOTES:END -->
