@@ -471,26 +471,332 @@ Already seen in the scratch project before this list was written: TASK-7 "Smoke 
 
 ## C. Desktop app (Code tab, scratch project)
 
-- [ ] **C0. Load the branch.** Load the `feat/v0.2` build the way you did for v0.1: install from the repo folder as a local marketplace, in `C:\temp\report-smoke`.
-  - The `backlog-report` marketplace you have now points at GitHub main, which still serves v0.1.0.
-  - The local marketplace may clash with it because both are named `backlog-report`. I have not tried this.
-  - Before going on, check there is exactly one enabled backlog-report, at version 0.2.0:
+This section stands on its own: it does not need any variable, session or task from sections A or B. It loads the branch build into the desktop app by pointing your `backlog-report` marketplace at the repo folder for a while; C14 points it back.
 
-    ```powershell
-    claude plugin marketplace list
-    claude plugin list
-    ```
+You need:
 
-  - Note what you changed, so it can be undone in [Cleanup](#cleanup).
+- the **CLI terminal**: a PowerShell window (Git Bash blocks are given where they differ);
+- the **desktop app**, with a Code tab session in `C:\temp\report-smoke`.
 
-- [ ] **C1.** Repeat A1, A2, A4 and A5 on a fresh task created the same way as A in Setup: same results. Also check:
-  - the pane is laid out as app UI (proportional font);
-  - the bar is a progress bar and the banner a framed box;
-  - the toasts appear.
-- [ ] **C2.** Repeat A10 to A13 (Done card, collapse toast, card stays, replaced, placeholder): the Done box reads well and wraps long summaries.
-- [ ] **C3. Widget (compact).** Place the pane as the small widget.
-  Expect: banner (when present), header with the bar, "Now:" line and the stale hint (when due). No log and no "In progress for" line.
-- [ ] **C4.** Repeat B1 to B4.
+Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real ID, which the CLI block that creates the task prints. Keep the CLI terminal open from C0 to C14, because it holds the IDs in variables.
+
+- [ ] **C0. Load the branch build.**
+
+  1. Close every Claude session that is open in `C:\temp\report-smoke`, including terminal sessions started with `--plugin-dir` (type `/exit` in each). Quit the desktop app completely (also from the system tray).
+  2. CLI terminal. Make sure the repo is on the branch under test (`f772504` or later):
+
+     ```powershell
+     cd C:\Users\Shady\source\repos\Shade666\Backlog-Report
+     git checkout feat/v0.2
+     git pull
+     git log -1 --oneline
+     ```
+
+  3. Point the `backlog-report` marketplace at the repo folder:
+
+     ```powershell
+     claude plugin marketplace add C:\Users\Shady\source\repos\Shade666\Backlog-Report
+     ```
+
+     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` This applies to **every project on this machine** until C14, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.2` until then.
+  4. Turn the plugin on in the scratch project (sections A and B ran with it off there) and check the version:
+
+     ```powershell
+     cd C:\temp\report-smoke
+     claude plugin enable backlog-report@backlog-report --scope local
+     claude plugin list
+     ```
+
+     Expect under `backlog-report@backlog-report`: `Version: 0.2.0`, `Read from: C:\Users\Shady\source\repos\Shade666\Backlog-Report`, and `Status: ✔ enabled`.
+
+- [ ] **C1. Clear the board.** CLI terminal. The Done card only shows when no other task is In Progress, so move any task still In Progress to To Do, then check the list is empty:
+
+  ```powershell
+  cd C:\temp\report-smoke
+  $ids = backlog task list -s "In Progress" --plain | Select-String '\b(TASK-\d+)\b' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+  foreach ($id in $ids) { backlog task edit $id -s "To Do" }
+  backlog task list -s "In Progress" --plain
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  cd /c/temp/report-smoke
+  for id in $(backlog task list -s "In Progress" --plain | grep -o 'TASK-[0-9]\+'); do backlog task edit "$id" -s "To Do"; done
+  backlog task list -s "In Progress" --plain
+  ```
+
+  Expect: `No tasks found.`
+
+- [ ] **C2. First look.** CLI terminal. Create task D, with a two-line hand-written note:
+
+  ```powershell
+  $D = (backlog task create "Smoke v0.2 desktop D" --ac "One" --ac "Two" --ac "Three" -s "In Progress" | Select-String 'Created task (\S+)').Matches[0].Groups[1].Value
+  backlog task edit $D --append-notes "Hand-written line A`nHand-written line B"
+  $D
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  D=$(backlog task create "Smoke v0.2 desktop D" --ac "One" --ac "Two" --ac "Three" -s "In Progress" | sed -n 's/^Created task //p')
+  backlog task edit "$D" --append-notes $'Hand-written line A\nHand-written line B'
+  echo "$D"
+  ```
+
+  Open the desktop app, go to the Code tab and start a new session in the folder `C:\temp\report-smoke`. Type:
+
+  ```text
+  /report
+  ```
+
+  Expect:
+  - the Task Report pane opens with D's ID and title, "In Progress" and "Now: no report yet";
+  - it is laid out as app UI in a proportional font, not as terminal characters;
+  - the AC count is a real progress bar at **0 / 3**.
+
+- [ ] **C3. First report.** In the desktop session:
+
+  ```text
+  Call report_progress with taskId TASK-D, state working, step "Starting", checkAc [1]. Do nothing else.
+  ```
+
+  Expect:
+  - the bar at **1 / 3**, "Now: Starting", "In progress for under a minute" and one log entry;
+  - Claude's tool result reads `Reported on TASK-D. 1 / 3 AC. Logged: - [...] working · Starting`;
+  - if the app shows a status line for plugins, it reads `TASK-D · 1/3 AC · Starting`.
+
+- [ ] **C4. Needs you, then clear.** In the desktop session:
+
+  ```text
+  Call report_progress with taskId TASK-D, state blocked, step "Waiting", note "need a test value". Do nothing else.
+  ```
+
+  Expect: a framed "Needs you · Blocked" box at the top of the pane with "need a test value", and **one** toast `TASK-D needs you: blocked — need a test value`. Then:
+
+  ```text
+  Call report_progress with taskId TASK-D, state working, step "Resuming". Do nothing else.
+  ```
+
+  Expect: the box goes, "Now: Resuming", and no second toast.
+
+- [ ] **C5. Move to Done with a long summary.** CLI terminal:
+
+  ```powershell
+  backlog task edit $D --check-ac 2 --check-ac 3 --final-summary "Desktop smoke done. This summary is long on purpose, so you can see the Done box wrap it over several lines instead of cutting it off or running past the edge of the pane." -s Done
+  ```
+
+  Expect, within about 2 seconds and without typing in the desktop app:
+  - the header with the bar at **3 / 3**, then a **Done** box with a green border holding:
+    - the summary, wrapped over several lines;
+    - `Report log, collapsed by backlog-report: 3 reports from … to ….`;
+    - one bullet per distinct step;
+    - a "Needed you (blocked, …): need a test value" bullet;
+  - no "Now:" line, log or elapsed time;
+  - a toast `backlog-report collapsed 3 report log entries of TASK-D into its final summary.`
+
+  Then check the file:
+
+  ```powershell
+  backlog task view $D --plain
+  ```
+
+  Expect: Implementation Notes hold exactly "Hand-written line A" and, right under it, "Hand-written line B", with no dated lines. The Final Summary is the long summary, a blank line, then the digest.
+
+- [ ] **C6. The card stays.** In the desktop session, twice:
+
+  ```text
+  /report
+  ```
+
+  Expect: the Done card for D both times.
+
+- [ ] **C7. Another task replaces the card.** CLI terminal. Create task E straight into In Progress:
+
+  ```powershell
+  $E = (backlog task create "Smoke v0.2 desktop E" -s "In Progress" | Select-String 'Created task (\S+)').Matches[0].Groups[1].Value
+  $E
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  E=$(backlog task create "Smoke v0.2 desktop E" -s "In Progress" | sed -n 's/^Created task //p')
+  echo "$E"
+  ```
+
+  Expect: within 2 seconds the pane shows E, "Now: no report yet", and the Done card is gone.
+
+- [ ] **C8. Placeholder.** In the desktop session:
+
+  ```text
+  Call report_progress with taskId TASK-E, state working, step "Placeholder check". Do nothing else.
+  ```
+
+  CLI terminal (E has no final summary):
+
+  ```powershell
+  backlog task edit $E -s Done
+  backlog task view $E --plain
+  ```
+
+  Expect: a Done card for E reading **No final summary was written.**, a toast `backlog-report collapsed 1 report log entry of TASK-E into its final summary.`, and in the file a Final Summary that is just the digest (`… 1 report at …`).
+
+- [ ] **C9. Widget (compact layout).** CLI terminal. Create task G with a report line dated 15 minutes ago, so the stale hint is due:
+
+  ```powershell
+  $G = (backlog task create "Smoke v0.2 desktop G" -s "In Progress" | Select-String 'Created task (\S+)').Matches[0].Groups[1].Value
+  $t = (Get-Date).AddMinutes(-15).ToString('yyyy-MM-dd HH:mm')
+  backlog task edit $G --append-notes "- [$t] working · Back-dated check"
+  $G
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  G=$(backlog task create "Smoke v0.2 desktop G" -s "In Progress" | sed -n 's/^Created task //p')
+  t=$(date -d '-15 min' '+%Y-%m-%d %H:%M')
+  backlog task edit "$G" --append-notes "- [$t] working · Back-dated check"
+  echo "$G"
+  ```
+
+  In the desktop session:
+
+  ```text
+  /report TASK-G
+  ```
+
+  Expect in the full pane: "Now: Back-dated check", the warning **No report since HH:MM: the report may be out of date.** (the back-dated time) and "In progress for 15m".
+
+  Now place the Task Report pane as the small widget, using the desktop app's own control for where a pane sits. Expect in the widget: the header with the bar, "Now: Back-dated check" and the stale-report warning. There should be no log and no "In progress for" line. Then:
+
+  ```text
+  Call report_progress with taskId TASK-G, state blocked, step "Widget check", note "widget banner". Do nothing else.
+  ```
+
+  Expect in the widget: the "Needs you · Blocked" box with "widget banner" above the header, "Now: Widget check", and the stale warning gone. Put the pane back in its full place.
+
+- [ ] **C10. Several AC in one call.** CLI terminal:
+
+  ```powershell
+  $F = (backlog task create "Smoke v0.2 desktop F" --ac "One" --ac "Two" --ac "Three" -s "In Progress" | Select-String 'Created task (\S+)').Matches[0].Groups[1].Value
+  $F
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  F=$(backlog task create "Smoke v0.2 desktop F" --ac "One" --ac "Two" --ac "Three" -s "In Progress" | sed -n 's/^Created task //p')
+  echo "$F"
+  ```
+
+  In the desktop session, one at a time:
+
+  ```text
+  /report TASK-F
+  ```
+
+  ```text
+  Call report_progress with taskId TASK-F, state working, step "Two at once", checkAc [2, 3]. Do nothing else.
+  ```
+
+  CLI terminal:
+
+  ```powershell
+  backlog task view $F --plain
+  ```
+
+  Expect: the bar at **2 / 3**, and AC #2 and #3 both checked in the file.
+
+- [ ] **C11. Awaiting approval.** In the desktop session:
+
+  ```text
+  Call report_progress with taskId TASK-F, state awaiting-approval, step "Plan ready", note "approve the plan". Do nothing else.
+  ```
+
+  Expect: a framed "Needs you · Awaiting your approval" box with "approve the plan", and one toast. Then:
+
+  ```text
+  Call report_progress with taskId TASK-F, state working, step "Approved". Do nothing else.
+  ```
+
+  Expect: the box goes and "Now: Approved".
+
+- [ ] **C12. Two tasks In Progress.** F and G are both In Progress now. In the desktop session, one at a time:
+
+  ```text
+  /report TASK-G
+  ```
+
+  ```text
+  /report TASK-F
+  ```
+
+  ```text
+  Call report_progress with taskId TASK-G, state working, step "Switching to G". Do nothing else.
+  ```
+
+  Expect: the pane shows G after the first command, F after the second, and G with "Now: Switching to G" after the report.
+
+- [ ] **C13. Edits made with the CLI.** CLI terminal, on G (the shown task):
+
+  ```powershell
+  $n = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+  backlog task edit $G --append-notes "- [$n] working · CLI line"
+  ```
+
+  *Git Bash:*
+
+  ```bash
+  n=$(date '+%Y-%m-%d %H:%M')
+  backlog task edit "$G" --append-notes "- [$n] working · CLI line"
+  ```
+
+  Expect: "Now: CLI line" in the pane within 2 seconds, without typing in the desktop app. Then add a hand-written line:
+
+  ```powershell
+  backlog task edit $G --append-notes "Just a note"
+  ```
+
+  Expect: "Just a note" never appears in the pane's log.
+
+- [ ] **C14. Put the installed copy back.** Quit the desktop app completely. CLI terminal:
+
+  1. Turn the plugin off in the scratch project again (the state the terminal checks need):
+
+     ```powershell
+     cd C:\temp\report-smoke
+     claude plugin disable backlog-report@backlog-report --scope local
+     ```
+
+  2. Take the folder entry out of your user settings (a backup is made first), then point the marketplace back at GitHub:
+
+     ```powershell
+     $f = "$HOME\.claude\settings.json"
+     Copy-Item $f "$f.before-c14"
+     node -e "const fs=require('fs'),f=process.argv[1],s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.extraKnownMarketplaces['backlog-report'];fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')" $f
+     claude plugin marketplace add primeBeri/Backlog-Report
+     ```
+
+     *Git Bash:*
+
+     ```bash
+     f="$HOME/.claude/settings.json"
+     cp "$f" "$f.before-c14"
+     node -e "const fs=require('fs'),f=process.argv[1],s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.extraKnownMarketplaces['backlog-report'];fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')" "$f"
+     claude plugin marketplace add primeBeri/Backlog-Report
+     ```
+
+     The settings step is needed because `claude plugin marketplace add primeBeri/Backlog-Report` alone is refused while the folder entry is there ("its source doesn't match its extraKnownMarketplaces entry"). Don't use `claude plugin marketplace remove backlog-report`: it uninstalls the plugin and deletes its saved options and data.
+
+  3. Check:
+
+     ```powershell
+     claude plugin marketplace list
+     claude plugin list
+     ```
+
+     Expect: the `backlog-report` marketplace shows `Source: GitHub (primeBeri/Backlog-Report)`, and `backlog-report@backlog-report` shows `Version: 0.1.0` with no `Read from:` line. Restart any other open Claude sessions so that none keeps the 0.2.0 build loaded.
 
 ## Known behaviour (not failures)
 
@@ -598,16 +904,27 @@ Already seen in the scratch project before this list was written: TASK-7 "Smoke 
   claude plugin enable backlog-report@backlog-report --scope local
   ```
 
-- [ ] Undo the C0 setup. The `backlog-report` marketplace should point at `primeBeri/Backlog-Report` again:
+- [ ] Check the installed copy reads from GitHub again:
 
   ```powershell
-  claude plugin marketplace list
+  claude plugin list
+  ```
+
+  Expect `backlog-report@backlog-report` at the released version with no `Read from:` line. If it still shows `Read from: C:\Users\Shady\source\repos\Shade666\Backlog-Report`, run:
+
+  ```powershell
+  $f = "$HOME\.claude\settings.json"
+  Copy-Item $f "$f.before-cleanup"
+  node -e "const fs=require('fs'),f=process.argv[1],s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.extraKnownMarketplaces['backlog-report'];fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')" $f
+  claude plugin marketplace add primeBeri/Backlog-Report
+  claude plugin update backlog-report@backlog-report
+  claude plugin list
   ```
 
 - [ ] Optional: archive the throwaway tasks in the scratch project (TASK-3 onwards, plus the ones made here) and remove the no-project folder:
 
   ```powershell
   cd C:\temp\report-smoke
-  foreach ($id in @($A, $H, $O, $B, $C)) { if ($id) { backlog task archive $id } }
+  foreach ($id in @($A, $H, $O, $B, $C, $D, $E, $F, $G)) { if ($id) { backlog task archive $id } }
   Remove-Item -Recurse -Force C:\temp\report-noproject
   ```
