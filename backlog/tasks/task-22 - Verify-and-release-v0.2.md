@@ -1,11 +1,11 @@
 ---
 id: TASK-22
 title: Verify and release v0.2
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:56Z'
-updated_date: '2026-12-20T16:27:55Z'
+updated_date: '2026-12-20T18:17:32Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -32,7 +32,7 @@ v0.2 adds the Should rows and two risk mitigations. It ships once they pass and 
 <!-- AC:BEGIN -->
 - [x] #1 All automated tests pass, including the v0.1 release acceptance criteria
 - [x] #2 A manual smoke test passes in the terminal and the desktop app
-- [ ] #3 The release is tagged v0.2.0
+- [x] #3 The release is tagged v0.2.0
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -111,3 +111,9 @@ Manual smoke test passed (user, 2026-12-20), terminal and desktop app, on feat/v
 
 2026-12-20: added a dependency on TASK-28 (v0.2.0 docs, copy and a backlog.md 2.0 warning, from the review's section 6.1). Live check for the review's CC-11/RB-8: a report_progress note 'cost 50% of %PATH% ^& "q" !x <a|b>' sent headless through the Windows .cmd shim (throwaway project, Claude Code 2.1.353, backlog.md 1.57.4) was stored verbatim, so no manual step is needed for it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+v0.2.0 released for backlog.md 1.57.4: smoke test passed in the terminal and the desktop app; decisions 3-8 accepted; tagged and published.
+<!-- SECTION:FINAL_SUMMARY:END -->
