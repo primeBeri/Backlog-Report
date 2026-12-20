@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1.0 is released (milestone m-0). v0.2 (milestone m-1: status line, elapsed time, Done card, stale-report hint, log collapse) is on branch feat/v0.2 awaiting a manual smoke test; its design choices are decision-3 to decision-8. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1: status line, elapsed time, Done card, stale-report hint, log collapse) are released, both for backlog.md 1.57.4 only; v0.2's design choices are decision-3 to decision-8. m-2 (TASK-23 to TASK-27) is next, waiting on the open questions in [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md) (the m-2 rescope and D1–D9), which include backlog.md 2.0 (schemaVersion 2) support. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); where 1.57.4 differs from it, see decision-2 and [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
