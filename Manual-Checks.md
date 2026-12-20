@@ -17,7 +17,7 @@ The manual smoke test for TASK-27: the terminal and the desktop app, each on bac
 
 ## Rules for the whole test
 
-- **Never run a backlog.md 2.x command outside the scratch folders `C:\temp\v03-*`.** Any 2.x command in a 1.x project, this repository included, upgrades that project's files in place. The global `backlog` stays **1.57.4**. 2.x is called only as `b2`, a shell function each 2.x section defines, and every 2.x block starts by changing into its scratch folder. Inside a 2.x scratch folder, never type a plain `backlog`: that is 1.57.4.
+- **Never run a backlog.md 2.x command outside the scratch folders `C:\temp\v03-*`.** Any 2.x command in a 1.x project, this repository included, upgrades that project's files in place. The global `backlog` stays **1.57.4**. 2.x is called only as `b2`, a shell function. Every block that uses it changes into its scratch folder first and then defines `b2`, so it works in any terminal. Inside a 2.x scratch folder, never type a plain `backlog`: that is 1.57.4.
 - **Claude sessions on 2.x** get it from the scratch project's own `.claude\settings.local.json` (`env.PATH` with `C:\temp\backlog-2` first), which the section's setup writes. Your shell PATH and every other project stay on 1.57.4. That is how the desktop app gets 2.x too.
 - **Two copies of backlog-report never run at once.** The terminal sections turn the installed copy (0.2.0) off in their scratch project at local scope, load the branch with `--plugin-dir`, and turn it back on at the end. The desktop sections point the `backlog-report` marketplace at the repo folder for a while and point it back at the end.
 - **Code blocks:** PowerShell 7 is the default. Where Git Bash needs a different line, a second block marked *Git Bash* follows. In Git Bash, set `MSYS_NO_PATHCONV=1` first (each Git Bash setup block does). Prompts for Claude are `text` blocks; paste them as they are. Every scratch project is new, so its task IDs are always `BACK-1` and `BACK-2`, and each setup block prints the list so you can see that.
@@ -385,6 +385,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task BACK-1 --plain
   ```
 
@@ -394,6 +395,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task ask BACK-1 "Should the export include archived rows?"
   ```
 
@@ -406,6 +408,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task answer BACK-1 1 "No archived rows."
   ```
 
@@ -429,6 +432,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task edit BACK-1 -s Done
   Start-Sleep -Seconds 10
   b2 task BACK-1 --plain
@@ -438,6 +442,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```bash
   cd /c/temp/v03-t2
+  b2() { node C:/temp/backlog-2/node_modules/backlog.md/cli.js "$@"; }
   b2 task edit BACK-1 -s Done
   sleep 10
   b2 task BACK-1 --plain
@@ -452,6 +457,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task edit BACK-1 --check-ac 2 --final-summary "Smoke done." -s Done
   ```
 
@@ -463,6 +469,8 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
   Then:
 
   ```powershell
+  Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task BACK-1 --plain
   ```
 
@@ -472,6 +480,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
 
   ```powershell
   Set-Location C:\temp\v03-t2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task archive BACK-1
   ```
 
@@ -716,6 +725,7 @@ Scratch project `C:\temp\v03-ws`: a root project "Root" with BACK-1 In Progress,
 
   ```powershell
   Set-Location C:\temp\v03-ws
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 --project . task BACK-1 --plain
   b2 --project shop task BACK-1 --plain
   ```
@@ -732,6 +742,7 @@ Scratch project `C:\temp\v03-ws`: a root project "Root" with BACK-1 In Progress,
 
   ```powershell
   Set-Location C:\temp\v03-ws
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 --project shop task BACK-1 --plain
   b2 --project . task BACK-1 --plain
   ```
@@ -742,6 +753,7 @@ Scratch project `C:\temp\v03-ws`: a root project "Root" with BACK-1 In Progress,
 
   ```powershell
   Set-Location C:\temp\v03-ws
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 --project shop task edit BACK-1 -s "In Progress"
   ```
 
@@ -1192,12 +1204,15 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
   ```powershell
   Set-Location C:\temp\v03-d2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task ask BACK-1 "Should the export include archived rows?"
   ```
 
   Expect, within 2 seconds: a framed **"Needs you · Question"** box with the question, and **one** toast `BACK-1 needs you: a question — Should the export include archived rows?`. Place the Task Report pane as the small widget. Expect there: the "Needs you · Question" box, the header with the bar, and "Now: Metacharacters", with no DoD list, log or elapsed line. Put the pane back in its full place, then:
 
   ```powershell
+  Set-Location C:\temp\v03-d2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task answer BACK-1 1 "No archived rows."
   ```
 
@@ -1207,6 +1222,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
   ```powershell
   Set-Location C:\temp\v03-d2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task edit BACK-1 -s Done
   ```
 
@@ -1216,12 +1232,15 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
   ```powershell
   Set-Location C:\temp\v03-d2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task edit BACK-1 --check-ac 2 --final-summary "Desktop 2.x smoke done." -s Done
   ```
 
   Expect, within about 5 seconds: a green-bordered **Done** box with **1 DoD item left open** in the warning colour, "Desktop 2.x smoke done." and `Report log, collapsed by backlog-report: 1 report at …`, plus a toast `backlog-report collapsed 1 report log entry of BACK-1 into its final summary.` Then:
 
   ```powershell
+  Set-Location C:\temp\v03-d2
+  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
   b2 task BACK-1 --plain
   ```
 
