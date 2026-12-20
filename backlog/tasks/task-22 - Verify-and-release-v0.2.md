@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:56Z'
-updated_date: '2026-12-20T12:37:13Z'
+updated_date: '2026-12-20T16:05:50Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -30,7 +30,7 @@ v0.2 adds the Should rows and two risk mitigations. It ships once they pass and 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 All automated tests pass, including the v0.1 release acceptance criteria
-- [ ] #2 A manual smoke test passes in the terminal and the desktop app
+- [x] #2 A manual smoke test passes in the terminal and the desktop app
 - [ ] #3 The release is tagged v0.2.0
 <!-- AC:END -->
 
@@ -103,4 +103,8 @@ R6. Check TASK-22 AC #2 and #3 (one --check-ac each), add the final summary, set
 - [2026-12-19 13:12] awaiting-approval · Automated checks pass; ready for smoke test — Run the manual smoke test in TASK-22's notes (terminal and desktop), then the release steps R1-R6
 
 Detailed manual checks (2026-12-20): Manual-Checks.md at the repo root, which supersedes the step list above (fresh tasks in the setup, since TASK-1/TASK-2 in the scratch project have changed; adds a back-dated-line shortcut for the stale hint, the refused-move and option-off checks).
+
+Manual smoke test passed (user, 2026-12-20), terminal and desktop app, on feat/v0.2 (no code change since f772504; later commits touch Manual-Checks.md only). Manual-Checks.md sections A (v0.2 features, terminal), B (v0.1 regression, terminal) and C (desktop app, branch build loaded by pointing the backlog-report marketplace at the repo folder, then pointed back) all passed. Found afterwards: claude plugin list showed a second backlog-report@backlog-report entry, a local-scope install recorded for C:\Temp\report-smoke (origin unclear; the CLI steps in C0/C14 did not reproduce it). Removed with 'claude plugin uninstall backlog-report@backlog-report --scope local --keep-data' run from C:\Temp\report-smoke; the user install (0.1.0) is untouched. Manual-Checks.md cleanup now checks for it. Left: AC #3 (merge PR #4, tag v0.2.0, publish), which is the user's.
+
+- [2026-12-20 16:05] awaiting-approval · Smoke test pass recorded — AC #3 waits for the user: merge PR #4, tag v0.2.0, publish the release
 <!-- SECTION:NOTES:END -->
