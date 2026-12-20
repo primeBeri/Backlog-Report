@@ -8,7 +8,7 @@ The manual smoke test for TASK-27: the terminal on backlog.md **1.57.4** and on 
 
 | TASK-27 AC | Checked in |
 | --- | --- |
-| #2 smoke test on 1.57.4 and 2.0.0, terminal and desktop | sections A to F; desktop on 2.x is not testable (section G) |
+| #2 smoke test in the terminal on 1.57.4 and 2.0.0, and in the desktop app on 1.57.4 | sections A to F (desktop on 2.x is not testable: section G) |
 | #3 2.0: upgrade notice on a committed 1.x copy, two-project root, accidental root, refused Done with no card and no collapse | C, D, E, and B6 |
 | #4 coexistence with backlog-pane | A11, B10, F7 |
 | #5 cmd.exe metacharacters stored verbatim through the Windows shim | A2, B2, F2 |
@@ -1179,7 +1179,7 @@ The mod's 2.x handling is the same on every surface. The desktop app draws the s
 
 Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in this repository). Steps 2 to 7 are yours alone: Claude is told never to merge, tag or publish.
 
-1. AC #2 on TASK-27. The pass of sections A to F is already recorded on TASK-27 (2026-12-20), with AC #3, #4, #5 and #7 checked. AC #2 also names the desktop app on 2.0.0, which section G could not test. If you accept that gap, check AC #2:
+1. AC #2 on TASK-27. The pass of sections A to F is already recorded on TASK-27 (2026-12-20), with AC #3, #4, #5 and #7 checked. AC #2 was reworded at your request to cover the desktop app on 1.57.4 only, which section F passed. Check it:
 
    ```powershell
    Set-Location C:\Users\Shady\source\repos\Shade666\Backlog-Report
@@ -1190,7 +1190,7 @@ Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in thi
    backlog task list --plain
    ```
 
-   Expect: `TASK-27 … (ac: 7/8)`. If you don't accept the gap, reword AC #2 first (for example to "… in the terminal on both, and in the desktop app on 1.57.4"), then check it.
+   Expect: `TASK-27 … (ac: 7/8)`.
 
 2. **Before the merge**, read the proposed decisions and the v0.3 amendments:
 

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T21:25:03Z'
+updated_date: '2026-12-20T21:26:55Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -34,7 +34,7 @@ v0.3 adds backlog.md 2.0 support alongside 1.57.4 (decision-9), plus the Definit
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
-- [ ] #2 A manual smoke test passes on backlog.md 1.57.4 and 2.0.0, in the terminal and the desktop app
+- [ ] #2 A manual smoke test passes in the terminal on backlog.md 1.57.4 and 2.0.0, and in the desktop app on 1.57.4 (the desktop app on 2.x is not testable: it ignores a project's env.PATH)
 - [x] #3 The 2.0 smoke test covers the upgrade notice on a committed 1.x copy, a two-project workspace root, the accidental workspace root, and a refused move to Done (open AC) giving no Done card and no collapse
 - [x] #4 Coexistence with backlog-pane is checked again
 - [x] #5 A report_progress note with cmd.exe metacharacters is stored verbatim through the Windows shim
@@ -66,4 +66,6 @@ Incident: during the headless checks one 2.0.0 command (task BACK-1 --plain) ran
 2026-12-20, from the user's smoke test: the desktop app on backlog.md 2.x is not testable with this desktop build, as the user decided. In C:\temp\v03-d2 (trusted, .claude/settings.local.json env.PATH with C:\temp\backlog-2 first) a desktop Code tab session's shell tool ran 1.57.4, also after app restarts, and a 2.x question raised no Needs you banner, so the mod's backlog calls were 1.57.4 too. Terminal Claude 2.1.353 honours the same setting. The only alternative, 2.x first on the user-level PATH, would reach every program and let the user-scoped Backlog MCP server upgrade other 1.x projects. Manual-Checks.md section G now records this; AC #2 is the user's to tick or reword.
 
 - [2026-12-20 21:25] awaiting-approval · Manual smoke test A to F passed — User reports sections A to F passed (terminal on 1.57.4 and 2.0.0, desktop on 1.57.4); desktop on 2.x not testable (section G). Left for the user: AC #2 (tick or reword), accept decisions, merge, tag v0.3.0, release.
+
+2026-12-20: AC #2 reworded at the user's request to cover the desktop app on 1.57.4 only.
 <!-- SECTION:NOTES:END -->
