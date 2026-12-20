@@ -1179,18 +1179,18 @@ The mod's 2.x handling is the same on every surface. The desktop app draws the s
 
 Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in this repository). Steps 2 to 7 are yours alone: Claude is told never to merge, tag or publish.
 
-1. Record the pass on TASK-27 (one `--check-ac` per AC). AC #2 names the desktop app on 2.0.0 too, which section G could not test: leave `--check-ac 2` out of the block if you don't accept that gap.
+1. AC #2 on TASK-27. The pass of sections A to F is already recorded on TASK-27 (2026-12-20), with AC #3, #4, #5 and #7 checked. AC #2 also names the desktop app on 2.0.0, which section G could not test. If you accept that gap, check AC #2:
 
    ```powershell
    Set-Location C:\Users\Shady\source\repos\Shade666\Backlog-Report
    backlog --version
    git checkout feat/v0.3
    git pull
-   backlog task edit TASK-27 --append-notes "Manual smoke test passed: terminal on backlog.md 1.57.4 and 2.0.0, desktop app on 1.57.4 (desktop on 2.x not testable), $(Get-Date -Format 'yyyy-MM-dd')" --check-ac 2 --check-ac 3 --check-ac 4 --check-ac 5 --check-ac 7
+   backlog task edit TASK-27 --check-ac 2
    backlog task list --plain
    ```
 
-   Expect: `TASK-27 … (ac: 7/8)`.
+   Expect: `TASK-27 … (ac: 7/8)`. If you don't accept the gap, reword AC #2 first (for example to "… in the terminal on both, and in the desktop app on 1.57.4"), then check it.
 
 2. **Before the merge**, read the proposed decisions and the v0.3 amendments:
 
