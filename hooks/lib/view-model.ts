@@ -5,7 +5,8 @@ import { parseLog, type LogEntry } from './parse-log.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
 
-export type Header = { id: string; title: string; status: string; priority: string | null }
+/** `project`: at a backlog.md 2.x workspace root, the task's project (id and name), from its list entry (TASK-24). */
+export type Header = { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
 export type Progress = { checked: number; total: number; label: string }
 export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
 /** FR-12: the task is in its final status; summary null when none was written. */

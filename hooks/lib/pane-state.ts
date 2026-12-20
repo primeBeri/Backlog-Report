@@ -4,6 +4,7 @@ import type { BacklogClient, CliErrorCode } from './backlog-client.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem } from './schema.ts'
 import { emptyMessage, selectActiveTask, type TaskSummary } from './select-active-task.ts'
+import { projectFor, summariesOf } from './task-ref.ts'
 import { toViewModel, type TaskView } from './view-model.ts'
 
 export type PaneErrorCode = CliErrorCode | 'watch-failed' | 'schema' | 'bad-json' | 'unsupported'
@@ -21,10 +22,10 @@ export type Refreshed = { state: PaneState; tasks: TaskSummary[] | null }
 
 export type RefreshInput = {
   client: BacklogClient
-  /** The pinned task id (report_progress or /report <id>), or null. */
+  /** The pinned task (report_progress or /report <id>), as a refKey (`project/id` at a 2.x workspace root), or null. */
   pinned: string | null
   inProgress: string
-  /** The last task shown In Progress this session (FR-12); null when none. */
+  /** The last task shown In Progress this session (FR-12), as a refKey; null when none. */
   lastActive?: string | null
   /** A task list already in hand (a watch value); read from the CLI when absent. */
   list?: unknown
@@ -44,7 +45,7 @@ export const refreshPane = async ({ client, pinned, inProgress, lastActive = nul
   }
   const listProblem = schemaProblem(listJson, 'task-list', cli)
   if (listProblem) return { state: { kind: 'error', ...listProblem }, tasks: null }
-  const tasks = (listJson as { tasks: TaskSummary[] }).tasks
+  const tasks = summariesOf((listJson as { tasks: TaskSummary[] }).tasks, cli)
 
   return { state: await stateFor(client, tasks, pinned, inProgress, lastActive, cli), tasks }
 }
@@ -53,11 +54,14 @@ const stateFor = async (client: BacklogClient, tasks: TaskSummary[], pinned: str
   const active = selectActiveTask(tasks, pinned, inProgress, lastActive)
   if (active.kind === 'empty') return active
 
-  const got = await client.getTask(active.taskId)
+  const got = await client.getTask(active.taskId, projectFor(cli, active.project))
   if (!got.ok) return { kind: 'error', code: got.error.code, message: got.error.message }
   const vm = toViewModel(got.value, cli)
   // The last active task is kept only as a Done card; anything else is no active task.
   if (active.onlyIfDone && vm.kind === 'task' && !vm.done) return { kind: 'empty', message: emptyMessage(inProgress) }
+  if (vm.kind === 'error') return { kind: 'error', code: vm.code, message: vm.message }
+  // TASK-24: the task view has no project; at a 2.x workspace root the list entry names it.
+  const project = projectFor(cli, active.project)
 
-  return vm.kind === 'error' ? { kind: 'error', code: vm.code, message: vm.message } : { kind: 'task', vm }
+  return { kind: 'task', vm: project === undefined ? vm : { ...vm, header: { ...vm.header, project: { id: project, name: active.projectName ?? project } } } }
 }

@@ -20,6 +20,7 @@ import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 import { shouldWatch } from './lib/watch-rule.ts'
+import { NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
 
 import type { BacklogReportView } from '../types/index.d.ts'
 
@@ -47,6 +48,10 @@ const REPORT_TOOL = {
       note: { type: 'string', description: 'Optional detail; for blocked or awaiting-approval, what you need from the user.' },
       checkAc: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Numbers of acceptance criteria met since the last report.' },
       state: { type: 'string', enum: [...REPORT_STATES], description: 'working, blocked, awaiting-approval or done.' },
+      project: {
+        type: 'string',
+        description: 'backlog.md 2.x workspaces only: the project the task is in, as backlog workspace list names it ("." for the workspace root). Leave it out otherwise.',
+      },
     },
     required: ['taskId', 'step', 'state'],
     additionalProperties: false,
@@ -63,7 +68,7 @@ const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-4' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-5' })
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
@@ -154,9 +159,17 @@ const toElement = (node: PaneNode, els: Record<string, unknown>, onAction: (acti
   }
 }
 
+/** The task a pane state shows, as a reference (with its 2.x workspace project). */
+const shownRef = (state: PaneState): TaskRef | undefined =>
+  state.kind === 'task' ? { id: state.vm.header.id, ...(state.vm.header.project ? { project: state.vm.header.project.id } : {}) } : undefined
+
 const summary = (state: PaneState, asked: string | undefined): string => {
-  const shown = state.kind === 'task' ? `${state.vm.header.id} ${state.vm.header.title}` : undefined
-  const missing = asked && state.kind === 'task' && state.vm.header.id.toLowerCase() !== asked.toLowerCase() ? `No task ${asked} was found. ` : ''
+  const header = state.kind === 'task' ? state.vm.header : undefined
+  const shown = header ? `${header.project ? `${header.project.name} · ` : ''}${header.id} ${header.title}` : undefined
+  const want = asked ? parseRef(asked) : undefined
+  const ref = shownRef(state)
+  const differs = want && ref && (ref.id.toLowerCase() !== want.id.toLowerCase() || (want.project !== undefined && ref.project?.toLowerCase() !== want.project.toLowerCase()))
+  const missing = asked && differs ? `No task ${asked} was found. ` : ''
   if (shown) return `${missing}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
 
   return `${missing}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
@@ -202,7 +215,8 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     : { state: found.state, tasks: null }
   if (mine === generation) {
     // FR-12: remember the task last shown In Progress, so its Done card can follow.
-    if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
+    const ref = shownRef(state)
+    if (ref && state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => refKey(ref))
     await stamp($)
     ensureTicking($)
     await update($, viewAtom, (): PaneState => state)
@@ -217,7 +231,7 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
         return seen.next
       })
       // In the background: the collapse waits before it writes (TASK-30), and nothing should wait on it.
-      if (collapseOn) for (const id of moved) void collapseOnce($, id).catch(() => {})
+      if (collapseOn) for (const key of moved) void collapseOnce($, key).catch(() => {})
     }
   }
 
@@ -232,16 +246,20 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
  * one `backlog task edit`, all or nothing, through the write queue. Each move
  * is handled once (statusMoves), so a refusal is not retried.
  */
-async function collapseOnce($: $, id: string): Promise<void> {
+async function collapseOnce($: $, key: string): Promise<void> {
   const client = clientFor($)
   const found = await detect($)
   if (!found.ok) return
-  const first = await client.getTask(id)
-  const planned = first.ok ? planCollapse(first.value, found.cli) : undefined
+  // TASK-24: the key is `project/id` at a 2.x workspace root.
+  const ref = parseRef(key)
+  const id = ref.id
+  const project = projectFor(found.cli, ref.project)
+  const first = await client.getTask(id, project)
+  const planned = first.ok ? planCollapse(first.value, found.cli, project) : undefined
   if (!planned) return
   await $.clock.sleep(COLLAPSE_WAIT_MS)
-  const fresh = await client.getTask(id)
-  const plan = fresh.ok ? planCollapse(fresh.value, found.cli) : undefined
+  const fresh = await client.getTask(id, project)
+  const plan = fresh.ok ? planCollapse(fresh.value, found.cli, project) : undefined
   if (!plan) return
   if (JSON.stringify(plan.args) !== JSON.stringify(planned.args)) {
     $.ui.toast(`backlog-report left the report log of ${id} as it is: its notes changed while the collapse waited.`)
@@ -323,17 +341,39 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   const found = await detect($)
   if (!found.ok) return { deny: `report_progress: ${found.state.kind === 'error' ? found.state.message : 'the backlog CLI could not be identified.'}` }
   const now = await $.clock.now()
-  const args = buildEditArgs(report, () => new Date(now))
-  const edited = await clientFor($).edit(args)
+  const id = report.taskId.trim()
+  const client = clientFor($)
+  // TASK-24 (decision-11): a workspace project goes before `task`, on 2.x only.
+  let project = projectFor(found.cli, report.project)
+  const { project: _given, ...plain } = report
+  let args = buildEditArgs({ ...plain, ...(project === undefined ? {} : { project }) }, () => new Date(now), found.cli)
+  let edited = await client.edit(args)
+  if (!edited.ok && found.cli.major === 2 && project === undefined && NEEDS_PROJECT.test(edited.error.message)) {
+    // A 2.x workspace root refused a task edit with no project, applying nothing.
+    // If the task list shows the id in exactly one project, that is the task.
+    const listed = await client.listTasks()
+    const entries = listed.ok ? (listed.value as { tasks?: unknown }).tasks : undefined
+    const where = Array.isArray(entries) ? projectsWith(summariesOf(entries, found.cli), id) : []
+    if (where.length !== 1) {
+      const known = where.length > 1 ? `${id} is in more than one project (${where.join(', ')})` : `the task list shows ${id} in no project`
+
+      return {
+        deny: `report_progress: this is a backlog.md workspace root, and ${known}. Call report_progress again with project set to the project the task is in ("." is the workspace root; backlog workspace list names the others). backlog said: ${edited.error.message}`,
+      }
+    }
+    project = where[0]
+    args = buildEditArgs({ ...plain, project }, () => new Date(now), found.cli)
+    edited = await client.edit(args)
+  }
   if (!edited.ok) return { deny: edited.error.message }
 
   // The edit has landed: from here on the answer is always the result string,
   // even if the pane cannot follow (TASK-29), or Claude would report again.
-  const id = report.taskId.trim()
   const line = args.at(-1) ?? ''
+  const key = refKey({ id, ...(project === undefined ? {} : { project }) })
   let state: PaneState = LOADING
   try {
-    await update($, pinnedAtom, () => id)
+    await update($, pinnedAtom, () => key)
     state = await refresh($)
     ensureWatching($, state)
   } catch {
@@ -350,7 +390,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   }
   let progress = ''
   try {
-    const fresh = await clientFor($).getTask(id)
+    const fresh = await client.getTask(id, project)
     // TASK-30: 1.57.4 has no file lock, so a concurrent edit can drop the line although the edit said it worked.
     const notes = fresh.ok ? (fresh.value as { task?: { implementationNotes?: string | null } }).task?.implementationNotes : undefined
     if (fresh.ok && notes !== undefined && !hasLine(notes, line)) {
@@ -364,7 +404,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   }
   void state
 
-  return { result: `Reported on ${id}.${progress} Logged: ${line}` }
+  return { result: `Reported on ${id}${project === undefined ? '' : ` (project ${project})`}.${progress} Logged: ${line}` }
 }
 
 /** "2 / 5 AC." for the reported task, from its fresh JSON, else from the pane when it shows that task. */
@@ -391,7 +431,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    await $.command.register({ name: 'report', description: 'Show the Task Report pane for the active Backlog.md task', argumentHint: '[task-id]' })
+    await $.command.register({ name: 'report', description: 'Show the Task Report pane for the active Backlog.md task', argumentHint: '[task-id | project/task-id]' })
     await $.tool.register(REPORT_TOOL)
     // Not awaited (TASK-29): the session starts at once and the pane fills when the CLI answers.
     const session = ++sessionCount
@@ -429,10 +469,17 @@ export const register: Register = (on, options) => {
   })
 
   on('tool.run', { tool: TOOL }, async ($, e) => {
-    const { taskId, step, note, checkAc, state } = e as unknown as Partial<Report>
+    const { taskId, step, note, checkAc, state, project } = e as unknown as Partial<Report>
 
     // Nothing may escape as an unhandled failure: a throw before the edit is a deny Claude can read.
-    return reportProgress($, { taskId, step, state, ...(note === undefined ? {} : { note }), ...(checkAc === undefined ? {} : { checkAc }) }).catch(thrown => ({
+    return reportProgress($, {
+      taskId,
+      step,
+      state,
+      ...(note === undefined ? {} : { note }),
+      ...(checkAc === undefined ? {} : { checkAc }),
+      ...(project === undefined ? {} : { project }),
+    }).catch(thrown => ({
       deny: `report_progress could not run: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
     }))
   })

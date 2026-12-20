@@ -19,8 +19,8 @@ export const READ_TIMEOUT_MS = 10_000
 export type BacklogClient = {
   /** `backlog --version`: its stdout. */
   version: () => Promise<CliResult<string>>
-  /** `backlog task <id> --json`, parsed. */
-  getTask: (id: string) => Promise<CliResult<unknown>>
+  /** `backlog [--project <project>] task <id> --json`, parsed. Callers pass a project on 2.x only (decision-11). */
+  getTask: (id: string, project?: string) => Promise<CliResult<unknown>>
   /** `backlog task list --json`, parsed. */
   listTasks: () => Promise<CliResult<unknown>>
   /** `backlog <args>` (a `task edit ...` array); the CLI's stdout. */
@@ -135,7 +135,7 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
 
   return {
     version: () => call(['--version'], { timeoutMs: READ_TIMEOUT_MS }),
-    getTask: id => callJson(['task', id, '--json']),
+    getTask: (id, project) => callJson([...(project === undefined ? [] : ['--project', project]), 'task', id, '--json']),
     listTasks: () => callJson(['task', 'list', '--json']),
     edit: args => (options.queue ? options.queue(() => editOnce(args)) : editOnce(args)),
   }

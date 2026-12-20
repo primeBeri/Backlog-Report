@@ -38,7 +38,11 @@ const elapsed = (vm: TaskView, layout: Layout, context: PaneContext): PaneNode |
 const header = (vm: TaskView, layout: Layout = 'full', context: PaneContext = {}): PaneNode =>
   box(
     { flexDirection: 'column' },
-    box({ flexDirection: 'row', gap: 1 }, text(vm.header.id, { bold: true }), text(vm.header.title, { bold: true, wrap: 'truncate-end' })),
+    box(
+      { flexDirection: 'row', gap: 1 },
+      // TASK-24: at a 2.x workspace root, the project's name before the id.
+      vm.header.project ? text(vm.header.project.name, { dimColor: true }) : undefined,
+      text(vm.header.id, { bold: true }), text(vm.header.title, { bold: true, wrap: 'truncate-end' })),
     text([vm.header.status, vm.header.priority].filter(Boolean).join(' · '), { dimColor: true }),
     elapsed(vm, layout, context),
     vm.progress

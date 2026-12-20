@@ -11,7 +11,8 @@ export type BacklogReportLogEntry = {
 
 export type BacklogReportTaskView = {
   kind: 'task'
-  header: { id: string; title: string; status: string; priority: string | null }
+  /** project: at a backlog.md 2.x workspace root, the task's project (id and name). */
+  header: { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
   progress: { checked: number; total: number; label: string } | null
   current?: BacklogReportLogEntry
   log: BacklogReportLogEntry[]
@@ -33,7 +34,7 @@ export type BacklogReportPinned = string | null
 declare module 'claude-code' {
   interface PluginState {
     'backlog-report': {
-      /** The task last named by report_progress or /report <id>; null when none. */
+      /** The task last named by report_progress or /report <id>, as `project/id` at a 2.x workspace root; null when none. */
       pinned: BacklogReportPinned
       /** What the pane shows, rebuilt from the CLI on every refresh. */
       view: Shaped<BacklogReportView>
@@ -43,11 +44,11 @@ declare module 'claude-code' {
       announced: string | null
       /** The status line last sent (FR-10 entry or FR-7 marker); null when clear. */
       status: string | null
-      /** The task last shown in the In Progress status this session (FR-12 Done card); null when none. */
+      /** The task last shown in the In Progress status this session (FR-12 Done card), as `project/id` at a 2.x workspace root; null when none. */
       lastActive: string | null
       /** The time the stale hint and elapsed time are drawn for: written by each refresh and a one-minute tick. */
       now: number
-      /** Tasks seen In Progress this session, each with its status at the last refresh (TASK-21 trigger). */
+      /** Tasks seen In Progress this session, by `project/id` at a 2.x workspace root, each with its status at the last refresh (TASK-21 trigger). */
       watched: Record<string, string>
       /** backlog.md 2.x upgrade notices already shown as a toast this session (TASK-32). */
       notices: string[]

@@ -1,9 +1,12 @@
 // Turns one report_progress call into the arguments of a single
 // `backlog task edit` call. An argument array, never a shell string, so a
 // note holding quotes or symbols reaches the CLI exactly as written.
+import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { REPORT_STATES, type ReportState } from './parse-log.ts'
+import { projectArgs } from './task-ref.ts'
 
-export type Report = { taskId: string; step: string; note?: string; checkAc?: number[]; state: ReportState }
+/** `project`: backlog.md 2.x workspace project id (`.` is the root); never sent to 1.x (TASK-24). */
+export type Report = { taskId: string; step: string; note?: string; checkAc?: number[]; state: ReportState; project?: string }
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -22,6 +25,7 @@ export const reportProblem = (report: Partial<Report>): string | undefined => {
   if (report.note !== undefined && typeof report.note !== 'string') return 'note must be text.'
   const ac = report.checkAc ?? []
   if (!Array.isArray(ac) || !ac.every(n => Number.isInteger(n) && n > 0)) return 'checkAc must be a list of AC numbers (1, 2, 3, ...).'
+  if (report.project !== undefined && (typeof report.project !== 'string' || !/^\S+$/.test(report.project.trim()))) return 'project must be a workspace project id such as "shop", or "." for the workspace root.'
 
   return undefined
 }
@@ -36,16 +40,19 @@ export const logLine = (report: Report, at: Date): string => {
 }
 
 /**
- * `task edit <id> [--check-ac 1 --check-ac 3] --append-notes "<line>"`; throws
- * a clear Error on a bad report. One flag per AC: backlog.md 1.57.4 reads only
- * the leading integer of a value, so "--check-ac 1,3" would check #1 alone.
+ * `[--project <id>] task edit <id> [--check-ac 1 --check-ac 3] --append-notes "<line>"`;
+ * throws a clear Error on a bad report. One flag per AC: backlog.md 1.57.4
+ * reads only the leading integer of a value, so "--check-ac 1,3" would check
+ * #1 alone. `--project` goes before `task`, on backlog.md 2.x only
+ * (decision-11): on 1.57.4 it would rewrite the task's project field.
  */
-export const buildEditArgs = (report: Report, now: () => Date): string[] => {
+export const buildEditArgs = (report: Report, now: () => Date, cli: CliProfile = V1_PROFILE): string[] => {
   const problem = reportProblem(report)
   if (problem) throw new Error(problem)
   const ac = report.checkAc ?? []
 
   return [
+    ...projectArgs(cli, report.project),
     'task', 'edit', report.taskId.trim(),
     ...ac.flatMap(n => ['--check-ac', String(n)]),
     '--append-notes', logLine(report, now()),

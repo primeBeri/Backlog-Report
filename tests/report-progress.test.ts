@@ -23,13 +23,13 @@ const liveTask = (fake: ReturnType<typeof world>['fake']) => fake.liveTask('BACK
 
 const report = (input: Record<string, unknown>) => ({ tool: TOOL, ...input }) as never
 
-test('report_progress is registered with taskId, step, note, checkAc and state', async ($, on) => {
+test('report_progress is registered with taskId, step, note, checkAc, state and (TASK-24) project', async ($, on) => {
   const { seen } = world(on)
   await startSession($)
   const spec = seen.toolSpecs[0] as { name: string; inputSchema?: { properties?: Record<string, { enum?: string[]; type?: string }>; required?: string[] }; isDeferred?: unknown } | undefined
 
   expect(spec?.name).toBe('report_progress')
-  expect(Object.keys(spec?.inputSchema?.properties ?? {}).sort()).toEqual(['checkAc', 'note', 'state', 'step', 'taskId'])
+  expect(Object.keys(spec?.inputSchema?.properties ?? {}).sort()).toEqual(['checkAc', 'note', 'project', 'state', 'step', 'taskId'])
   expect([...(spec?.inputSchema?.required ?? [])].sort()).toEqual(['state', 'step', 'taskId'])
   expect(spec?.inputSchema?.properties?.state?.enum).toEqual(['working', 'blocked', 'awaiting-approval', 'done'])
   expect(spec?.inputSchema?.properties?.checkAc?.type).toBe('array')

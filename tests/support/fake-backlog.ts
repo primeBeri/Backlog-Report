@@ -245,6 +245,13 @@ export type FakeBacklog = {
   hang: (match: Route[0]) => void
   /** 2.x only: the next `times` task edits are refused because another process holds the task (B4). */
   lock: (times?: number) => void
+  /**
+   * 2.x only: the project is a workspace root (B2) or an accidental one (B3,
+   * `accidental`): a `task edit` with no `--project` is refused with the
+   * recorded text, and with `accidental` every call also writes the recorded
+   * "Cannot read project src" warning to stderr.
+   */
+  workspaceRoot: (kind?: 'root' | 'accidental') => void
   /** What `$.process.run(argv)` gets: records the argv, then answers it or throws as the engine does. */
   run: (argv: readonly string[], timeoutMs?: number) => CliReply
   /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's stdout pieces and its exit code. */
@@ -260,6 +267,8 @@ export const createFakeBacklog =
     const lives = new Map<string, { id: string; base: string; project?: string }>()
     const rejected = new Set<string[]>()
     let locks = 0
+    let rootRefusal: CliReply | undefined
+    let warning = ''
 
     /** Every piece of a watch process, stderr included. */
     const open = (argv: readonly string[]): AsyncIterator<{ stream: 'stdout' | 'stderr'; text: string }, number | null> => {
@@ -347,6 +356,11 @@ export const createFakeBacklog =
       hang: match => {
         hangs.push(match)
       },
+      workspaceRoot: (kind = 'root') => {
+        if (version === '1.57.4') throw new Error('backlog.md 1.57.4 has no workspaces: workspaceRoot() models 2.x only')
+        rootRefusal = recorded(kind === 'root' ? 'workspace.root.edit' : 'accidental.edit', '2.0.0')
+        warning = kind === 'accidental' ? fixture('accidental.watch.stderr', '2.0.0').split('\n')[0]!.trimEnd() + '\n' : ''
+      },
       lock: (times = 1) => {
         if (version === '1.57.4') throw new Error('backlog.md 1.57.4 has no file lock: lock() models 2.x only')
         locks += times
@@ -360,7 +374,7 @@ export const createFakeBacklog =
         if (fake.cmdShim && !fake.missing) {
           if (argv[0] === 'where.exe' && argv[1] === 'backlog') return ok(`${SHIM_DIR}\\backlog\r\n${SHIM_DIR}\\backlog.cmd\r\n`)
           if (argv[0] === 'node' && argv[1] === SHIM_CLI) {
-            reply = answer(asBacklog(argv))
+            reply = warned(answer(asBacklog(argv)))
             if (reply.exitCode !== 0) rejected.add(call)
 
             return reply
@@ -371,7 +385,7 @@ export const createFakeBacklog =
           }
         }
         if (argv[0] !== 'backlog' || fake.missing) throw notFound(argv)
-        reply = answer(argv)
+        reply = warned(answer(argv))
         if (reply.exitCode !== 0) rejected.add(call)
 
         return reply
@@ -397,6 +411,8 @@ export const createFakeBacklog =
     }
 
     const refusal = (stderr: string): CliReply => ({ exitCode: 1, stdout: '', stderr })
+    /** B3: the accidental workspace root's warning, before every call's own stderr. */
+    const warned = (reply: CliReply): CliReply => (warning ? { ...reply, stderr: warning + reply.stderr } : reply)
 
     /** 2.x refuses a move to Done while AC are open, unless --force (B7); 1.57.4 accepts it. */
     const doneRefusal = (rest: readonly string[], project: string | undefined): CliReply | undefined => {
@@ -418,6 +434,7 @@ export const createFakeBacklog =
       const { project, rest } = splitProject(args)
       if (project !== undefined && version === '1.57.4') return recorded('global.unknown-option', version)
       const isEdit = rest[0] === 'task' && rest[1] === 'edit'
+      if (isEdit && project === undefined && rootRefusal) return rootRefusal
       if (isEdit) {
         const unknown = unknownEditFlag(version, rest)
         if (unknown) return refusal(fixture('edit.unknown-flag.stderr', version).replace('--no-such-flag', unknown))
