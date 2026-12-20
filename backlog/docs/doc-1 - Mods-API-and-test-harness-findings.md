@@ -3,7 +3,7 @@ id: doc-1
 title: Mods API and test harness findings
 type: specification
 created_date: '2026-12-18T23:33:25Z'
-updated_date: '2026-12-18T23:50:31Z'
+updated_date: '2026-12-20T16:29:29Z'
 ---
 # Mods API and test harness findings (TASK-1)
 
@@ -49,7 +49,7 @@ A `ui.render` hook reads `e.surface`, one of `terminal`, `desktop`, `vscode`, `m
 
 ## Minimum Claude Code version
 
-2.1.352, the build on which every call above was confirmed. It is pinned in `plugin.json` as `engines: { "claude-code": ">=2.1.352" }` and stated in the README. Older builds were not tested.
+2.1.352 is the build on which every call above was confirmed, and v0.1 pinned it. v0.2 was built and tested only on 2.1.353, so from v0.2 `plugin.json` pins `engines: { "claude-code": ">=2.1.353" }`, and the README says the same. Older builds were not tested.
 
 ## Real-session probe (headless, Windows)
 

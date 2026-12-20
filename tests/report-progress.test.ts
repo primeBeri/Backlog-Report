@@ -146,3 +146,16 @@ test('an invalid report is refused with a clear error and runs no CLI edit', asy
   expect(JSON.stringify(result)).toContain('step must not be empty')
   expect(fake.edits()).toEqual([])
 })
+
+test('the result gives the reported task\'s own AC progress, even when the pane shows another task (found in the v0.2 live check)', async ($, on) => {
+  const { fake } = world(on)
+  await startSession($)
+  // BACK-3 (0 / 1 AC) is reported on while the pane follows BACK-1 (2 / 5), the newest In Progress.
+  fake.route('task BACK-3 --json', ok(json('task.BACK-3.json')))
+  fake.route('task list --json', ok(json('task-list.one-in-progress.json')))
+
+  const result = await $.tool.call({ tool: TOOL, taskId: 'BACK-3', step: 'Looking at the flaky test', state: 'working' } as never)
+
+  expect(JSON.stringify(result)).toContain('Reported on BACK-3. 0 / 1 AC.')
+  expect(JSON.stringify(result)).not.toContain('2 / 5')
+})

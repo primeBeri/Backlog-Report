@@ -1,8 +1,10 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
+import { elapsedFor } from './elapsed.ts'
 import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
 import type { PaneState } from './pane-state.ts'
+import { staleHint } from './stale-hint.ts'
 import type { TaskView } from './view-model.ts'
 
 export type PaneAction = 'retry'
@@ -13,6 +15,8 @@ export type PaneNode =
   | { type: 'Button'; props: { key: string; label: string; variant?: 'primary' }; action: PaneAction }
 
 export type Layout = 'full' | 'compact'
+/** What the time-based parts need (decision-5); without it they are not drawn. */
+export type PaneContext = { now?: number; inProgress?: string }
 
 const box = (props: Record<string, unknown>, ...children: (PaneNode | false | undefined)[]): PaneNode => ({
   type: 'Box',
@@ -23,11 +27,20 @@ const text = (value: string, props: Record<string, unknown> = {}): PaneNode => (
 
 export const logText = (entry: LogEntry): string => `${entry.timestamp} ${entry.state} · ${entry.step}${entry.note ? ` — ${entry.note}` : ''}`
 
-const header = (vm: TaskView): PaneNode =>
+/** FR-11: the full layout only; mobile and the widget keep the v0.1 compact set. */
+const elapsed = (vm: TaskView, layout: Layout, context: PaneContext): PaneNode | undefined => {
+  if (layout !== 'full' || !context.now || !context.inProgress) return undefined
+  const words = elapsedFor(vm, context.now, context.inProgress)
+
+  return words ? text(words, { dimColor: true }) : undefined
+}
+
+const header = (vm: TaskView, layout: Layout = 'full', context: PaneContext = {}): PaneNode =>
   box(
     { flexDirection: 'column' },
     box({ flexDirection: 'row', gap: 1 }, text(vm.header.id, { bold: true }), text(vm.header.title, { bold: true, wrap: 'truncate-end' })),
     text([vm.header.status, vm.header.priority].filter(Boolean).join(' · '), { dimColor: true }),
+    elapsed(vm, layout, context),
     vm.progress
       ? { type: 'Progress', props: { label: 'Acceptance criteria', value: vm.progress.checked, max: vm.progress.total, valueText: vm.progress.label } }
       : undefined,
@@ -48,6 +61,24 @@ const banner = (vm: TaskView): PaneNode | undefined =>
 const currentStep = (vm: TaskView): PaneNode =>
   text(vm.current ? `Now: ${vm.current.step}` : 'Now: no report yet', { wrap: 'truncate-end' })
 
+/** TASK-20: under the current step once the newest report is 10 minutes old. */
+const hint = (vm: TaskView, context: PaneContext): PaneNode | undefined => {
+  if (!context.now || !context.inProgress) return undefined
+  const words = staleHint(vm, context.now, context.inProgress)
+
+  return words ? text(words, { color: 'warning', wrap: 'wrap' }) : undefined
+}
+
+export const DONE_PLACEHOLDER = 'No final summary was written.'
+
+/** FR-12: in place of the step and log once the task is in its final status. */
+const doneCard = (vm: TaskView): PaneNode =>
+  box(
+    { flexDirection: 'column', borderStyle: 'round', borderColor: 'success', paddingX: 1 },
+    text('Done', { bold: true, color: 'success' }),
+    vm.done?.summary ? text(vm.done.summary, { wrap: 'wrap' }) : text(DONE_PLACEHOLDER, { dimColor: true }),
+  )
+
 const log = (vm: TaskView): PaneNode =>
   box(
     { flexDirection: 'column' },
@@ -55,7 +86,7 @@ const log = (vm: TaskView): PaneNode =>
     ...(vm.log.length > 0 ? vm.log.map(entry => text(logText(entry), { dimColor: true, wrap: 'truncate-end' })) : [text('No log entries yet.', { dimColor: true })]),
   )
 
-export const buildPaneTree = (state: PaneState, layout: Layout): PaneNode => {
+export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneContext = {}): PaneNode => {
   switch (state.kind) {
     case 'loading':
       return box({ flexDirection: 'column' }, text('Loading the active task…', { dimColor: true }))
@@ -72,8 +103,10 @@ export const buildPaneTree = (state: PaneState, layout: Layout): PaneNode => {
       )
     }
     case 'task':
+      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, header(state.vm), doneCard(state.vm))
+
       return layout === 'compact'
-        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm))
-        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm), currentStep(state.vm), log(state.vm))
+        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), log(state.vm))
   }
 }

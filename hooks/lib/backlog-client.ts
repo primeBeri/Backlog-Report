@@ -3,6 +3,8 @@
 // pass the fake CLI. Failures come back classified, never thrown, so the pane
 // can show a plain message (FR-9) and the tool can hand Claude the CLI's text.
 
+import { CMD_LINE_END } from './direct-cli.ts'
+
 export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed'
 export type CliError = { code: CliErrorCode; message: string; stderr?: string; exitCode?: number }
 export type CliResult<T> = { ok: true; value: T } | { ok: false; error: CliError }
@@ -19,6 +21,14 @@ export type BacklogClient = {
 }
 
 export const BACKLOG = 'backlog'
+
+export type ClientOptions = {
+  /**
+   * The CLI reached without its cmd.exe shim (findDirectCli), asked for only
+   * when the engine refuses an argument's line end (decision-8).
+   */
+  direct?: () => Promise<readonly string[] | undefined>
+}
 
 const NO_PROJECT = /No Backlog\.md project found/i
 /** How the engine words a command it cannot start (seen in a real session, doc-1). */
@@ -41,13 +51,19 @@ export const exitFailure = (ran: CliRun): CliError => {
   return { code: 'failed', message: text, stderr: ran.stderr, exitCode: ran.exitCode }
 }
 
-export const createBacklogClient = (run: RunCli): BacklogClient => {
+export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): BacklogClient => {
   const call = async (args: readonly string[]): Promise<CliResult<string>> => {
     let ran: CliRun
     try {
       ran = await run([BACKLOG, ...args])
     } catch (thrown) {
-      return { ok: false, error: runFailure(thrown) }
+      const prefix = options.direct && CMD_LINE_END.test(messageOf(thrown)) ? await options.direct() : undefined
+      if (!prefix) return { ok: false, error: runFailure(thrown) }
+      try {
+        ran = await run([...prefix, ...args])
+      } catch (again) {
+        return { ok: false, error: runFailure(again) }
+      }
     }
 
     return ran.exitCode === 0 ? { ok: true, value: ran.stdout } : { ok: false, error: exitFailure(ran) }

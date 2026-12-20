@@ -2,15 +2,19 @@
 // `$`. Everything it draws or sends is computed by the pure modules in ./lib;
 // this file only moves data between them and the engine.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, RenderElement } from 'claude-code'
+import type { EngineInterface, Register, RenderElement, Timer } from 'claude-code'
 
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
+import { planCollapse, statusMoves } from './lib/collapse.ts'
+import { findDirectCli } from './lib/direct-cli.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
+import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
-import { computePaneState, LOADING, type PaneState } from './lib/pane-state.ts'
+import { LOADING, refreshPane, type PaneState } from './lib/pane-state.ts'
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
+import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 
@@ -50,10 +54,18 @@ const REPORT_TOOL = {
 const pinnedAtom = atom({ plugin: 'backlog-report', key: 'pinned' } as const, null)
 const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as const, false)
 const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as const, null)
+const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
+const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
+const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
+const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-1' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-2' })
 
-const clientFor = ($: $): BacklogClient => createBacklogClient(argv => $.process.run(argv))
+/** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
+let directCli: Promise<string[] | undefined> | undefined
+
+const clientFor = ($: $): BacklogClient =>
+  createBacklogClient(argv => $.process.run(argv), { direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))) })
 
 /** `$.process.spawn` as the watcher takes it: return() ends the child at once. */
 const spawnFor =
@@ -100,26 +112,87 @@ const summary = (state: PaneState, asked: string | undefined): string => {
   return `${missing}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
 }
 
+const sameStatus = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 // Module state: a reload starts it over, and session.start runs again after one.
 let inProgress = DEFAULT_IN_PROGRESS
+let collapseOn = true
 let watch: Watch | undefined
+let tick: Timer | undefined
 let generation = 0
+
+/** The time the pane's time-based parts read (decision-5): now, written to $.state. */
+async function stamp($: $): Promise<void> {
+  const now = await $.clock.now()
+  await update($, nowAtom, () => now)
+}
+
+/** One tick a minute keeps the stale hint and elapsed time current; no CLI or model calls. */
+function ensureTicking($: $): void {
+  if (tick !== undefined) return
+  tick = $.clock.every(60_000, () => void stamp($).catch(() => {}))
+}
+
+function stopTicking(): void {
+  tick?.cancel()
+  tick = undefined
+}
 
 /** Rebuilds the pane from the CLI (or from a watch value); the newest refresh wins. */
 async function refresh($: $, list?: unknown): Promise<PaneState> {
   generation += 1
   const mine = generation
   const pinned = await read($, pinnedAtom)
-  const state = await computePaneState({ client: clientFor($), pinned, inProgress, ...(list === undefined ? {} : { list }) })
+  const lastActive = await read($, lastActiveAtom)
+  const { state, tasks } = await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, ...(list === undefined ? {} : { list }) })
   if (mine === generation) {
+    // FR-12: remember the task last shown In Progress, so its Done card can follow.
+    if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
+    await stamp($)
+    ensureTicking($)
     await update($, viewAtom, (): PaneState => state)
     await announce($, state)
+    // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
+    if (tasks) {
+      let moved: string[] = []
+      await update($, watchedAtom, watched => {
+        const seen = statusMoves(watched, tasks, inProgress)
+        moved = seen.moved
+
+        return seen.next
+      })
+      if (collapseOn) for (const id of moved) await collapseOnce($, id)
+    }
   }
 
   return state
 }
 
-/** FR-7: one toast per change to needs-you, and a status marker while it lasts. */
+/**
+ * TASK-21 (decision-7): moves the report log of a task just seen leaving In
+ * Progress into its final summary, if the CLI shows it in its final status.
+ * Plans from a fresh read and writes with one `backlog task edit`, all or
+ * nothing. Each move is handled once (statusMoves), so a refusal is not retried.
+ */
+async function collapseOnce($: $, id: string): Promise<void> {
+  const client = clientFor($)
+  const fresh = await client.getTask(id)
+  const plan = fresh.ok ? planCollapse(fresh.value) : undefined
+  if (!plan) return
+  const edited = await client.edit(plan.args)
+  if (!edited.ok) {
+    $.ui.toast(`backlog-report could not collapse the report log of ${id}: ${edited.error.message}`)
+
+    return
+  }
+  $.ui.toast(`backlog-report collapsed ${plan.entries} report log ${plan.entries === 1 ? 'entry' : 'entries'} of ${id} into its final summary.`)
+  await refresh($)
+}
+
+/**
+ * FR-7: one toast per change to needs-you. FR-10 and FR-7 share the status
+ * line (decision-3): the marker while needs-you lasts, else the task entry.
+ */
 async function announce($: $, state: PaneState): Promise<void> {
   let change: NeedsYouChange = { next: null }
   // update may run the function again on a conflicting write: act only on the run that landed.
@@ -129,7 +202,13 @@ async function announce($: $, state: PaneState): Promise<void> {
     return change.next
   })
   if (change.toast) $.ui.toast(change.toast)
-  if (change.status !== undefined) $.ui.status(change.status ?? undefined)
+  let line: StatusChange = { next: null }
+  await update($, statusAtom, previous => {
+    line = statusChange(previous, state)
+
+    return line.next
+  })
+  if (line.status !== undefined) $.ui.status(line.status ?? undefined)
 }
 
 async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing' | 'no-project'; message: string }): Promise<void> {
@@ -180,9 +259,21 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
     await $.ui.open({ id: PANE, title: TITLE })
   }
   const line = args.at(-1) ?? ''
-  const progress = state.kind === 'task' && state.vm.progress ? ` ${state.vm.progress.label} AC.` : ''
+  const progress = ` ${(await progressOf($, report.taskId.trim(), state)) ?? ''}`.trimEnd()
 
   return { result: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }
+}
+
+/** "2 / 5 AC." for the reported task: from the pane when it shows that task, else read from the CLI. */
+async function progressOf($: $, id: string, state: PaneState): Promise<string | undefined> {
+  let vm = state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
+  if (!vm) {
+    const got = await clientFor($).getTask(id)
+    const read = got.ok ? toViewModel(got.value) : undefined
+    vm = read?.kind === 'task' ? read : undefined
+  }
+
+  return vm?.progress ? `${vm.progress.label} AC.` : undefined
 }
 
 async function retry($: $): Promise<void> {
@@ -194,6 +285,7 @@ async function retry($: $): Promise<void> {
 export const register: Register = (on, options) => {
   const configured = options.inProgressStatus
   inProgress = typeof configured === 'string' && configured.trim() !== '' ? configured.trim() : DEFAULT_IN_PROGRESS
+  collapseOn = options.collapseLogOnDone !== false
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -207,6 +299,7 @@ export const register: Register = (on, options) => {
 
   on('session.end', async ($, e, next) => {
     stopWatching()
+    stopTicking()
 
     return next(e)
   })
@@ -237,7 +330,9 @@ export const register: Register = (on, options) => {
     const els = $.ui.resolve(e) as unknown as Record<string, unknown>
     const state = await read($, viewAtom)
     const layout = e.surface === 'mobile' || e.props.placement === 'widget' ? 'compact' : 'full'
+    // Only a task view has time-based parts; reading `now` makes the minute tick redraw it.
+    const now = state.kind === 'task' ? await read($, nowAtom) : 0
 
-    return toElement(buildPaneTree(state, layout), els, async () => retry($)) as RenderElement
+    return toElement(buildPaneTree(state, layout, { now, inProgress }), els, async () => retry($)) as RenderElement
   })
 }

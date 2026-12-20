@@ -1,11 +1,14 @@
 // Task JSON → what the pane shows. The pane draws from this alone, so a report
 // written by the tool, by Claude using the CLI or by a person looks the same.
+import { spellStart } from './elapsed.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
 
 export type Header = { id: string; title: string; status: string; priority: string | null }
 export type Progress = { checked: number; total: number; label: string }
 export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
+/** FR-12: the task is in its final status; summary null when none was written. */
+export type Done = { summary: string | null }
 
 export type TaskView = {
   kind: 'task'
@@ -17,10 +20,14 @@ export type TaskView = {
   log: LogEntry[]
   /** Set while the newest entry is blocked or awaiting approval. */
   needsYou: NeedsYou | null
+  /** Present only when the CLI shows the task completed (decision-6): the pane draws the Done card. */
+  done?: Done
+  /** FR-11: the current spell's first log entry, when there is one (decision-4). */
+  spellStart?: string
 }
 export type ErrorView = { kind: 'error' } & SchemaProblem
 export type ViewModel = TaskView | ErrorView
-export type CompactView = Omit<TaskView, 'log'> | ErrorView
+export type CompactView = Omit<TaskView, 'log' | 'spellStart'> | ErrorView
 
 type TaskJson = {
   id: string
@@ -31,6 +38,17 @@ type TaskJson = {
   acceptanceCriteriaCount?: number
   acceptanceCriteria?: { checked: boolean }[]
   implementationNotes?: string | null
+  finalSummary?: string | null
+  dependencyGraph?: { nodes?: { id: string; completed?: boolean }[] }
+}
+
+/** The CLI marks the task's own dependency-graph node completed when it is in the final status. */
+const doneOf = (task: TaskJson): Done | undefined => {
+  const self = task.dependencyGraph?.nodes?.find(node => node.id === task.id)
+  if (self?.completed !== true) return undefined
+  const summary = typeof task.finalSummary === 'string' && task.finalSummary.trim() !== '' ? task.finalSummary.trim() : null
+
+  return { summary }
 }
 
 const progressOf = (task: TaskJson): Progress | null => {
@@ -53,6 +71,8 @@ export const toViewModel = (json: unknown): ViewModel => {
   if (problem) return { kind: 'error', ...problem }
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)
+  const done = doneOf(task)
+  const start = spellStart(task.implementationNotes)
 
   return {
     kind: 'task',
@@ -60,14 +80,16 @@ export const toViewModel = (json: unknown): ViewModel => {
     progress: progressOf(task),
     ...(log.current ? { current: log.current } : {}),
     log: log.entries,
-    needsYou: needsYouOf(log.current),
+    needsYou: done ? null : needsYouOf(log.current),
+    ...(done ? { done } : {}),
+    ...(start ? { spellStart: start } : {}),
   }
 }
 
 /** The mobile layout's facts: header, banner and current step. */
 export const compactViewModel = (vm: ViewModel): CompactView => {
   if (vm.kind === 'error') return vm
-  const { log: _log, ...compact } = vm
+  const { log: _log, spellStart: _start, ...compact } = vm
 
   return compact
 }

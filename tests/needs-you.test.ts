@@ -82,7 +82,9 @@ test('the next working report clears the banner and the marker', async ($, on) =
 
   await $.tool.call(report({ taskId: 'BACK-1', step: 'Running tests', note: 'secret added', state: 'working' }))
 
-  expect(seen.statuses.at(-1)).toBeUndefined()
+  // The marker is gone; since v0.2 the line shows the FR-10 entry instead of going blank (decision-3).
+  expect(seen.statuses.at(-1)?.startsWith('Needs you')).toBe(false)
+  expect(seen.statuses.at(-1)).toBe('BACK-1 · 2/5 AC · Running tests')
   const ui = await $.ui.mount(paneTarget('terminal'))
   const texts = await textsOf(ui)
   expect(texts.some(t => t.startsWith('Needs you'))).toBe(false)

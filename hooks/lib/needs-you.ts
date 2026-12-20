@@ -16,6 +16,10 @@ export const needsYouKey = (state: PaneState): Announced => {
   return [header.id, current?.timestamp, needsYou.state, needsYou.reason].join('|')
 }
 
+/** The FR-7 status marker for a state that needs the user; undefined otherwise. */
+export const needsYouStatus = (state: PaneState): string | undefined =>
+  state.kind === 'task' && state.vm.needsYou ? `Needs you · ${state.vm.header.id} · ${state.vm.needsYou.reason}` : undefined
+
 /** What to announce for a new pane state, given what was announced before. */
 export const needsYouChange = (previous: Announced, state: PaneState): NeedsYouChange => {
   // Loading says nothing new: keep the marker as it is.
@@ -28,6 +32,6 @@ export const needsYouChange = (previous: Announced, state: PaneState): NeedsYouC
   return {
     next: key,
     toast: `${header.id} needs you: ${WORDS[needsYou.state]} — ${needsYou.reason}`,
-    status: `Needs you · ${header.id} · ${needsYou.reason}`,
+    status: needsYouStatus(state),
   }
 }
