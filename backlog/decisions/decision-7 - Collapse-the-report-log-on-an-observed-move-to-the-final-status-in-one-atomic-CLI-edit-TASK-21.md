@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-20T18:57:43Z'
+updated_date: '2026-12-20T19:38:39Z'
 id: decision-7
 title: >-
   Collapse the report log on an observed move to the final status, in one atomic
@@ -33,6 +33,7 @@ TASK-21 collapses log-format lines into the final summary on Done. Claude moves 
 - The installed v0.1.0 reads collapsed notes as notes with no log entries.
 - Amended by TASK-30 (v0.3): the collapse runs in the background. It plans from one read, waits about 3 s after the move is seen, reads the task again and writes only if its plan is unchanged; otherwise it leaves the notes as they are and says so in a toast. Every edit the mod sends (report_progress and the collapse) goes through one queue, one at a time.
 - Remaining risk (TASK-30): an edit by another process (Claude's own CLI call, a person, another session) can still land between the second read and the collapse's write. On backlog.md 1.57.4, which has no file lock, one of the two writes can then be lost; report_progress re-reads the task and tells Claude to report again when its line is missing, but a lost hand edit is not detected. On backlog.md 2.0, which locks the task file, the losing edit is refused with "being modified by another process": the mod retries its own edit up to 3 times, and Claude may need to retry its own move to Done if a collapse holds the lock at that moment.
+- Amended for v0.3 (TASK-24, TASK-33): the collapse map is keyed by (project, id), and at a backlog.md 2.x workspace root the collapse reads and edits the task with `--project <project>` before `task` (decision-11). A task 2.x has archived is never collapsed: its Done card is read-only. The trigger is unchanged on both CLI versions.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

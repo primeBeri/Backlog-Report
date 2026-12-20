@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-20T18:16:17Z'
+updated_date: '2026-12-20T19:38:28Z'
 id: decision-8
 title: >-
   Send multi-line edits to the CLI through node when its Windows cmd shim
@@ -25,6 +25,7 @@ Keep running `backlog` as before. Only when the engine refuses a call with that 
 - Still CLI-only: the same backlog.md CLI and its validation, minus the cmd.exe wrapper.
 - Depends on the npm global layout (shim beside node_modules\backlog.md\cli.js) and on `node` being on PATH; other installs that use a .cmd shim fall back to the refusal (a toast, nothing written).
 - v0.1 calls are unchanged: none of them carries a line end.
+- Re-checked on backlog.md 2.0.0 for v0.3 (TASK-37, 2026-12-20): an npm global install into its own prefix has the same layout (`backlog.cmd` runs `node "%dp0%\node_modules\backlog.md\cli.js" %*`), `where.exe backlog` lists that `.cmd` first when its folder leads PATH, and `node <cli.js> --version` answers 2.0.0 exactly as the shim does. The rule needs no change for 2.x.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
