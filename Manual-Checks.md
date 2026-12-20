@@ -1,6 +1,6 @@
 # Manual checks: backlog-report v0.3 (milestone m-2)
 
-The manual smoke test for TASK-27: the terminal and the desktop app, each on backlog.md **1.57.4** and on a prefix-installed **2.0.x**, then the release. Tick each box as it passes. If one fails, follow "If a check fails" near the end before going on.
+The manual smoke test for TASK-27: the terminal on backlog.md **1.57.4** and on a prefix-installed **2.0.x**, the desktop app on **1.57.4**, then the release. Desktop on 2.x is not testable with this desktop build (section G). Tick each box as it passes. If one fails, follow "If a check fails" near the end before going on.
 
 - **Build under test:** branch `feat/v0.3` (draft PR #9), version 0.3.0, commit `8fb8f39` or later.
 - **Written:** 2026-12-20. Replaces the v0.2 Manual-Checks.md.
@@ -8,17 +8,17 @@ The manual smoke test for TASK-27: the terminal and the desktop app, each on bac
 
 | TASK-27 AC | Checked in |
 | --- | --- |
-| #2 smoke test on 1.57.4 and 2.0.0, terminal and desktop | sections A to G, all of them |
-| #3 2.0: upgrade notice on a committed 1.x copy, two-project root, accidental root, refused Done with no card and no collapse | C, D, E, and B6 (also G5) |
+| #2 smoke test on 1.57.4 and 2.0.0, terminal and desktop | sections A to F; desktop on 2.x is not testable (section G) |
+| #3 2.0: upgrade notice on a committed 1.x copy, two-project root, accidental root, refused Done with no card and no collapse | C, D, E, and B6 |
 | #4 coexistence with backlog-pane | A11, B10, F7 |
-| #5 cmd.exe metacharacters stored verbatim through the Windows shim | A2, B2, F2, G3 |
-| #7 DoD checklist, open-DoD line on the Done card, 2.0 question raising and clearing Needs you | A1, A6, B1, B3, B4, B7, F1, F5, G2, G4, G6 |
+| #5 cmd.exe metacharacters stored verbatim through the Windows shim | A2, B2, F2 |
+| #7 DoD checklist, open-DoD line on the Done card, 2.0 question raising and clearing Needs you | A1, A6, B1, B3, B4, B7, F1, F5 |
 | #8 tagged v0.3.0 | "After the pass: release" |
 
 ## Rules for the whole test
 
 - **Never run a backlog.md 2.x command outside the scratch folders `C:\temp\v03-*`.** Any 2.x command in a 1.x project, this repository included, upgrades that project's files in place. The global `backlog` stays **1.57.4**. 2.x is called only as `b2`, a shell function. Every block that uses it changes into its scratch folder first and then defines `b2`, so it works in any terminal. Inside a 2.x scratch folder, never type a plain `backlog`: that is 1.57.4.
-- **Claude sessions on 2.x** get it from the scratch project's own `.claude\settings.local.json` (`env.PATH` with `C:\temp\backlog-2` first), which the section's setup writes. Your shell PATH and every other project stay on 1.57.4. That is how the desktop app gets 2.x too.
+- **Claude sessions on 2.x** get it from the scratch project's own `.claude\settings.local.json` (`env.PATH` with `C:\temp\backlog-2` first), which the section's setup writes. Your shell PATH and every other project stay on 1.57.4. The desktop app ignores that setting (section G).
 - **Two copies of backlog-report never run at once.** The terminal sections turn the installed copy (0.2.0) off in their scratch project at local scope, load the branch with `--plugin-dir`, and turn it back on at the end. The desktop sections point the `backlog-report` marketplace at the repo folder for a while and point it back at the end.
 - **Code blocks:** PowerShell 7 is the default. Where Git Bash needs a different line, a second block marked *Git Bash* follows. In Git Bash, set `MSYS_NO_PATHCONV=1` first (each Git Bash setup block does). Prompts for Claude are `text` blocks; paste them as they are. Every scratch project is new, so its task IDs are always `BACK-1` and `BACK-2`, and each setup block prints the list so you can see that.
 - Each section stands alone: run them in any order, and run one again by starting from its first step.
@@ -1084,188 +1084,23 @@ Scratch project `C:\temp\v03-d1`. You need a **CLI terminal** (PowerShell, or Gi
 
 ---
 
-## G. Desktop app, backlog.md 2.x
+## G. Desktop app, backlog.md 2.x: not testable with this desktop build
 
-Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Git Bash where a block is given) and the **desktop app**, with a Code tab session in `C:\temp\v03-d2`. The desktop app gets 2.x only in this project, from the project's `.claude\settings.local.json`. This section loads the branch build into the desktop app by pointing your `backlog-report` marketplace at the repo folder, and G8 points it back. In this folder use `b2`, never a plain `backlog`.
+Recorded 2026-12-20, during this smoke test. The desktop app does not apply a project's `.claude\settings.local.json` `env.PATH`, which is how the terminal sections give Claude 2.x for one project only. In `C:\temp\v03-d2`, trusted and with that setting, a desktop Code tab session got 1.57.4 on both counts:
+- its shell tool's `backlog --version` said `1.57.4`, also after restarting the app;
+- a 2.x question (`backlog task ask`) raised no Needs you banner, so the mod's own `backlog` calls were 1.57.4 too.
 
-- [ ] **G0. Load the branch build.**
+Terminal Claude of the same version (2.1.353) honours the setting (sections B to E). The only other way would be to put `C:\temp\backlog-2` first on the user-level PATH. That reaches every program started meanwhile. Your user-scoped Backlog MCP server would then upgrade any 1.x project a desktop session opens, this repository included. So desktop on 2.x is left out of the v0.3 smoke test.
 
-  1. Close every Claude session in the `C:\temp\v03-*` folders (type `/exit` in each). Quit the desktop app completely, including from the system tray.
-  2. CLI terminal. Put the repo on the branch under test:
+The mod's 2.x handling is the same on every surface. The desktop app draws the same pane, checked on 1.57.4 in section F, and the 2.x behaviour is checked in the terminal in sections B to E.
 
-     ```powershell
-     $R = 'C:\Users\Shady\source\repos\Shade666\Backlog-Report'
-     git -C $R checkout feat/v0.3
-     git -C $R pull
-     git -C $R log -1 --oneline
-     ```
-
-  3. Point the marketplace at the repo folder:
-
-     ```powershell
-     claude plugin marketplace add C:\Users\Shady\source\repos\Shade666\Backlog-Report
-     ```
-
-     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` If it already points there (a desktop section ran without its last step), it says `Marketplace 'backlog-report' already on disk — declared in user settings` instead; that is fine. Until G8 this applies to **every project on this machine**, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.3`.
-
-- [ ] **G0b. Set up the project.** CLI terminal. Commits before the first 2.x command:
-
-  ```powershell
-  $P = 'C:\temp\v03-d2'
-  backlog --version
-  if (-not (Test-Path C:\temp\backlog-2\node_modules\backlog.md\cli.js)) { npm install -g backlog.md@2 --prefix C:\temp\backlog-2 }
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  if (Test-Path $P) { Remove-Item -Recurse -Force $P }
-  New-Item -ItemType Directory $P | Out-Null
-  Set-Location $P
-  git init -q
-  git commit -q --allow-empty -m init
-  b2 --version
-  b2 init DesktopV2 --defaults --task-prefix back
-  b2 task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
-  b2 task edit BACK-1 -s "In Progress"
-  b2 task edit BACK-1 --append-notes "Hand-written line A`nHand-written line B"
-  New-Item -ItemType Directory -Force .claude | Out-Null
-  $f = '.claude\settings.local.json'
-  $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
-  $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
-  $s | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $f
-  git add -A
-  git commit -q -m "Smoke project"
-  b2 task list --plain
-  claude plugin list
-  ```
-
-  *Git Bash:*
-
-  ```bash
-  export MSYS_NO_PATHCONV=1
-  P=/c/temp/v03-d2
-  backlog --version
-  [ -f /c/temp/backlog-2/node_modules/backlog.md/cli.js ] || npm install -g backlog.md@2 --prefix 'C:\temp\backlog-2'
-  b2() { node C:/temp/backlog-2/node_modules/backlog.md/cli.js "$@"; }
-  rm -rf "$P"; mkdir -p "$P"; cd "$P"
-  git init -q
-  git commit -q --allow-empty -m init
-  b2 --version
-  b2 init DesktopV2 --defaults --task-prefix back
-  b2 task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
-  b2 task edit BACK-1 -s "In Progress"
-  b2 task edit BACK-1 --append-notes $'Hand-written line A\nHand-written line B'
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
-  git add -A
-  git commit -q -m "Smoke project"
-  b2 task list --plain
-  claude plugin list
-  ```
-
-  Expect: the global backlog `1.57.4`; `b2 --version` `2.0.0` (a new prefix install may bring a later 2.x); no error from the settings lines; BACK-1 In Progress; exactly one `backlog-report@backlog-report` entry with `Version: 0.3.0`, `Read from: C:\Users\Shady\source\repos\Shade666\Backlog-Report`, enabled. **If there are two entries, stop the test.**
-
-- [ ] **G1. The session uses 2.x.** Open the desktop app, go to the Code tab and start a new session in `C:\temp\v03-d2`. Type:
-
-  ```text
-  Run the shell command backlog --version and reply with its output only.
-  ```
-
-  Expect: the same version `b2 --version` gave in G0b. If it says `1.57.4`, close the session: the project's settings did not take. Look at `.claude\settings.local.json` and run G0b again. In this session your user-scoped `backlog` MCP server fails to start ("The Backlog.md MCP server is no longer supported"): that is 2.x, not a failure.
-
-- [ ] **G2. First look: DoD checklist, elapsed time from the workflow history.** In the desktop session:
-
-  ```text
-  /report
-  ```
-
-  Expect: app-UI layout; "BACK-1 Desktop v0.3 one", In Progress, a progress bar at **0 / 2**; **Definition of Done 0 / 2**; "Now: no report yet"; and an **"In progress for …"** line already there, counted from G0b's move to In Progress.
-
-- [ ] **G3. Metacharacters, AC and DoD in one report, through the 2.x shim.** In the desktop session:
-
-  ```text
-  Call report_progress with taskId BACK-1, state working, step "Metacharacters", checkAc [1], checkDod [1], note 'metachars & | < > ^ % "quoted"'. Do nothing else.
-  ```
-
-  Expect: the tool result `Reported on BACK-1. 1 / 2 AC. 1 / 2 DoD. Logged: - [YYYY-MM-DD HH:MM] working · Metacharacters — metachars & | < > ^ % "quoted"`; the bar at **1 / 2**; **Definition of Done 1 / 2**. CLI terminal:
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task BACK-1 --plain
-  ```
-
-  *Git Bash:*
-
-  ```bash
-  cd /c/temp/v03-d2
-  b2() { node C:/temp/backlog-2/node_modules/backlog.md/cli.js "$@"; }
-  b2 task BACK-1 --plain
-  ```
-
-  Expect: the note stored exactly as sent.
-
-- [ ] **G4. A question raises Needs you, in the full pane and the widget, and answering clears it.** CLI terminal:
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task ask BACK-1 "Should the export include archived rows?"
-  ```
-
-  Expect, within 2 seconds: a framed **"Needs you · Question"** box with the question, and **one** toast `BACK-1 needs you: a question — Should the export include archived rows?`. Place the Task Report pane as the small widget. Expect there: the "Needs you · Question" box, the header with the bar, and "Now: Metacharacters", with no DoD list, log or elapsed line. Put the pane back in its full place, then:
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task answer BACK-1 1 "No archived rows."
-  ```
-
-  Expect: within 2 seconds the box goes, with no second toast.
-
-- [ ] **G5. A refused move to Done gives no card and no collapse.** CLI terminal (AC #2 is open):
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task edit BACK-1 -s Done
-  ```
-
-  Expect: `Unchecked acceptance criteria: 2. Check them with --check-ac 2 or use --force to finish anyway.` and `No changes were applied.`. After 10 seconds the pane still shows BACK-1 In Progress, with no Done card and no toast.
-
-- [ ] **G6. Done with a DoD item open, and the log collapse.** CLI terminal:
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task edit BACK-1 --check-ac 2 --final-summary "Desktop 2.x smoke done." -s Done
-  ```
-
-  Expect, within about 5 seconds: a green-bordered **Done** box with **1 DoD item left open** in the warning colour, "Desktop 2.x smoke done." and `Report log, collapsed by backlog-report: 1 report at …`, plus a toast `backlog-report collapsed 1 report log entry of BACK-1 into its final summary.` Then:
-
-  ```powershell
-  Set-Location C:\temp\v03-d2
-  function b2 { node C:\temp\backlog-2\node_modules\backlog.md\cli.js @args }
-  b2 task BACK-1 --plain
-  ```
-
-  Expect: Implementation Notes hold only the two hand-written lines.
-
-- [ ] **G7. Beside backlog-pane.** Optional. In the desktop session, one at a time:
-
-  ```text
-  /backlog
-  ```
-
-  ```text
-  /report
-  ```
-
-  Expect: the Task Report pane keeps working and still shows the Done card, whatever backlog-pane shows with 2.x.
-
-- [ ] **G8. Put the installed copy back.** Quit the desktop app completely. CLI terminal:
+- [ ] **G1. Put the installed copy back, if you pointed the marketplace at the repo for this section.** Quit the desktop app completely, including from the system tray. CLI terminal:
 
   1. Take the folder entry out of your user settings (a backup is made first), then point the marketplace back at GitHub:
 
      ```powershell
      $f = "$HOME\.claude\settings.json"
-     Copy-Item $f "$f.before-g8"
+     Copy-Item $f "$f.before-g1"
      node -e "const fs=require('fs'),f=process.argv[1],s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.extraKnownMarketplaces['backlog-report'];fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')" $f
      claude plugin marketplace add primeBeri/Backlog-Report
      ```
@@ -1274,7 +1109,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
      ```bash
      f="$HOME/.claude/settings.json"
-     cp "$f" "$f.before-g8"
+     cp "$f" "$f.before-g1"
      node -e "const fs=require('fs'),f=process.argv[1],s=JSON.parse(fs.readFileSync(f,'utf8'));delete s.extraKnownMarketplaces['backlog-report'];fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')" "$f"
      claude plugin marketplace add primeBeri/Backlog-Report
      ```
@@ -1290,8 +1125,6 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
      Expect: the `backlog-report` marketplace shows `Source: GitHub (primeBeri/Backlog-Report)`, and one `backlog-report@backlog-report` entry shows `Version: 0.2.0` with no `Read from:` line. Restart any other open Claude sessions, so none keeps the 0.3.0 build loaded.
 
----
-
 ## Known behaviour (not failures)
 
 - **Elapsed time:** on 1.57.4 it counts from the first report of the current spell of work (decision-4); on 2.x from the newest move to In Progress in the task's workflow history, so it shows before any report.
@@ -1301,7 +1134,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 - **A report after the move to Done** stays in the notes as a single dated line; the collapse already ran.
 - **2.x in a scratch project with no git remote** prints `Warning: remoteOperations is enabled but no git remotes are configured…` on stderr.
 - **The accidental workspace root** (section E) makes every 2.x command print `Cannot read project src. No Backlog project configuration at …` on stderr. backlog-report shows no message for it.
-- **Your user-scoped `backlog` MCP server** fails to start in a session that gets 2.x (desktop section G; the terminal sections pass `--strict-mcp-config` so it does not start). backlog.md 2.0 removed that server.
+- **Your user-scoped `backlog` MCP server** would fail to start in a session that gets 2.x; the terminal sections pass `--strict-mcp-config`, so it does not start. backlog.md 2.0 removed that server.
 - **The upgrade notice** appears once per notice per session. In a project already upgraded, there is none.
 - **Windows:** the collapse edit goes through `node` and backlog.md's own `cli.js` when the npm `.cmd` shim refuses its line breaks (decision-8). In a session started with `--debug-file`, the log shows `backlog failed to start: EINVAL …`, then `where.exe` and `node with 8 args`. That is expected.
 
@@ -1315,7 +1148,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
    backlog task BACK-1 --plain
    ```
 
-   For a 2.x section (B, D, E, G; change the folder to the section's):
+   For a 2.x section (B, C, D, E; change the folder to the section's):
 
    ```powershell
    Set-Location C:\temp\v03-t2
@@ -1346,14 +1179,14 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
 
 Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in this repository). Steps 2 to 7 are yours alone: Claude is told never to merge, tag or publish.
 
-1. Record the pass on TASK-27 (one `--check-ac` per AC):
+1. Record the pass on TASK-27 (one `--check-ac` per AC). AC #2 names the desktop app on 2.0.0 too, which section G could not test: leave `--check-ac 2` out of the block if you don't accept that gap.
 
    ```powershell
    Set-Location C:\Users\Shady\source\repos\Shade666\Backlog-Report
    backlog --version
    git checkout feat/v0.3
    git pull
-   backlog task edit TASK-27 --append-notes "Manual smoke test passed on backlog.md 1.57.4 and 2.0.0, terminal and desktop, $(Get-Date -Format 'yyyy-MM-dd')" --check-ac 2 --check-ac 3 --check-ac 4 --check-ac 5 --check-ac 7
+   backlog task edit TASK-27 --append-notes "Manual smoke test passed: terminal on backlog.md 1.57.4 and 2.0.0, desktop app on 1.57.4 (desktop on 2.x not testable), $(Get-Date -Format 'yyyy-MM-dd')" --check-ac 2 --check-ac 3 --check-ac 4 --check-ac 5 --check-ac 7
    backlog task list --plain
    ```
 
@@ -1443,6 +1276,7 @@ Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in thi
      ''
      '### Known'
      '- The Backlog.md MCP server is gone in 2.0; backlog-report uses the CLI only.'
+     '- Smoke-tested in the terminal on backlog.md 1.57.4 and 2.0.0, and in the desktop app on 1.57.4. The desktop app was not tested on 2.x.'
      '- backlog.md 1.57.4 does not lock task files: do not have several agents report on one task at once.'
      '- `claude plugin validate` gives two warnings: CLAUDE.md at the plugin root is not loaded as context, and the plugin has no icon.'
    ) -join "`n"
@@ -1463,7 +1297,7 @@ Do these in order, in the repo, with the global backlog 1.57.4 (never 2.x in thi
    git checkout main
    git pull
    backlog task edit TASK-27 --check-ac 8
-   backlog task edit TASK-27 --final-summary "v0.3.0 released for backlog.md 1.57.4 and 2.0.x: smoke test passed in the terminal and the desktop app on both; decisions 10-12 and the v0.3 amendments accepted; tagged and published."
+   backlog task edit TASK-27 --final-summary "v0.3.0 released for backlog.md 1.57.4 and 2.0.x: smoke test passed in the terminal on 1.57.4 and 2.0.0 and in the desktop app on 1.57.4 (desktop on 2.x not testable: the app ignores a project's env.PATH); decisions 10-12 and the v0.3 amendments accepted; tagged and published."
    backlog task edit TASK-27 -s Done
    backlog task list -m m-2 --plain
    git add backlog/tasks

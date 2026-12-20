@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T20:00:20Z'
+updated_date: '2026-12-20T21:24:50Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -62,4 +62,6 @@ Toasts and status lines were read from --debug-file logs (headless sessions keep
 Incident: during the headless checks one 2.0.0 command (task BACK-1 --plain) ran in this repository because its cd came after it. It wrote AGENTS.md and rewrote CLAUDE.md's Backlog.md block to the 2.0.0 instructions (committed by mistake in 1aab43f); it moved no task data and left backlog/config.yml unchanged. Reverted in 8fb8f39.
 
 - [2026-12-20 20:00] awaiting-approval · Handed over for the manual smoke test — Run Manual-Checks.md (AC #2, #3, #4, #5, #7), accept decisions 10-12 and the v0.3 amendments, then merge, tag v0.3.0 and release.
+
+2026-12-20, from the user's smoke test: the desktop app on backlog.md 2.x is not testable with this desktop build, as the user decided. In C:\temp\v03-d2 (trusted, .claude/settings.local.json env.PATH with C:\temp\backlog-2 first) a desktop Code tab session's shell tool ran 1.57.4, also after app restarts, and a 2.x question raised no Needs you banner, so the mod's backlog calls were 1.57.4 too. Terminal Claude 2.1.353 honours the same setting. The only alternative, 2.x first on the user-level PATH, would reach every program and let the user-scoped Backlog MCP server upgrade other 1.x projects. Manual-Checks.md section G now records this; AC #2 is the user's to tick or reword.
 <!-- SECTION:NOTES:END -->
