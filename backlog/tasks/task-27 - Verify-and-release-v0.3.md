@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T19:46:09Z'
+updated_date: '2026-12-20T19:59:44Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -57,4 +57,7 @@ Headless live checks (claude -p --plugin-dir <repo>, installed copy disabled at 
 Toasts and status lines were read from --debug-file logs (headless sessions keep them there). Left for the user: AC #2, #3, #4, #5, #7 (manual smoke test in the terminal and the desktop app, per Manual-Checks.md) and #8 (tag).
 
 - [2026-12-20 19:46] working · Automated and headless checks pass — 380 tests, build OK; headless checks pass on 1.57.4 and 2.0.0
+
+2026-12-20: Manual-Checks.md rewritten for the v0.3 smoke test: sections A (terminal 1.57.4), B (terminal 2.x), C (upgrade notice), D (two-project root), E (accidental root), F (desktop 1.57.4), G (desktop 2.x), then known behaviour, failure capture, release and cleanup. 2.x reaches Claude sessions through each scratch project's .claude/settings.local.json env.PATH (checked headless in C:\temp\v03-envprobe: the mod and the Bash tool both ran 2.0.0 with the shell PATH on 1.57.4); the user-scoped Backlog MCP server under 2.x prints 'no longer supported' and exits 1, changing nothing.
+Incident: during the headless checks one 2.0.0 command (task BACK-1 --plain) ran in this repository because its cd came after it. It wrote AGENTS.md and rewrote CLAUDE.md's Backlog.md block to the 2.0.0 instructions (committed by mistake in 1aab43f); it moved no task data and left backlog/config.yml unchanged. Reverted in 8fb8f39.
 <!-- SECTION:NOTES:END -->
