@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-20T18:36:27Z'
 id: decision-9
 title: v0.3 scope after the backlog.md 2.0 review (D1 to D9)
 date: '2026-12-20T18:29:00Z'
@@ -27,10 +28,11 @@ backlog.md 2.0.0 has been npm `latest` since 2026-12-19. Its JSON is at `schemaV
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-- m-2 is renamed "v0.3: Backlog.md 2.0 support, DoD, workspaces" and restructured as in section 6.2 of the review. The release-critical tasks gate v0.3.0 (TASK-27); the others may follow as v0.3.x.
+- m-2 is renamed "v0.3: Backlog.md 2.0 support, DoD, workspaces" and restructured as in section 6.2 of the review. v0.3.0 (TASK-27) is gated on the review's release-critical tasks plus the DoD checklist (TASK-23) and FR-15 (TASK-34), as the user asked on 2026-12-20; the other m-2 tasks may follow as v0.3.x.
 - decision-2 (schemaVersion 1 only) will be superseded by the version-detection task.
 - The PRD, CLAUDE.md and README scope rows change in the v0.3 docs task (FR-13 to Should, FR-14 rewritten for 2.0 workspaces, FR-15 added).
 - The test suites must run against both a 1.57.4 and a 2.0.0 fake CLI.
+- m-3 ends with its own release task, which tags v0.4.0.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives
