@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is built on the `feat/v0.3` branch and waits for its release task (TASK-27): it supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 plus amendments to decision-4, decision-6 and decision-7, all proposed until the user accepts them. m-3 (v0.4: TASK-25, TASK-39 to TASK-43) is not started until v0.3 is released; TASK-38 (moving this repository's Backlog.md data to 2.0) waits too. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). m-3 (v0.4: TASK-25, TASK-39 to TASK-43) is next and not yet started. TASK-38 (moving this repository's Backlog.md data to 2.0) no longer waits on v0.3; until it is done, the 2.x warning below still applies. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
@@ -67,8 +67,8 @@ Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0); the READ
 
 - **v0.1** = the PRD's "Must" rows (FR-1 to FR-9), released as v0.1.0.
 - **v0.2** = the Should rows FR-10 to FR-12 plus two risk mitigations (stale-report hint, log collapse), milestone m-1, for 1.57.4 only.
-- **v0.3** = milestone m-2 (decision-9): backlog.md 2.0 support alongside 1.57.4, FR-13 (Definition of Done, now Should), FR-14 rewritten for 2.0 workspaces (Should), FR-15 (questions raise Needs you, Should, read-only), FR-11 from `workflowHistory`, selection fixes, and the hardening of TASK-29 and TASK-30.
-- **v0.4** = milestone m-3: TASK-25 (several tasks) and the review's low-severity polish. Do not start it until v0.3 is released.
+- **v0.3** = milestone m-2 (decision-9), released as v0.3.0: backlog.md 2.0 support alongside 1.57.4, FR-13 (Definition of Done, now Should), FR-14 rewritten for 2.0 workspaces (Should), FR-15 (questions raise Needs you, Should, read-only), FR-11 from `workflowHistory`, selection fixes, and the hardening of TASK-29 and TASK-30.
+- **v0.4** = milestone m-3: TASK-25 (several tasks) and the review's low-severity polish. Next; not yet started.
 - Explicit non-goals: kanban/task editing, external tracker sync, multi-agent dashboards, cost meters, ETA.
 
 ## Testing
@@ -77,7 +77,7 @@ Test-first: write a failing test for each acceptance criterion in the PRD before
 
 1. Unit tests on the pure functions (the bulk of the tests).
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.
-3. Manual smoke test on a real Backlog.md project (terminal and desktop, on 1.57.4 and on a prefix-installed 2.x) before each release: see [Manual-Checks.md](Manual-Checks.md).
+3. Manual smoke test on a real Backlog.md project before each release: the terminal on 1.57.4 and on a prefix-installed 2.x, the desktop app on 1.57.4; see [Manual-Checks.md](Manual-Checks.md). Terminal Claude gets 2.x for one scratch project through that project's `.claude/settings.local.json` `env.PATH`. The desktop app ignores that setting (Claude Code 2.1.353), so the desktop app on 2.x was not testable for v0.3; recheck before planning a desktop 2.x section.
 
 The test kit does not check a tool's output shape, and the API declarations say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
 
