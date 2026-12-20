@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-20T21:31:01Z'
 id: decision-12
 title: Stay a separate mod rather than a Report view in backlog-pane (TASK-26)
 date: '2026-12-20T19:35:25Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

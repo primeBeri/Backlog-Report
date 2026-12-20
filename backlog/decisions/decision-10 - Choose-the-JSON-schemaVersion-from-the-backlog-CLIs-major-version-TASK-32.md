@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-20T21:31:01Z'
 id: decision-10
 title: Choose the JSON schemaVersion from the backlog CLI's major version (TASK-32)
 date: '2026-12-20T19:11:36Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

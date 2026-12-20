@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T21:26:55Z'
+updated_date: '2026-12-20T21:31:01Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -34,7 +34,7 @@ v0.3 adds backlog.md 2.0 support alongside 1.57.4 (decision-9), plus the Definit
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
-- [ ] #2 A manual smoke test passes in the terminal on backlog.md 1.57.4 and 2.0.0, and in the desktop app on 1.57.4 (the desktop app on 2.x is not testable: it ignores a project's env.PATH)
+- [x] #2 A manual smoke test passes in the terminal on backlog.md 1.57.4 and 2.0.0, and in the desktop app on 1.57.4 (the desktop app on 2.x is not testable: it ignores a project's env.PATH)
 - [x] #3 The 2.0 smoke test covers the upgrade notice on a committed 1.x copy, a two-project workspace root, the accidental workspace root, and a refused move to Done (open AC) giving no Done card and no collapse
 - [x] #4 Coexistence with backlog-pane is checked again
 - [x] #5 A report_progress note with cmd.exe metacharacters is stored verbatim through the Windows shim
@@ -68,4 +68,6 @@ Incident: during the headless checks one 2.0.0 command (task BACK-1 --plain) ran
 - [2026-12-20 21:25] awaiting-approval · Manual smoke test A to F passed — User reports sections A to F passed (terminal on 1.57.4 and 2.0.0, desktop on 1.57.4); desktop on 2.x not testable (section G). Left for the user: AC #2 (tick or reword), accept decisions, merge, tag v0.3.0, release.
 
 2026-12-20: AC #2 reworded at the user's request to cover the desktop app on 1.57.4 only.
+
+Accepted decision-10, decision-11, decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8; decision-2 superseded.
 <!-- SECTION:NOTES:END -->

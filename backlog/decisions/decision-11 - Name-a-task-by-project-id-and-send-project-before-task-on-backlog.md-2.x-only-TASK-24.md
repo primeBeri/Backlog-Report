@@ -1,11 +1,11 @@
 ---
-updated_date: '2026-12-20T19:20:10Z'
+updated_date: '2026-12-20T21:31:01Z'
 id: decision-11
 title: >-
   Name a task by (project, id) and send --project before task on backlog.md 2.x
   only (TASK-24)
 date: '2026-12-20T19:20:02Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
