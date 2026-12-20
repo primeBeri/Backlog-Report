@@ -1,10 +1,11 @@
 ---
 id: TASK-26
 title: 'Decide: separate mod or a Report view in backlog-pane'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-18T21:28:58Z'
-updated_date: '2026-12-20T18:30:16Z'
+updated_date: '2026-12-20T19:35:33Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -26,6 +27,20 @@ PRD open question 1: shipping a separate mod was faster, but proposing a "Report
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The decision is recorded as a Backlog.md decision with context and alternatives
-- [ ] #2 If the answer is upstream, a follow-up task for the proposal is created
+- [x] #1 The decision is recorded as a Backlog.md decision with context and alternatives
+- [x] #2 If the answer is upstream, a follow-up task for the proposal is created
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Re-checked backlog-pane with the GitHub API on 2026-12-20: last push 2026-11-09, latest release v0.7.0 (2026-10-26), not archived. decision-12 (proposed): stay a separate mod. AC #2 needs no follow-up task, as the answer is not upstream.
+
+- [2026-12-20 19:35] done · Decision recorded — decision-12 proposed: stay a separate mod
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Decided to stay a separate mod (decision-12, proposed). backlog-pane has had no push since 2026-11-09, has no backlog.md 2.0 work, and has added tracker sync, which is a non-goal here. v0.3 relies on version detection, workspaces, DoD, questions and the collapse, which backlog-pane does not have. Coexistence stays as CLAUDE.md sets it (/report, no shared state). No upstream proposal was made, so no follow-up task was created.
+<!-- SECTION:FINAL_SUMMARY:END -->
