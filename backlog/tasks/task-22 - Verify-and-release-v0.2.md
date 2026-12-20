@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:56Z'
-updated_date: '2026-12-20T16:05:50Z'
+updated_date: '2026-12-20T16:27:55Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -14,6 +14,7 @@ dependencies:
   - TASK-19
   - TASK-20
   - TASK-21
+  - TASK-28
 references:
   - PRD Backlog Task Report pane for Claude Code.md
 priority: medium
@@ -107,4 +108,6 @@ Detailed manual checks (2026-12-20): Manual-Checks.md at the repo root, which su
 Manual smoke test passed (user, 2026-12-20), terminal and desktop app, on feat/v0.2 (no code change since f772504; later commits touch Manual-Checks.md only). Manual-Checks.md sections A (v0.2 features, terminal), B (v0.1 regression, terminal) and C (desktop app, branch build loaded by pointing the backlog-report marketplace at the repo folder, then pointed back) all passed. Found afterwards: claude plugin list showed a second backlog-report@backlog-report entry, a local-scope install recorded for C:\Temp\report-smoke (origin unclear; the CLI steps in C0/C14 did not reproduce it). Removed with 'claude plugin uninstall backlog-report@backlog-report --scope local --keep-data' run from C:\Temp\report-smoke; the user install (0.1.0) is untouched. Manual-Checks.md cleanup now checks for it. Left: AC #3 (merge PR #4, tag v0.2.0, publish), which is the user's.
 
 - [2026-12-20 16:05] awaiting-approval · Smoke test pass recorded — AC #3 waits for the user: merge PR #4, tag v0.2.0, publish the release
+
+2026-12-20: added a dependency on TASK-28 (v0.2.0 docs, copy and a backlog.md 2.0 warning, from the review's section 6.1). Live check for the review's CC-11/RB-8: a report_progress note 'cost 50% of %PATH% ^& "q" !x <a|b>' sent headless through the Windows .cmd shim (throwaway project, Claude Code 2.1.353, backlog.md 1.57.4) was stored verbatim, so no manual step is needed for it.
 <!-- SECTION:NOTES:END -->

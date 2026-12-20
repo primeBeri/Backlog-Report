@@ -15,7 +15,7 @@
   ],
   "types": "./types/index.d.ts",
   "engines": {
-    "claude-code": ">=2.1.352"
+    "claude-code": ">=2.1.353"
   },
   "userConfig": {
     "inProgressStatus": {

@@ -2,11 +2,9 @@
 
 The manual smoke test for TASK-22 AC #2: terminal and desktop app, the v0.2 features, then a v0.1 regression pass. Tick each box as it passes. If one fails, see [If a check fails](#if-a-check-fails) before going on.
 
-- **Build under test:** branch `feat/v0.2`, commit `f772504` or later (draft PR #4), version 0.2.0.
-- **Written:** 2026-12-20. Replaces any earlier Manual-Checks.md.
+- **Build under test:** branch `feat/v0.2` (draft PR #4), version 0.2.0. The terminal and desktop pass of 2026-12-20 ran on `f772504`; later commits change docs and the wording of the version error only.
+- **Written:** 2026-12-20, release steps updated for TASK-28. Replaces any earlier Manual-Checks.md.
 - **Scratch project:** `C:\temp\report-smoke` (backlog.md 1.57.4). The installed v0.1.0 is disabled there at local scope, so the branch can be loaded with `--plugin-dir` without two copies running.
-
-Already seen in the scratch project before this list was written: TASK-7 "Smoke v0.2" was finished with its two hand-written note lines kept and a 4-report digest in its final summary, which is the result A10 expects. Run A10 again anyway so the whole list is ticked against one build.
 
 ## How to use the code blocks
 
@@ -26,6 +24,24 @@ Already seen in the scratch project before this list was written: TASK-7 "Smoke 
   backlog --version
   ```
 
+  **If backlog shows 2.x, stop here** and run no other `backlog` command in any project. backlog.md 2.0 is npm's `latest`, but v0.2 doesn't support it: the pane shows a version error, and 2.0's first command in a 1.x project upgrades that project's files in place. Put 1.57.4 back first (`backlog --version` itself changes nothing):
+
+  ```powershell
+  npm install -g backlog.md@1.57.4
+  backlog --version
+  ```
+
+- [ ] Commit the scratch project, so anything changed by accident shows in `git status` afterwards:
+
+  ```powershell
+  cd C:\temp\report-smoke
+  git add -A
+  git commit -m "Before the v0.2 smoke test"
+  git status --short
+  ```
+
+  Expect: no output from `git status --short`.
+
 - [ ] The repo is on the branch under test (`f772504` or later):
 
   ```powershell
@@ -39,6 +55,13 @@ Already seen in the scratch project before this list was written: TASK-7 "Smoke 
 
   ```powershell
   cd C:\temp\report-smoke
+  Get-Content .claude\settings.local.json
+  ```
+
+  If that line is missing or says `true`, turn it off and look again:
+
+  ```powershell
+  claude plugin disable backlog-report@backlog-report --scope local
   Get-Content .claude\settings.local.json
   ```
 
@@ -835,7 +858,9 @@ Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real 
 
 ## After the pass: release
 
-1. Record the pass on TASK-22:
+Do these in order. Steps 2 to 5 are yours alone (Claude is told never to merge, tag or publish).
+
+1. Record the pass on TASK-22 (done on 2026-12-20; skip it this time):
 
    ```powershell
    cd C:\Users\Shady\source\repos\Shade666\Backlog-Report
@@ -843,14 +868,40 @@ Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real 
    backlog task edit TASK-22 --check-ac 2
    ```
 
-2. Mark the PR ready and merge it (a merge commit, as for the v0.1 PRs):
+2. **Before the merge**, accept the decisions you agree with on `feat/v0.2` (drop any number you don't), then commit and push them so main carries them:
+
+   ```powershell
+   cd C:\Users\Shady\source\repos\Shade666\Backlog-Report
+   git checkout feat/v0.2
+   git pull
+   3..8 | ForEach-Object { backlog decision edit "decision-$_" -s accepted }
+   backlog decision list --plain
+   git add backlog/decisions
+   git commit -m "TASK-22: accept decisions 3-8"
+   git push
+   ```
+
+   *Git Bash* (the same, with a loop Bash understands):
+
+   ```bash
+   cd /c/Users/Shady/source/repos/Shade666/Backlog-Report
+   git checkout feat/v0.2
+   git pull
+   for n in 3 4 5 6 7 8; do backlog decision edit "decision-$n" -s accepted; done
+   backlog decision list --plain
+   git add backlog/decisions
+   git commit -m "TASK-22: accept decisions 3-8"
+   git push
+   ```
+
+3. Mark the PR ready and merge it (a merge commit, as for the v0.1 PRs):
 
    ```powershell
    gh pr ready 4
    gh pr merge 4 --merge
    ```
 
-3. Tag v0.2.0 on main and push the tag:
+4. Tag v0.2.0 on main and push the tag:
 
    ```powershell
    git checkout main
@@ -859,40 +910,47 @@ Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real 
    git push origin v0.2.0
    ```
 
-4. Create the GitHub release (notes built from the merged PR):
+5. Create the GitHub release with written notes (PowerShell; edit the lines first if you like):
 
    ```powershell
-   gh release create v0.2.0 --title "v0.2.0" --generate-notes
+   $notes = @(
+     '## backlog-report v0.2.0'
+     ''
+     'Supports **backlog.md 1.57.4 only**. Do not upgrade to backlog.md 2.0 yet: it is npm''s `latest`, the pane shows a version error with it, and its first command in a 1.x project upgrades that project''s files. Install the supported CLI with `npm install -g backlog.md@1.57.4`.'
+     ''
+     'Requires Claude Code 2.1.353 or later.'
+     ''
+     '### New'
+     '- A status line entry with the task ID, the AC count and the current step (FR-10).'
+     '- Elapsed time, "In progress for 2h 05m", counted from the report log (FR-11).'
+     '- A Done card with the final summary when the task reaches its final status (FR-12).'
+     '- A hint when no report has come in for 10 minutes.'
+     '- The report log is collapsed into a digest in the final summary on Done (option `collapseLogOnDone`, on by default).'
+     ''
+     '### Fixed'
+     '- The report_progress result now gives the AC count of the task it reported on.'
+     ''
+     '### Known'
+     '- backlog.md 1.57.4 does not lock task files: do not have several agents report on one task at once.'
+     '- `claude plugin validate` gives two warnings: CLAUDE.md at the plugin root is not loaded as context, and the plugin has no icon.'
+   ) -join "`n"
+   gh release create v0.2.0 --title "v0.2.0" --notes $notes
    ```
 
-5. Update the installed copy, then restart open sessions. `claude plugin list` should show 0.2.0:
+6. Update the installed copy, then restart open sessions. `claude plugin list` should show 0.2.0:
 
    ```powershell
    claude plugin update backlog-report@backlog-report
    claude plugin list
    ```
 
-6. Close TASK-22 (edit the summary text first), then check it shows 3/3:
+7. Close TASK-22 (edit the summary text first), then check m-1 shows every task Done:
 
    ```powershell
    backlog task edit TASK-22 --check-ac 3
-   backlog task edit TASK-22 --final-summary "v0.2.0 released: smoke test passed in the terminal and the desktop app; tagged and published."
+   backlog task edit TASK-22 --final-summary "v0.2.0 released for backlog.md 1.57.4: smoke test passed in the terminal and the desktop app; decisions 3-8 accepted; tagged and published."
    backlog task edit TASK-22 -s Done
    backlog task list -m m-1 --plain
-   ```
-
-7. Accept the decisions you agree with (drop any number you don't):
-
-   ```powershell
-   3..8 | ForEach-Object { backlog decision edit "decision-$_" -s accepted }
-   backlog decision list --plain
-   ```
-
-   *Git Bash:*
-
-   ```bash
-   for n in 3 4 5 6 7 8; do backlog decision edit "decision-$n" -s accepted; done
-   backlog decision list --plain
    ```
 
 ## Cleanup

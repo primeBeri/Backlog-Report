@@ -88,6 +88,11 @@ The Must rows make up the first release (v0.1); Should and Could rows follow in 
 
 The log line format in implementation notes is `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>`, in local time (for example `- [2026-12-18 14:05] working · Running tests`). Only lines in this format are shown in the log, so hand-written notes are left alone. The date is included from the first release so a log that spans several days can be ordered, and the parser never has to accept an older, undated format.
 
+As built (v0.2), where the release differs from the rows above:
+
+- **FR-11.** backlog.md 1.57.4 has no `workflowHistory`, so the elapsed time counts from the first log entry of the current spell of work: the earliest entry after the newest `done` entry. Time before Claude's first report is not counted. See decision-4.
+- **FR-12.** The Done card lasts for the rest of the session, not across sessions: the mod remembers the last active task in session state, and a new session starts from the In Progress tasks again. The final status is read from the CLI's completed flag, whatever the status is called. See decision-6.
+
 ## Non-functional requirements
 
 - **Single source of truth.** Backlog.md task files hold all report data. The mod’s own state is only a cache, and rebuilding the pane from the CLI must give the same view.

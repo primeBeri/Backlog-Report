@@ -8,7 +8,7 @@ v0.1.0 is released (milestone m-0). v0.2 (milestone m-1: status line, elapsed ti
 
 ## Commands
 
-Requires Node 20+ and Claude Code 2.1.352 or later (`claude` on PATH). Run `npm install` once.
+Requires Node 20+ and Claude Code 2.1.353 or later (`claude` on PATH). Run `npm install` once.
 
 - **Build:** `npm run build`: checks the generated fixtures are current, type-checks with `tsc` (TypeScript 7, `noEmit`; the engine loads the `.ts` sources directly; needs `.claude-plugin/types/`, see Layout), checks the adapter boundary and runs `claude plugin validate .`.
 - **Test:** `npm test`: runs every `tests/**/*.test.ts(x)` with `claude plugin test .`. There is no single-test filter; put a focused test in its own file while working if needed.
