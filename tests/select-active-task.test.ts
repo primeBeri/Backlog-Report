@@ -54,7 +54,8 @@ test('selectActiveTask: with none In Progress and no pin, the empty state names 
 
   expect(chosen.kind).toBe('empty')
   expect(chosen.kind === 'empty' && chosen.message).toContain('/report <id>')
-  expect(selectActiveTask(tasksOf('task-list.none-in-progress.json'), 'BACK-99').kind).toBe('empty')
+  // TASK-33 AC 4: a pin that is not in the list is read with task <id> --json (the pane shows the empty state if the CLI has no such task).
+  expect(selectActiveTask(tasksOf('task-list.none-in-progress.json'), 'BACK-99')).toEqual({ kind: 'task', taskId: 'BACK-99', unlisted: true })
   expect(selectActiveTask([], null).kind).toBe('empty')
 })
 

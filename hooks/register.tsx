@@ -14,7 +14,7 @@ import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
-import { LOADING, refreshPane, type PaneState } from './lib/pane-state.ts'
+import { LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane-state.ts'
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
@@ -64,11 +64,14 @@ const autoOpenedAtom = atom({ plugin: 'backlog-report', key: 'autoOpened' } as c
 const announcedAtom = atom({ plugin: 'backlog-report', key: 'announced' } as const, null)
 const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, null)
 const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
+// TASK-33 (decision-9 D8): when the pin was set and when lastActive became a new task; the newer wins.
+const pinnedAtAtom = atom({ plugin: 'backlog-report', key: 'pinnedAt' } as const, 0)
+const lastActiveAtAtom = atom({ plugin: 'backlog-report', key: 'lastActiveAt' } as const, 0)
 const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-5' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-6' })
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
@@ -163,16 +166,45 @@ const toElement = (node: PaneNode, els: Record<string, unknown>, onAction: (acti
 const shownRef = (state: PaneState): TaskRef | undefined =>
   state.kind === 'task' ? { id: state.vm.header.id, ...(state.vm.header.project ? { project: state.vm.header.project.id } : {}) } : undefined
 
-const summary = (state: PaneState, asked: string | undefined): string => {
+/** What /report <id> found for the id asked (TASK-33). */
+type Asked =
+  | { kind: 'none' }
+  | { kind: 'found'; ref: TaskRef; status: string }
+  | { kind: 'missing'; asked: string }
+  | { kind: 'unread'; asked: string; message: string }
+
+const label = (ref: TaskRef): string => (ref.project === undefined ? ref.id : `${ref.project}/${ref.id}`)
+
+const summary = (state: PaneState, asked: Asked): string => {
   const header = state.kind === 'task' ? state.vm.header : undefined
   const shown = header ? `${header.project ? `${header.project.name} · ` : ''}${header.id} ${header.title}` : undefined
-  const want = asked ? parseRef(asked) : undefined
   const ref = shownRef(state)
-  const differs = want && ref && (ref.id.toLowerCase() !== want.id.toLowerCase() || (want.project !== undefined && ref.project?.toLowerCase() !== want.project.toLowerCase()))
-  const missing = asked && differs ? `No task ${asked} was found. ` : ''
-  if (shown) return `${missing}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
+  let before = ''
+  if (asked.kind === 'missing') before = `No task ${asked.asked} was found. `
+  if (asked.kind === 'unread') before = `backlog could not read ${asked.asked}: ${asked.message.trim()} `
+  if (asked.kind === 'found' && ref && header) {
+    const want = asked.ref
+    const isShown = ref.id.toLowerCase() === want.id.toLowerCase() && (want.project === undefined || ref.project?.toLowerCase() === want.project.toLowerCase())
+    if (!isShown)
+      before = `${label(want)} (${asked.status}) is pinned, but ${header.id} is ${header.status} and comes first: the pane shows the pinned task while it is ${inProgress} or no task is. `
+  }
+  if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
 
-  return `${missing}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
+  return `${before}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
+}
+
+/** Pins a task (report_progress, /report <id>) by its refKey, and notes when (D8). */
+async function pin($: $, key: string): Promise<void> {
+  const now = await $.clock.now()
+  await update($, pinnedAtom, () => key)
+  await update($, pinnedAtAtom, () => now)
+}
+
+/** The CLI's own id in `task <id> --json` output (it reads `1` and `task-1` as TASK-1); undefined if absent. */
+const idIn = (json: unknown): string | undefined => {
+  const id = (json as { task?: { id?: unknown } } | null)?.task?.id
+
+  return typeof id === 'string' && id.trim() !== '' ? id : undefined
 }
 
 const sameStatus = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -209,14 +241,28 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   const mine = generation
   const pinned = await read($, pinnedAtom)
   const lastActive = await read($, lastActiveAtom)
+  const lastActiveNewer = (await read($, lastActiveAtAtom)) > (await read($, pinnedAtAtom))
   const found = await detect($)
   const { state, tasks } = found.ok
-    ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, cli: found.cli, ...(list === undefined ? {} : { list }) })
+    ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, lastActiveNewer, cli: found.cli, ...(list === undefined ? {} : { list }) })
     : { state: found.state, tasks: null }
   if (mine === generation) {
-    // FR-12: remember the task last shown In Progress, so its Done card can follow.
+    // FR-12: remember the task last shown In Progress, so its Done card can follow;
+    // D8: and when it became the last active task.
     const ref = shownRef(state)
-    if (ref && state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => refKey(ref))
+    if (ref && state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) {
+      const key = refKey(ref)
+      let changed = false
+      await update($, lastActiveAtom, previous => {
+        changed = previous !== key
+
+        return key
+      })
+      if (changed) {
+        const now = await $.clock.now()
+        await update($, lastActiveAtAtom, () => now)
+      }
+    }
     await stamp($)
     ensureTicking($)
     await update($, viewAtom, (): PaneState => state)
@@ -370,10 +416,17 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   // The edit has landed: from here on the answer is always the result string,
   // even if the pane cannot follow (TASK-29), or Claude would report again.
   const line = args.at(-1) ?? ''
-  const key = refKey({ id, ...(project === undefined ? {} : { project }) })
+  let fresh: Awaited<ReturnType<BacklogClient['getTask']>> | undefined
+  try {
+    fresh = await client.getTask(id, project)
+  } catch {
+    // The check and the progress below are courtesies; the edit has landed.
+  }
+  // TASK-33: the pin is the CLI's own id (it reads `1` as BACK-1).
+  const key = refKey({ id: (fresh?.ok ? idIn(fresh.value) : undefined) ?? id, ...(project === undefined ? {} : { project }) })
   let state: PaneState = LOADING
   try {
-    await update($, pinnedAtom, () => key)
+    await pin($, key)
     state = await refresh($)
     ensureWatching($, state)
   } catch {
@@ -390,7 +443,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   }
   let progress = ''
   try {
-    const fresh = await client.getTask(id, project)
+    if (!fresh) throw new Error('no fresh read')
     // TASK-30: 1.57.4 has no file lock, so a concurrent edit can drop the line although the edit said it worked.
     const notes = fresh.ok ? (fresh.value as { task?: { implementationNotes?: string | null } }).task?.implementationNotes : undefined
     if (fresh.ok && notes !== undefined && !hasLine(notes, line)) {
@@ -413,6 +466,24 @@ function progressFrom(json: unknown, id: string, state: PaneState, cli: CliProfi
   const vm = read?.kind === 'task' ? read : state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
 
   return vm?.progress ? `${vm.progress.label} AC.` : undefined
+}
+
+/**
+ * TASK-33: what /report <id> names, read with `task <id> --json`, so the pin
+ * is the CLI's own id (`1` → BACK-1) and a missing id is told apart from a
+ * task that exists but is not shown. Nothing is pinned unless the read works.
+ */
+async function resolve($: $, typed: string): Promise<Asked> {
+  const found = await detect($)
+  if (!found.ok) return { kind: 'unread', asked: typed, message: found.state.kind === 'error' ? found.state.message : '' }
+  const want = parseRef(typed)
+  const project = projectFor(found.cli, want.project)
+  const got = await clientFor($).getTask(want.id, project)
+  if (!got.ok) return TASK_NOT_FOUND.test(got.error.message) ? { kind: 'missing', asked: typed } : { kind: 'unread', asked: typed, message: got.error.message }
+  const view = toViewModel(got.value, found.cli)
+  if (view.kind !== 'task') return { kind: 'unread', asked: typed, message: view.message }
+
+  return { kind: 'found', ref: { id: idIn(got.value) ?? want.id, ...(project === undefined ? {} : { project }) }, status: view.header.status }
 }
 
 /** Retry restarts the watch by the same rule session.start uses (shouldWatch). */
@@ -453,8 +524,9 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: 'report' }, async ($, e) => {
-    const asked = String(e.args ?? '').trim().split(/\s+/)[0] || undefined
-    if (asked) await update($, pinnedAtom, () => asked)
+    const typed = String(e.args ?? '').trim().split(/\s+/)[0] || undefined
+    const asked = typed ? await resolve($, typed) : { kind: 'none' as const }
+    if (asked.kind === 'found') await pin($, refKey(asked.ref))
     const state = await refresh($)
     ensureWatching($, state)
     await $.ui.open({ id: PANE, title: TITLE })

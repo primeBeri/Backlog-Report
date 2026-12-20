@@ -100,7 +100,8 @@ test('TASK-19 AC 2: selection keeps the last active task while it is Done and no
   expect(selectActiveTask(tasksOf('task-list.back-1-done.json'), null, 'In Progress', 'BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', onlyIfDone: true })
   expect(selectActiveTask(tasksOf('task-list.back-1-done.json'), null, 'In Progress', null).kind).toBe('empty')
   expect(selectActiveTask(JSON.parse(back3Active()).tasks, null, 'In Progress', 'BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-3' })
-  expect(selectActiveTask(tasksOf('task-list.back-1-done.json'), null, 'In Progress', 'BACK-99').kind).toBe('empty')
+  // TASK-33 AC 4: a last active task that left the list is read with task <id> --json, still only as a Done card.
+  expect(selectActiveTask(tasksOf('task-list.back-1-done.json'), null, 'In Progress', 'BACK-99')).toEqual({ kind: 'task', taskId: 'BACK-99', onlyIfDone: true, unlisted: true })
 })
 
 test('TASK-19 AC 2: the Done card stays across refreshes until another task becomes active', async ($, on) => {

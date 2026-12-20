@@ -74,6 +74,8 @@ const hint = (vm: TaskView, context: PaneContext): PaneNode | undefined => {
 }
 
 export const DONE_PLACEHOLDER = 'No final summary was written.'
+/** TASK-33: under the summary of a task backlog.md 2.x has archived. */
+export const ARCHIVED_NOTE = 'Archived: read-only. backlog-report writes nothing to an archived task.'
 
 /** FR-12: in place of the step and log once the task is in its final status. */
 const doneCard = (vm: TaskView): PaneNode =>
@@ -81,6 +83,7 @@ const doneCard = (vm: TaskView): PaneNode =>
     { flexDirection: 'column', borderStyle: 'round', borderColor: 'success', paddingX: 1 },
     text('Done', { bold: true, color: 'success' }),
     vm.done?.summary ? text(vm.done.summary, { wrap: 'wrap' }) : text(DONE_PLACEHOLDER, { dimColor: true }),
+    vm.done?.archived ? text(ARCHIVED_NOTE, { dimColor: true, wrap: 'wrap' }) : undefined,
   )
 
 const log = (vm: TaskView): PaneNode =>

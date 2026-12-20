@@ -80,7 +80,8 @@ test('TASK-24 AC 1: the pin and the last active task select by (project, id)', (
   const none = root.map(task => ({ ...task, status: 'To Do' }))
   expect(selectActiveTask(none, 'shop/BACK-1')).toMatchObject({ taskId: 'BACK-1', project: 'shop' })
   expect(selectActiveTask(none, null, 'In Progress', 'shop/BACK-1')).toMatchObject({ taskId: 'BACK-1', project: 'shop', onlyIfDone: true })
-  expect(selectActiveTask(none, 'nope/BACK-1')).toMatchObject({ kind: 'empty' })
+  // A pin in a project the list does not show is read as it is (TASK-33 AC 4), never as another project's BACK-1.
+  expect(selectActiveTask(none, 'nope/BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: 'nope', unlisted: true })
 })
 
 test('TASK-24 AC 1: the collapse map is keyed by (project, id), so a move in one project leaves the same id elsewhere alone', () => {
@@ -184,9 +185,11 @@ test('TASK-24 AC 4: /report ./BACK-1 and /report shop/BACK-1 select BACK-1 in th
   expect(JSON.stringify(shop)).toContain('Task Report: Shop · BACK-1 Shop task')
   expect(reads().at(-1)).toEqual(['--project', 'shop', 'task', 'BACK-1', '--json'])
 
-  // A project with no such task says so.
+  // A project the workspace does not have: the CLI's refusal, and the pane stays on shop's BACK-1.
+  fake.route('--project nope task BACK-1 --json', recorded('workspace.unknown-project', '2.0.0'))
   const missing = await $.command.run({ command: 'report', args: 'nope/BACK-1' } as never)
-  expect(JSON.stringify(missing)).toContain('No task nope/BACK-1 was found.')
+  expect(JSON.stringify(missing)).toContain('backlog could not read nope/BACK-1: Unknown project')
+  expect(JSON.stringify(missing)).toContain('Task Report: Shop · BACK-1 Shop task')
 })
 
 test('TASK-24 AC 3 and AC 6: report_progress with a project edits that project at a 2.0 workspace root', async ($, on) => {

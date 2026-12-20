@@ -9,8 +9,12 @@ import { schemaProblem, type SchemaProblem } from './schema.ts'
 export type Header = { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
 export type Progress = { checked: number; total: number; label: string }
 export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
-/** FR-12: the task is in its final status; summary null when none was written. */
-export type Done = { summary: string | null }
+/**
+ * FR-12: the task is in its final status; summary null when none was written.
+ * `archived`: backlog.md 2.x moved it into completed/ (B8, TASK-33): the card
+ * is read-only and the mod writes nothing to the task.
+ */
+export type Done = { summary: string | null; archived?: true }
 
 export type TaskView = {
   kind: 'task'
@@ -41,6 +45,7 @@ type TaskJson = {
   acceptanceCriteria?: { checked: boolean }[]
   implementationNotes?: string | null
   finalSummary?: string | null
+  archived?: boolean
   dependencyGraph?: { nodes?: { id: string; completed?: boolean }[] }
 }
 
@@ -50,7 +55,7 @@ const doneOf = (task: TaskJson): Done | undefined => {
   if (self?.completed !== true) return undefined
   const summary = typeof task.finalSummary === 'string' && task.finalSummary.trim() !== '' ? task.finalSummary.trim() : null
 
-  return { summary }
+  return task.archived === true ? { summary, archived: true } : { summary }
 }
 
 const progressOf = (task: TaskJson): Progress | null => {

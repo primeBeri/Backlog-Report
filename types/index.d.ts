@@ -17,8 +17,8 @@ export type BacklogReportTaskView = {
   current?: BacklogReportLogEntry
   log: BacklogReportLogEntry[]
   needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
-  /** Present only when the task is in its final status: the pane draws the Done card. */
-  done?: { summary: string | null }
+  /** Present only when the task is in its final status: the pane draws the Done card (read-only when archived). */
+  done?: { summary: string | null; archived?: true }
   /** FR-11: the timestamp of the current spell's first log entry, when there is one. */
   spellStart?: string
 }
@@ -34,8 +34,10 @@ export type BacklogReportPinned = string | null
 declare module 'claude-code' {
   interface PluginState {
     'backlog-report': {
-      /** The task last named by report_progress or /report <id>, as `project/id` at a 2.x workspace root; null when none. */
+      /** The task last named by report_progress or /report <id>, by the CLI's own id, as `project/id` at a 2.x workspace root; null when none. */
       pinned: BacklogReportPinned
+      /** When the pin was last set (ms); 0 when never. Against lastActiveAt, the newer wins (TASK-33). */
+      pinnedAt: number
       /** What the pane shows, rebuilt from the CLI on every refresh. */
       view: Shaped<BacklogReportView>
       /** Whether report_progress has opened the pane this session (it does so once). */
@@ -46,6 +48,8 @@ declare module 'claude-code' {
       status: string | null
       /** The task last shown in the In Progress status this session (FR-12 Done card), as `project/id` at a 2.x workspace root; null when none. */
       lastActive: string | null
+      /** When lastActive last changed to a different task (ms); 0 when never (TASK-33). */
+      lastActiveAt: number
       /** The time the stale hint and elapsed time are drawn for: written by each refresh and a one-minute tick. */
       now: number
       /** Tasks seen In Progress this session, by `project/id` at a 2.x workspace root, each with its status at the last refresh (TASK-21 trigger). */

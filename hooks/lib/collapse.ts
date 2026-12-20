@@ -78,14 +78,15 @@ export const logDigest = (entries: readonly LogEntry[]): string => {
 /**
  * The one `task edit` that collapses a task's log, from fresh
  * `backlog task <id> --json` output; undefined unless the JSON is the
- * expected schema, the CLI shows the task completed, and a log line is left.
- * `project` (a 2.x workspace project, which the task view does not carry)
+ * expected schema, the CLI shows the task completed and not archived, and a
+ * log line is left. `project` (a 2.x workspace project, which the task view does not carry)
  * goes before `task` on 2.x only (decision-11).
  */
 export const planCollapse = (json: unknown, cli: CliProfile = V1_PROFILE, project?: string): CollapsePlan | undefined => {
   if (schemaProblem(json, 'task-view', cli)) return undefined
   const vm = toViewModel(json, cli)
-  if (vm.kind !== 'task' || !vm.done) return undefined
+  // An archived task is read-only (TASK-33): its log stays as it is.
+  if (vm.kind !== 'task' || !vm.done || vm.done.archived) return undefined
   const task = (json as { task: { id: string; implementationNotes?: string | null } }).task
   const { kept, entries } = splitNotes(task.implementationNotes)
   if (entries.length === 0) return undefined
