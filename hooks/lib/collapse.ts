@@ -4,13 +4,15 @@
 // stays as written. The write is one `backlog task edit`, which 1.57.4
 // applies all or nothing.
 import { allLogEntries, parseLogLine, type LogEntry } from './parse-log.ts'
+import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem } from './schema.ts'
 import type { TaskSummary } from './select-active-task.ts'
+import { projectArgs, refKey, refOf } from './task-ref.ts'
 import { toViewModel } from './view-model.ts'
 
 export type Split = { kept: string; entries: LogEntry[] }
 export type CollapsePlan = { args: string[]; entries: number }
-/** Tasks seen In Progress this session, each with its status at the last refresh. */
+/** Tasks seen In Progress this session, by refKey (`project/id` at a 2.x workspace root), each with its status at the last refresh. */
 export type Watched = Record<string, string>
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -25,11 +27,12 @@ export const statusMoves = (watched: Watched, tasks: readonly TaskSummary[], inP
   const next: Watched = {}
   const moved: string[] = []
   for (const task of tasks) {
-    const before = watched[task.id]
-    if (same(task.status, inProgress)) next[task.id] = task.status
+    const key = refKey(refOf(task))
+    const before = watched[key]
+    if (same(task.status, inProgress)) next[key] = task.status
     else if (before !== undefined) {
-      next[task.id] = task.status
-      if (!same(before, task.status)) moved.push(task.id)
+      next[key] = task.status
+      if (!same(before, task.status)) moved.push(key)
     }
   }
 
@@ -75,15 +78,18 @@ export const logDigest = (entries: readonly LogEntry[]): string => {
 /**
  * The one `task edit` that collapses a task's log, from fresh
  * `backlog task <id> --json` output; undefined unless the JSON is the
- * expected schema, the CLI shows the task completed, and a log line is left.
+ * expected schema, the CLI shows the task completed and not archived, and a
+ * log line is left. `project` (a 2.x workspace project, which the task view does not carry)
+ * goes before `task` on 2.x only (decision-11).
  */
-export const planCollapse = (json: unknown): CollapsePlan | undefined => {
-  if (schemaProblem(json, 'task-view')) return undefined
-  const vm = toViewModel(json)
-  if (vm.kind !== 'task' || !vm.done) return undefined
+export const planCollapse = (json: unknown, cli: CliProfile = V1_PROFILE, project?: string): CollapsePlan | undefined => {
+  if (schemaProblem(json, 'task-view', cli)) return undefined
+  const vm = toViewModel(json, cli)
+  // An archived task is read-only (TASK-33): its log stays as it is.
+  if (vm.kind !== 'task' || !vm.done || vm.done.archived) return undefined
   const task = (json as { task: { id: string; implementationNotes?: string | null } }).task
   const { kept, entries } = splitNotes(task.implementationNotes)
   if (entries.length === 0) return undefined
 
-  return { args: ['task', 'edit', task.id, '--notes', kept, '--append-final-summary', logDigest(entries)], entries: entries.length }
+  return { args: [...projectArgs(cli, project), 'task', 'edit', task.id, '--notes', kept, '--append-final-summary', logDigest(entries)], entries: entries.length }
 }

@@ -1,7 +1,15 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
-import { compactViewModel, toViewModel } from '../hooks/lib/view-model.ts'
-import { json } from './support/fake-backlog.ts'
+import { compactViewModel, toViewModel as toViewModelFor } from '../hooks/lib/view-model.ts'
+import { json, otherSchema, withSchema } from './support/fake-backlog.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
+const toViewModel = (json: unknown) => toViewModelFor(json, PROFILE)
 
 const parsed = (name: Parameters<typeof json>[0]) => JSON.parse(json(name))
 const withNotes = (notes: string) => {
@@ -34,8 +42,8 @@ test('toViewModel: with 0 AC there is no progress bar', () => {
 })
 
 test('toViewModel: JSON with a schemaVersion other than 1 gives a version error and no task data', () => {
-  for (const name of ['task.BACK-1.unknown-schema.json', 'task-list.schema-2.json'] as const) {
-    const vm = toViewModel(parsed(name))
+  for (const text of [withSchema('task.BACK-1.json', 99), withSchema('task-list.one-in-progress.json', otherSchema())]) {
+    const vm = toViewModel(JSON.parse(text))
 
     expect(vm.kind).toBe('error')
     expect(vm.kind === 'error' && vm.code).toBe('schema')
@@ -85,4 +93,6 @@ test('compactViewModel: the mobile variant holds only the header, banner and cur
     current: { timestamp: '2026-12-18 14:05', state: 'blocked', step: 'Running tests', note: 'CI needs a secret' },
   })
   expect('log' in compact).toBe(false)
+})
+
 })

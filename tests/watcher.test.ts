@@ -1,8 +1,15 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { JsonStreamReader } from '../hooks/lib/json-stream.ts'
 import { startWatch, type SpawnCli, type WatchFailure } from '../hooks/lib/watcher.ts'
 import { fakeBacklog, fixture } from './support/fake-backlog.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const RAW = fixture('watch.raw')
 const statuses = (value: unknown) => (value as { tasks: { id: string; status: string; acceptanceCriteriaCompleted: number }[] }).tasks.map(t => `${t.id}:${t.status}:${t.acceptanceCriteriaCompleted}`).join(' ')
@@ -127,4 +134,6 @@ test('watcher: stop() ends the watch process and reports no failure', async (_, 
 
   expect(fake.watch.closed).toBe(1)
   expect(failures).toEqual([])
+})
+
 })

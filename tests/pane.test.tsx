@@ -1,7 +1,14 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { json, ok } from './support/fake-backlog.ts'
 import { endSession, paneTarget, progressText, SURFACES, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 test('release AC 1: given one task In Progress, /report opens the "Task Report" pane with its ID, title and 2 / 5', async ($, on) => {
   const { seen } = world(on)
@@ -130,12 +137,14 @@ test('drawing the pane makes no model calls', async ($, on) => {
 test('each watch value refreshes the active task', async ($, on) => {
   const { fake } = world(on)
   await startSession($, 'terminal', { keepWatch: true })
-  const before = fake.calls.filter(argv => argv.join(' ') === 'backlog task BACK-1 --json').length
+  // Any task read: the first recorded value has BACK-1 and BACK-3 In Progress, and the newer of the two is read.
+  const taskReads = () => fake.calls.filter(argv => /^backlog task BACK-\d+ --json$/.test(argv.join(' '))).length
+  const before = taskReads()
 
   const raw = json('watch.raw')
   fake.watch.push(raw.slice(0, raw.indexOf('{\n  "schemaVersion"', 1)))
 
-  await waitFor(() => fake.calls.filter(argv => argv.join(' ') === 'backlog task BACK-1 --json').length === before + 1)
+  await waitFor(() => taskReads() === before + 1)
   await endSession($)
 })
 
@@ -166,4 +175,6 @@ test('the watch process is stopped when the session ends or the mod unloads', as
   await $.session.end({ reason: 'unload', sessionId: 'test', resume: { id: 'test' } } as never)
 
   await waitFor(() => fake.watch.closed === 1)
+})
+
 })

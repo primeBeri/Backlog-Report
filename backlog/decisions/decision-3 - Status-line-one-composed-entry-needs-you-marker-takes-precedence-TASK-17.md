@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-20T18:16:16Z'
+updated_date: '2026-12-20T19:38:29Z'
 id: decision-3
 title: 'Status line: one composed entry, needs-you marker takes precedence (TASK-17)'
 date: '2026-12-19T12:49:19Z'
@@ -28,6 +28,7 @@ The last line sent is kept in `$.state` (key `status`) and `$.ui.status` is call
 - The v0.1 marker text and toast are unchanged.
 - After needs-you clears, the line shows the progress entry instead of going blank, so the v0.1 test "the next working report clears the banner and the marker" now asserts that the line no longer starts with "Needs you" (it asserted undefined).
 - One more `$.state` key in the contract.
+- Amended for v0.3 (proposed with it): at a backlog.md 2.x workspace root the entry starts with the project's name (`Shop · BACK-1 · 0/1 AC`, TASK-24, decision-11); an unanswered 2.x task question shows the same marker form, with the question as the reason (`Needs you · BACK-4 · <question>`, TASK-34, FR-15). The rule above is otherwise unchanged.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

@@ -1,9 +1,16 @@
 // Release acceptance criteria 4 and 8 of the PRD, named as such. The others
 // are named in pane, report-progress, needs-you and errors tests.
 import type { Plugin } from 'claude-code/testing'
-import { expect, test, type Engine } from 'claude-code/testing'
+import { expect, type Engine } from 'claude-code/testing'
 
 import { endSession, paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 test('release AC 4: given a hand-written line in implementation notes, it does not appear in the log', async ($, on) => {
   world(on)
@@ -112,4 +119,6 @@ test('release AC 8: with backlog-pane loaded too, /report and /backlog both work
   await $.command.run({ command: 'report', args: 'BACK-1' } as never)
   await endSession($)
   expect(await boardTexts($)).toEqual(['Backlog board', 'Selected: BACK-2', 'Opened: 1'])
+})
+
 })

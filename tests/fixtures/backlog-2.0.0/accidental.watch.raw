@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 2,
+  "kind": "task-list",
+  "tasks": [
+    {
+      "project": ".",
+      "treePath": ".",
+      "projectName": "Legacy",
+      "id": "BACK-1",
+      "title": "Legacy task",
+      "status": "In Progress",
+      "archived": false,
+      "type": null,
+      "priority": null,
+      "assignees": [],
+      "reporter": null,
+      "labels": [],
+      "milestone": null,
+      "parentTaskId": null,
+      "acceptanceCriteriaCompleted": 0,
+      "acceptanceCriteriaCount": 1,
+      "dependencies": [],
+      "references": [],
+      "modifiedFiles": [],
+      "ordinal": 1000,
+      "createdAt": "2026-12-20T19:01:06Z",
+      "updatedAt": "2026-12-20T19:01:07Z",
+      "dueDate": null,
+      "isReady": false,
+      "needsFeedback": false
+    }
+  ]
+}
+{
+  "schemaVersion": 2,
+  "kind": "task-list",
+  "tasks": [
+    {
+      "project": ".",
+      "treePath": ".",
+      "projectName": "Legacy",
+      "id": "BACK-1",
+      "title": "Legacy task",
+      "status": "In Progress",
+      "archived": false,
+      "type": null,
+      "priority": null,
+      "assignees": [],
+      "reporter": null,
+      "labels": [],
+      "milestone": null,
+      "parentTaskId": null,
+      "acceptanceCriteriaCompleted": 0,
+      "acceptanceCriteriaCount": 1,
+      "dependencies": [],
+      "references": [],
+      "modifiedFiles": [],
+      "ordinal": 1000,
+      "createdAt": "2026-12-20T19:01:06Z",
+      "updatedAt": "2026-12-20T19:01:09Z",
+      "dueDate": null,
+      "isReady": false,
+      "needsFeedback": false
+    }
+  ]
+}

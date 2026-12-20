@@ -41,7 +41,27 @@ test('it is short and never mentions /backlog', async ($, on) => {
   const text = (await compose($)).sections.find(s => s.id === 'backlog-report:guide')?.text ?? ''
 
   expect(text.length).toBeGreaterThan(0)
-  expect(text.length).toBeLessThan(700)
-  expect(text.split(/(?<=\.)\s+/).length).toBeLessThanOrEqual(5)
+  // TASK-36 AC 5: v0.3 adds the 2.0 guidance; the section stays under 1,000 characters and 6 sentences.
+  expect(text.length).toBeLessThan(1000)
+  expect(text.split(/(?<=\.)\s+/).length).toBeLessThanOrEqual(6)
   expect(text).not.toContain('/backlog')
+})
+
+test('TASK-36 AC 1 to AC 4: it fits backlog.md 2.0\'s own guidance and names the new inputs', async ($, on) => {
+  world(on)
+  on('prompt.compose', () => ({ sections: [] }))
+  await startSession($)
+
+  const text = (await compose($)).sections.find(s => s.id === 'backlog-report:guide')?.text ?? ''
+
+  // AC 1: no duplicate progress notes.
+  expect(text).toMatch(/replaces free-form progress notes/)
+  // AC 2: done only after the final-status move is accepted; never --force unasked.
+  expect(text).toMatch(/Report done only once the move to the final status has been accepted/)
+  expect(text).toMatch(/never pass --force unless the user asks/)
+  // AC 3: the new inputs.
+  expect(text).toContain('checkDod')
+  expect(text).toMatch(/pass project \("\." for the root\)/)
+  // AC 4: task ask.
+  expect(text).toMatch(/backlog task ask already shows as Needs you/)
 })

@@ -25,7 +25,8 @@ export const statusLine = (state: PaneState): StatusShown => {
   if (marker) return marker
   const { header, progress, current } = state.vm
 
-  return [header.id, progress ? `${progress.checked}/${progress.total} AC` : undefined, current ? cut(current.step, STATUS_STEP_MAX) : undefined]
+  // TASK-24: at a 2.x workspace root the entry starts with the project's name.
+  return [header.project?.name, header.id, progress ? `${progress.checked}/${progress.total} AC` : undefined, current ? cut(current.step, STATUS_STEP_MAX) : undefined]
     .filter(Boolean)
     .join(' · ')
 }

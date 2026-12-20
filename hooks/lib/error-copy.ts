@@ -6,22 +6,31 @@ import { BACKLOG_CLI_VERSION } from './version.ts'
 export type ErrorCopy = { title: string; lines: string[] }
 
 export const INSTALL_COMMAND = `npm install -g backlog.md@${BACKLOG_CLI_VERSION}`
+/** backlog.md 2.x, npm's latest. */
+export const INSTALL_2_COMMAND = 'npm install -g backlog.md'
 
 export const errorCopy = (code: PaneErrorCode, message: string): ErrorCopy => {
   switch (code) {
     case 'cli-missing':
       return {
         title: 'The backlog CLI is not installed',
-        lines: ['backlog-report reads tasks through the backlog command, which was not found on PATH.', `Install the tested version: ${INSTALL_COMMAND}`, 'Then press Retry.'],
+        lines: [
+          'backlog-report reads tasks through the backlog command, which was not found on PATH.',
+          `Install backlog.md 2.x (${INSTALL_2_COMMAND}) or 1.57.4 (${INSTALL_COMMAND}). backlog.md 2.x upgrades a 1.x project's files on its first command: commit first.`,
+          'Then press Retry.',
+        ],
       }
     case 'no-project':
       return {
         title: 'No Backlog.md project here',
         lines: [message, 'Open Claude Code in a folder with a Backlog.md project, or run backlog init there. Then press Retry.'],
       }
+    case 'timeout':
+      return { title: 'backlog did not answer', lines: [message, 'Press Retry to ask again.'] }
     case 'watch-failed':
       return { title: 'Live updates stopped', lines: [message, 'Retry restarts the watch.'] }
     case 'schema':
+    case 'unsupported':
       return { title: 'Unsupported backlog version', lines: [message] }
     case 'bad-json':
     case 'failed':

@@ -1,7 +1,14 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { selectActiveTask, type TaskSummary } from '../hooks/lib/select-active-task.ts'
 import { json } from './support/fake-backlog.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const tasksOf = (name: Parameters<typeof json>[0]): TaskSummary[] => JSON.parse(json(name)).tasks
 
@@ -47,7 +54,8 @@ test('selectActiveTask: with none In Progress and no pin, the empty state names 
 
   expect(chosen.kind).toBe('empty')
   expect(chosen.kind === 'empty' && chosen.message).toContain('/report <id>')
-  expect(selectActiveTask(tasksOf('task-list.none-in-progress.json'), 'BACK-99').kind).toBe('empty')
+  // TASK-33 AC 4: a pin that is not in the list is read with task <id> --json (the pane shows the empty state if the CLI has no such task).
+  expect(selectActiveTask(tasksOf('task-list.none-in-progress.json'), 'BACK-99')).toEqual({ kind: 'task', taskId: 'BACK-99', unlisted: true })
   expect(selectActiveTask([], null).kind).toBe('empty')
 })
 
@@ -57,4 +65,6 @@ test('selectActiveTask: the In Progress status name is configurable and defaults
   expect(selectActiveTask(tasks, null)).toEqual({ kind: 'task', taskId: 'BACK-1' })
   expect(selectActiveTask(tasks, null, 'Doing')).toEqual({ kind: 'task', taskId: 'BACK-2' })
   expect(selectActiveTask(tasks, null, 'doing')).toEqual({ kind: 'task', taskId: 'BACK-2' })
+})
+
 })

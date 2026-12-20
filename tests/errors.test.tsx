@@ -1,7 +1,14 @@
-import { expect, test, type Engine } from 'claude-code/testing'
+import { expect, type Engine } from 'claude-code/testing'
 
-import { json, ok, recorded } from './support/fake-backlog.ts'
+import { json, ok, recorded, otherSchema, withSchema } from './support/fake-backlog.ts'
 import { endSession, paneTarget, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const SURFACES = ['terminal', 'desktop'] as const
 
@@ -43,16 +50,17 @@ const expectVersionError = async ($: Engine, version: RegExp) => {
 }
 
 test('release AC 7: given task list JSON with an unknown schemaVersion, the pane shows a version error and draws no task data', async ($, on) => {
-  world(on, [['task list --json', ok(json('task-list.schema-2.json'))]])
+  // 1.57.4 answering with schemaVersion 2, or 2.0.0 with 1: a mismatch with the CLI's major version (decision-10).
+  world(on, [['task list --json', ok(withSchema('task-list.one-in-progress.json', otherSchema()))]])
   await startSession($)
 
-  await expectVersionError($, /schemaVersion 2/)
+  await expectVersionError($, new RegExp(`schemaVersion ${otherSchema()}`))
 })
 
 test('release AC 7: given task JSON with an unknown schemaVersion, the pane shows a version error and draws no task data', async ($, on) => {
   world(on, [
     ['task list --json', ok(json('task-list.one-in-progress.json'))],
-    ['task BACK-1 --json', ok(json('task.BACK-1.unknown-schema.json'))],
+    ['task BACK-1 --json', ok(withSchema('task.BACK-1.json', 99))],
   ])
   await startSession($)
 
@@ -108,4 +116,6 @@ test('after a failed watch, the next successful refresh starts the watch again',
 
   expect(fake.watch.starts).toBe(2)
   await endSession($)
+})
+
 })

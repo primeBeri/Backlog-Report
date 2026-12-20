@@ -11,30 +11,36 @@ export type BacklogReportLogEntry = {
 
 export type BacklogReportTaskView = {
   kind: 'task'
-  header: { id: string; title: string; status: string; priority: string | null }
+  /** project: at a backlog.md 2.x workspace root, the task's project (id and name). */
+  header: { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
   progress: { checked: number; total: number; label: string } | null
   current?: BacklogReportLogEntry
   log: BacklogReportLogEntry[]
-  needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
-  /** Present only when the task is in its final status: the pane draws the Done card. */
-  done?: { summary: string | null }
-  /** FR-11: the timestamp of the current spell's first log entry, when there is one. */
+  /** FR-7, and FR-15: `question` for an unanswered backlog.md 2.x task question (its index; 0 for needsFeedback alone). */
+  needsYou: { state: 'blocked' | 'awaiting-approval' | 'question'; reason: string; question?: number } | null
+  /** Present only when the task is in its final status: the pane draws the Done card (read-only when archived). */
+  done?: { summary: string | null; archived?: true }
+  /** FR-11: when the current spell started: a UTC ISO time from 2.x workflowHistory, or the spell's first log entry (local minute). */
   spellStart?: string
+  /** FR-13: the Definition of Done items, present only when the task has any. */
+  dod?: { index: number; text: string; checked: boolean }[]
 }
 
 export type BacklogReportView =
   | { kind: 'loading' }
   | { kind: 'empty'; message: string }
   | { kind: 'task'; vm: BacklogReportTaskView }
-  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'watch-failed' | 'schema' | 'bad-json'; message: string }
+  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'timeout' | 'watch-failed' | 'schema' | 'bad-json' | 'unsupported'; message: string }
 
 export type BacklogReportPinned = string | null
 
 declare module 'claude-code' {
   interface PluginState {
     'backlog-report': {
-      /** The task last named by report_progress or /report <id>; null when none. */
+      /** The task last named by report_progress or /report <id>, by the CLI's own id, as `project/id` at a 2.x workspace root; null when none. */
       pinned: BacklogReportPinned
+      /** When the pin was last set (ms); 0 when never. Against lastActiveAt, the newer wins (TASK-33). */
+      pinnedAt: number
       /** What the pane shows, rebuilt from the CLI on every refresh. */
       view: Shaped<BacklogReportView>
       /** Whether report_progress has opened the pane this session (it does so once). */
@@ -43,12 +49,16 @@ declare module 'claude-code' {
       announced: string | null
       /** The status line last sent (FR-10 entry or FR-7 marker); null when clear. */
       status: string | null
-      /** The task last shown in the In Progress status this session (FR-12 Done card); null when none. */
+      /** The task last shown in the In Progress status this session (FR-12 Done card), as `project/id` at a 2.x workspace root; null when none. */
       lastActive: string | null
+      /** When lastActive last changed to a different task (ms); 0 when never (TASK-33). */
+      lastActiveAt: number
       /** The time the stale hint and elapsed time are drawn for: written by each refresh and a one-minute tick. */
       now: number
-      /** Tasks seen In Progress this session, each with its status at the last refresh (TASK-21 trigger). */
+      /** Tasks seen In Progress this session, by `project/id` at a 2.x workspace root, each with its status at the last refresh (TASK-21 trigger). */
       watched: Record<string, string>
+      /** backlog.md 2.x upgrade notices already shown as a toast this session (TASK-32). */
+      notices: string[]
     }
   }
 }

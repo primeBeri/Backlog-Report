@@ -3,7 +3,9 @@
 import type { On } from 'claude-code'
 import { mock, type Engine } from 'claude-code/testing'
 
-import { fakeBacklog, json, ok, type Route } from './fake-backlog.ts'
+import type { PaneState } from '../../hooks/lib/pane-state.ts'
+import { shouldWatch } from '../../hooks/lib/watch-rule.ts'
+import { activeCli, createFakeBacklog, json, jsonOf, ok, type CliVersion, type FakeBacklog, type Route } from './fake-backlog.ts'
 
 declare const setTimeout: (run: () => void, ms: number) => unknown
 
@@ -26,7 +28,10 @@ export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'wid
 export const NOW = new Date(2026, 11, 18, 15, 0).getTime()
 
 /** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
-export const standIns = (on: On) => {
+/** Stand-in options: `openThrows` makes `$.ui.open` reject, as when no surface can place a pane. */
+export type StandInOptions = { openThrows?: boolean; cli?: CliVersion }
+
+export const standIns = (on: On, options: StandInOptions = {}) => {
   const seen = {
     opened: [] as { id: string; title?: string }[],
     toasts: [] as string[],
@@ -37,6 +42,16 @@ export const standIns = (on: On) => {
     modelCalls: 0,
     clock: mock.clock(on, { now: NOW }),
   }
+  lastView = undefined
+  const watchViews = async (_: unknown, e: { plugin?: string; key?: string; value?: unknown }, next: (e: never) => Promise<unknown>) => {
+    if (e.plugin === 'backlog-report' && e.key === 'view') {
+      const value = e.value as { shape?: string; value?: PaneState } | PaneState | undefined
+      lastView = value && typeof value === 'object' && 'shape' in value && 'value' in value ? (value as { value: PaneState }).value : (value as PaneState)
+    }
+
+    return next(e as never)
+  }
+  on('state.set', watchViews as never)
   on('command.register', (_: unknown, e: { name: string }) => {
     seen.commands.push(e.name)
 
@@ -49,6 +64,7 @@ export const standIns = (on: On) => {
     return { value: { tool: `mcp__backlog-report__${e.name}` } }
   })
   on('ui.open', (_, e) => {
+    if (options.openThrows) throw new Error('no surface can place this pane')
     seen.opened.push({ id: e.id, ...(e.title === undefined ? {} : { title: e.title }) })
 
     return { value: { isPlaced: true } }
@@ -79,13 +95,46 @@ export const standIns = (on: On) => {
   return seen
 }
 
-/** The usual world: one task In Progress (BACK-1 at 2 / 5). */
+/** The usual world: one task In Progress (BACK-1 at 2 / 5), on 1.57.4. */
 export const oneInProgress: Route[] = [
   ['task list --json', ok(json('task-list.one-in-progress.json'))],
   ['task BACK-1 --json', ok(json('task.BACK-1.json'))],
 ]
 
-export const world = (on: On, routes: Route[] = oneInProgress) => ({ fake: fakeBacklog(on, routes), seen: standIns(on) })
+/** The fake of the test now running: startSession waits on its watch. */
+let current: FakeBacklog | undefined
+
+/** The usual world on a given CLI version. */
+export const oneInProgressOn = (cli: CliVersion): Route[] => [
+  ['task list --json', ok(jsonOf(cli, 'task-list.one-in-progress.json'))],
+  ['task BACK-1 --json', ok(jsonOf(cli, 'task.BACK-1.json'))],
+]
+
+export const world = (on: On, routes?: Route[], options: StandInOptions = {}) => {
+  const cli = options.cli ?? activeCli()
+  const fake = createFakeBacklog(cli)(on, routes ?? oneInProgressOn(cli))
+  current = fake
+
+  return { fake, seen: standIns(on, options) }
+}
+
+/** The last view the mod wrote to its state, seen from beneath its state.set calls. */
+let lastView: PaneState | undefined
+
+/** What the pane shows now, as the mod last wrote it. */
+export const viewOf = async (_: Engine): Promise<PaneState | undefined> => lastView
+
+/**
+ * session.start does not wait for the first refresh (TASK-29): this waits
+ * until it has drawn something and, when the state calls for one, started the watch.
+ */
+export const settleStartup = async ($: Engine) => {
+  await waitFor(async () => {
+    const view = await viewOf($)
+
+    return view !== undefined && view.kind !== 'loading' && (!shouldWatch(view) || (current?.watch.starts ?? 1) > 0)
+  })
+}
 
 /**
  * Starts the session. Unless `keepWatch`, the session's watch is then ended:
@@ -94,6 +143,7 @@ export const world = (on: On, routes: Route[] = oneInProgress) => ({ fake: fakeB
  */
 export const startSession = async ($: Engine, surface: Surface = 'terminal', { keepWatch = false } = {}) => {
   await $.session.start({ cwd: '/project', surface, isInteractive: true } as never)
+  await settleStartup($)
   if (!keepWatch) await endSession($)
 }
 
@@ -107,6 +157,17 @@ export const endSession = async ($: Engine) => {
  */
 export const progressText = async (ui: { find: (q: { type: string; text?: RegExp }) => Promise<{ text?: string } | undefined> }) =>
   (await ui.find({ type: 'Progress' }))?.text ?? (await ui.find({ type: 'Text', text: /^Acceptance criteria/ }))?.text
+
+/**
+ * Moves the mocked clock past the collapse's wait (TASK-30: about 3 s after
+ * the move), in steps, so a wait that starts a little later is passed too.
+ */
+export const passCollapseWait = async (seen: { clock: { advance: (ms: number) => Promise<unknown> } }) => {
+  for (let step = 0; step < 6; step++) {
+    await seen.clock.advance(1_000)
+    await sleep(20)
+  }
+}
 
 export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
@@ -123,3 +184,30 @@ export const waitFor = async (check: () => boolean | Promise<boolean>, ms = 2000
 /** The shown text of every element of a type in a mounted pane. */
 export const textsOf = async (ui: { findAll: (q: { type: string }) => Promise<readonly { text?: string }[]> }, type = 'Text') =>
   (await ui.findAll({ type })).map(found => found.text ?? '')
+
+// TASK-32 AC 5: the main suites run once per recorded CLI version.
+import { test as kitTest } from 'claude-code/testing'
+import { CLI_VERSIONS } from '../fixtures/fixtures.generated.ts'
+import { useCli } from './fake-backlog.ts'
+
+/**
+ * Registers a suite once per recorded CLI version: each test's name starts
+ * with `[<version>]`, and while it registers and runs, the fixture helpers
+ * (json, recorded, fixture, liveTaskJson) and world() read that version.
+ */
+export const forEachCli = (suite: (cli: CliVersion, test: typeof kitTest) => void) => {
+  for (const cli of CLI_VERSIONS) {
+    useCli(cli)
+    const test = ((name: string, ...rest: unknown[]) => {
+      const body = rest.at(-1) as (...args: unknown[]) => unknown
+      const run = async (...args: unknown[]) => {
+        useCli(cli)
+        return body(...args)
+      }
+
+      return (kitTest as (...args: unknown[]) => unknown)(`[${cli}] ${name}`, ...rest.slice(0, -1), run)
+    }) as unknown as typeof kitTest
+    suite(cli, test)
+  }
+  useCli('1.57.4')
+}

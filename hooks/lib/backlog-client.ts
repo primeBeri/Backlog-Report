@@ -4,16 +4,23 @@
 // can show a plain message (FR-9) and the tool can hand Claude the CLI's text.
 
 import { CMD_LINE_END } from './direct-cli.ts'
+import type { WriteQueue } from './write-queue.ts'
 
-export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed'
+export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed' | 'timeout'
 export type CliError = { code: CliErrorCode; message: string; stderr?: string; exitCode?: number }
 export type CliResult<T> = { ok: true; value: T } | { ok: false; error: CliError }
 export type CliRun = { exitCode: number; stdout: string; stderr: string }
-export type RunCli = (argv: readonly string[]) => Promise<CliRun>
+export type RunInit = { timeoutMs?: number }
+export type RunCli = (argv: readonly string[], init?: RunInit) => Promise<CliRun>
+
+/** How long a read may take before the pane says the CLI did not answer (TASK-29). Edits keep the engine's 30 s. */
+export const READ_TIMEOUT_MS = 10_000
 
 export type BacklogClient = {
-  /** `backlog task <id> --json`, parsed. */
-  getTask: (id: string) => Promise<CliResult<unknown>>
+  /** `backlog --version`: its stdout. */
+  version: () => Promise<CliResult<string>>
+  /** `backlog [--project <project>] task <id> --json`, parsed. Callers pass a project on 2.x only (decision-11). */
+  getTask: (id: string, project?: string) => Promise<CliResult<unknown>>
   /** `backlog task list --json`, parsed. */
   listTasks: () => Promise<CliResult<unknown>>
   /** `backlog <args>` (a `task edit ...` array); the CLI's stdout. */
@@ -28,11 +35,40 @@ export type ClientOptions = {
    * when the engine refuses an argument's line end (decision-8).
    */
   direct?: () => Promise<readonly string[] | undefined>
+  /** The one queue every edit goes through (TASK-30); edits run as they come without it. */
+  queue?: WriteQueue
+  /** Waits between retries of an edit refused by 2.0's file lock; no retries without it. */
+  wait?: (ms: number) => Promise<void>
+  /** Hears each upgrade notice backlog.md 2.x writes to stderr on a call that worked (TASK-32). */
+  onNotice?: (line: string) => void
 }
+
+/**
+ * The lines backlog.md 2.x writes when its first command upgrades a 1.x
+ * project (B5): shown once, and kept out of deny and error text (B6).
+ * Other stderr, such as B3's "Cannot read project src" on every call, is not a notice.
+ */
+export const UPGRADE_NOTICE = /^(Upgraded Backlog 1\.x data\b|Updated Backlog instructions\b)/
+
+/** The upgrade notices in a stderr text, and the text without them. */
+export const splitNotices = (stderr: string): { notices: string[]; rest: string } => {
+  const lines = stderr.replace(/\r\n?/g, '\n').split('\n')
+  const notices = lines.map(line => line.trim()).filter(line => UPGRADE_NOTICE.test(line))
+
+  return { notices, rest: lines.filter(line => !UPGRADE_NOTICE.test(line.trim())).join('\n') }
+}
+
+/** backlog.md 2.0's refusal while another process edits the same task (B4): nothing was applied. */
+export const LOCKED = /is being modified by another process/i
+/** How many times a locked edit is tried again, and the wait before each try. */
+export const LOCK_RETRIES = 3
+export const LOCK_WAIT_MS = 400
 
 const NO_PROJECT = /No Backlog\.md project found/i
 /** How the engine words a command it cannot start (seen in a real session, doc-1). */
 const CANNOT_START = /failed to start|ENOENT|not found or is in an unsafe location/i
+/** How the engine words a child it killed at its timeout ("still running" per its docs). */
+const TIMED_OUT = /timed? ?out|timeout|still running/i
 
 const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown.message : String(thrown))
 
@@ -40,37 +76,45 @@ const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown
 export const runFailure = (thrown: unknown): CliError => {
   const message = messageOf(thrown)
 
-  return CANNOT_START.test(message) ? { code: 'cli-missing', message } : { code: 'failed', message }
+  if (CANNOT_START.test(message)) return { code: 'cli-missing', message }
+
+  return TIMED_OUT.test(message) ? { code: 'timeout', message } : { code: 'failed', message }
 }
+
+const timedOut = (args: readonly string[], error: CliError): CliError =>
+  error.code === 'timeout' ? { ...error, message: `backlog ${args.join(' ')} did not answer within ${READ_TIMEOUT_MS / 1000} seconds.` } : error
 
 /** Classifies a run that exited non-zero, keeping stderr intact. */
 export const exitFailure = (ran: CliRun): CliError => {
-  const text = ran.stderr.trim() || ran.stdout.trim() || `backlog exited with code ${ran.exitCode}`
+  const stderr = splitNotices(ran.stderr).rest
+  const text = stderr.trim() || ran.stdout.trim() || `backlog exited with code ${ran.exitCode}`
   if (NO_PROJECT.test(ran.stderr) || NO_PROJECT.test(ran.stdout)) return { code: 'no-project', message: text, stderr: ran.stderr, exitCode: ran.exitCode }
 
   return { code: 'failed', message: text, stderr: ran.stderr, exitCode: ran.exitCode }
 }
 
 export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): BacklogClient => {
-  const call = async (args: readonly string[]): Promise<CliResult<string>> => {
+  const call = async (args: readonly string[], init?: RunInit): Promise<CliResult<string>> => {
     let ran: CliRun
     try {
-      ran = await run([BACKLOG, ...args])
+      ran = await run([BACKLOG, ...args], init)
     } catch (thrown) {
       const prefix = options.direct && CMD_LINE_END.test(messageOf(thrown)) ? await options.direct() : undefined
-      if (!prefix) return { ok: false, error: runFailure(thrown) }
+      if (!prefix) return { ok: false, error: timedOut(args, runFailure(thrown)) }
       try {
-        ran = await run([...prefix, ...args])
+        ran = await run([...prefix, ...args], init)
       } catch (again) {
-        return { ok: false, error: runFailure(again) }
+        return { ok: false, error: timedOut(args, runFailure(again)) }
       }
     }
+
+    for (const notice of splitNotices(ran.stderr).notices) options.onNotice?.(notice)
 
     return ran.exitCode === 0 ? { ok: true, value: ran.stdout } : { ok: false, error: exitFailure(ran) }
   }
 
   const callJson = async (args: readonly string[]): Promise<CliResult<unknown>> => {
-    const got = await call(args)
+    const got = await call(args, { timeoutMs: READ_TIMEOUT_MS })
     if (!got.ok) return got
     try {
       return { ok: true, value: JSON.parse(got.value) }
@@ -79,9 +123,20 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
     }
   }
 
+  const editOnce = async (args: readonly string[]): Promise<CliResult<string>> => {
+    let got = await call(args)
+    for (let tries = 0; options.wait && tries < LOCK_RETRIES && !got.ok && LOCKED.test(got.error.message); tries++) {
+      await options.wait(LOCK_WAIT_MS * (tries + 1))
+      got = await call(args)
+    }
+
+    return got
+  }
+
   return {
-    getTask: id => callJson(['task', id, '--json']),
+    version: () => call(['--version'], { timeoutMs: READ_TIMEOUT_MS }),
+    getTask: (id, project) => callJson([...(project === undefined ? [] : ['--project', project]), 'task', id, '--json']),
     listTasks: () => callJson(['task', 'list', '--json']),
-    edit: args => call(args),
+    edit: args => (options.queue ? options.queue(() => editOnce(args)) : editOnce(args)),
   }
 }

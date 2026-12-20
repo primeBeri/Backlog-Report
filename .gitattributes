@@ -1,3 +1,4 @@
 # Recorded CLI output must stay byte for byte (LF), whatever core.autocrlf says.
 tests/fixtures/backlog-1.57.4/** -text
 tests/fixtures/fixtures.generated.ts -text
+tests/fixtures/backlog-2.0.0/** -text
