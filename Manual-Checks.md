@@ -299,6 +299,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes "Hand-written line A`nHand-written line B"
   claude plugin disable backlog-report@backlog-report --scope local
+  New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
@@ -330,7 +331,7 @@ Scratch project `C:\temp\v03-t2`. Two terminals: the **CLI terminal** and the **
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes $'Hand-written line A\nHand-written line B'
   claude plugin disable backlog-report@backlog-report --scope local
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
+  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "Smoke project"
   b2 task list --plain
@@ -545,6 +546,7 @@ Scratch project `C:\temp\v03-up`: a 1.57.4 project, committed, which a 2.x sessi
   backlog task create "Upgrade check" --ac "Only"
   backlog task edit BACK-1 -s "In Progress"
   claude plugin disable backlog-report@backlog-report --scope local
+  New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
@@ -571,7 +573,7 @@ Scratch project `C:\temp\v03-up`: a 1.57.4 project, committed, which a 2.x sessi
   backlog task create "Upgrade check" --ac "Only"
   backlog task edit BACK-1 -s "In Progress"
   claude plugin disable backlog-report@backlog-report --scope local
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
+  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "1.x project"
   git status --short
@@ -653,6 +655,7 @@ Scratch project `C:\temp\v03-ws`: a root project "Root" with BACK-1 In Progress,
   Pop-Location
   b2 workspace add shop
   claude plugin disable backlog-report@backlog-report --scope local
+  New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
@@ -683,7 +686,7 @@ Scratch project `C:\temp\v03-ws`: a root project "Root" with BACK-1 In Progress,
   (cd shop && b2 init Shop --defaults --task-prefix back && b2 task create "Shop task" --ac "Shop AC")
   b2 workspace add shop
   claude plugin disable backlog-report@backlog-report --scope local
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
+  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "Workspace"
   b2 task list --plain
@@ -807,6 +810,7 @@ Scratch project `C:\temp\v03-acc`: a 1.57.4 project whose `config.yml` names a p
   New-Item -ItemType Directory src | Out-Null
   Set-Content src\index.js '// app code'
   claude plugin disable backlog-report@backlog-report --scope local
+  New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
@@ -835,7 +839,7 @@ Scratch project `C:\temp\v03-acc`: a 1.57.4 project whose `config.yml` names a p
   echo 'projects: ["src"]' >> backlog/config.yml
   mkdir src; echo '// app code' > src/index.js
   claude plugin disable backlog-report@backlog-report --scope local
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
+  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "1.x project with a projects entry"
   git status --short
@@ -922,7 +926,7 @@ Scratch project `C:\temp\v03-d1`. You need a **CLI terminal** (PowerShell, or Gi
      claude plugin marketplace add C:\Users\Shady\source\repos\Shade666\Backlog-Report
      ```
 
-     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` Until F8 this applies to **every project on this machine**, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.3`.
+     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` If it already points there (a desktop section ran without its last step), it says `Marketplace 'backlog-report' already on disk — declared in user settings` instead; that is fine. Until F8 this applies to **every project on this machine**, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.3`.
 
 - [ ] **F0b. Set up the project.** CLI terminal:
 
@@ -938,7 +942,6 @@ Scratch project `C:\temp\v03-d1`. You need a **CLI terminal** (PowerShell, or Gi
   backlog task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
   backlog task edit BACK-1 -s "In Progress"
   backlog task edit BACK-1 --append-notes "Hand-written line A`nHand-written line B"
-  claude plugin enable backlog-report@backlog-report --scope local
   git add -A
   git commit -q -m "Smoke project"
   backlog task list --plain
@@ -957,7 +960,6 @@ Scratch project `C:\temp\v03-d1`. You need a **CLI terminal** (PowerShell, or Gi
   backlog task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
   backlog task edit BACK-1 -s "In Progress"
   backlog task edit BACK-1 --append-notes $'Hand-written line A\nHand-written line B'
-  claude plugin enable backlog-report@backlog-report --scope local
   git add -A
   git commit -q -m "Smoke project"
   backlog task list --plain
@@ -1104,7 +1106,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
      claude plugin marketplace add C:\Users\Shady\source\repos\Shade666\Backlog-Report
      ```
 
-     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` Until G8 this applies to **every project on this machine**, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.3`.
+     Expect: `Marketplace 'backlog-report' was already added from github:primeBeri/Backlog-Report and now points at dir:C:\Users\Shady\source\repos\Shade666\Backlog-Report.` If it already points there (a desktop section ran without its last step), it says `Marketplace 'backlog-report' already on disk — declared in user settings` instead; that is fine. Until G8 this applies to **every project on this machine**, and the plugin is read live from the repo folder, so leave the repo on `feat/v0.3`.
 
 - [ ] **G0b. Set up the project.** CLI terminal. Commits before the first 2.x command:
 
@@ -1124,6 +1126,7 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes "Hand-written line A`nHand-written line B"
   claude plugin enable backlog-report@backlog-report --scope local
+  New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $s['env'] = @{ PATH = "C:\temp\backlog-2;$env:PATH" }
@@ -1151,14 +1154,14 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes $'Hand-written line A\nHand-written line B'
   claude plugin enable backlog-report@backlog-report --scope local
-  node -e "const fs=require('fs'),f='.claude/settings.local.json';const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
+  node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "Smoke project"
   b2 task list --plain
   claude plugin list
   ```
 
-  Expect: the global backlog `1.57.4`; `b2 --version` `2.0.0` (a new prefix install may bring a later 2.x); BACK-1 In Progress; exactly one `backlog-report@backlog-report` entry with `Version: 0.3.0`, `Read from: C:\Users\Shady\source\repos\Shade666\Backlog-Report`, enabled. **If there are two entries, stop the test.**
+  Expect: the global backlog `1.57.4`; `b2 --version` `2.0.0` (a new prefix install may bring a later 2.x); no error from the settings lines; BACK-1 In Progress; exactly one `backlog-report@backlog-report` entry with `Version: 0.3.0`, `Read from: C:\Users\Shady\source\repos\Shade666\Backlog-Report`, enabled. **If there are two entries, stop the test.**
 
 - [ ] **G1. The session uses 2.x.** Open the desktop app, go to the Code tab and start a new session in `C:\temp\v03-d2`. Type:
 
