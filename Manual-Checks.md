@@ -921,6 +921,22 @@ Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real 
   claude plugin list
   ```
 
+- [ ] Check there is only one backlog-report install:
+
+  ```powershell
+  claude plugin list
+  ```
+
+  Expect exactly one `backlog-report@backlog-report` entry, `Scope: user`. A second entry with `Scope: local` is an install recorded for the scratch project. Remove only that one, keeping the plugin's data. Run it from the folder spelled exactly as the install recorded it (`C:\Temp\report-smoke` here; with `C:\temp\…` the uninstall is refused as "installed in user scope, not local"):
+
+  ```powershell
+  Set-Location C:\Temp\report-smoke
+  claude plugin uninstall backlog-report@backlog-report --scope local --keep-data
+  claude plugin list
+  ```
+
+  This also removes the scratch project's local enable/disable line, so the user-scope install applies there (enabled). Before the next terminal smoke test, turn it off there again with `claude plugin disable backlog-report@backlog-report --scope local`.
+
 - [ ] Optional: archive the throwaway tasks in the scratch project (TASK-3 onwards, plus the ones made here) and remove the no-project folder:
 
   ```powershell
