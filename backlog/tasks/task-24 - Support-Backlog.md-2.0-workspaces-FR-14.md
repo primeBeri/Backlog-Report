@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:57Z'
-updated_date: '2026-12-20T19:20:22Z'
+updated_date: '2026-12-20T21:31:27Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -52,12 +52,13 @@ backlog.md 2.0 adds workspaces. At a workspace root, `task <id> --json` and the 
 Files: hooks/lib/task-ref.ts (new), select-active-task.ts, build-edit-args.ts, collapse.ts, backlog-client.ts, pane-state.ts, view-model.ts, status-line.ts, pane-tree.ts, register.tsx, types/index.d.ts; tests/support/fake-backlog.ts (workspaceRoot), tests/workspaces.test.tsx (17 tests).
 Changed on purpose: tests/report-progress.test.ts's registration test now expects the project property.
 At a root, a report without project for an id the list shows in one project is sent again with that project after 2.x's refusal (which applies nothing); with several, a deny names them. 339 tests pass; npm run build passes with the type check.
-
-- [2026-12-20 19:20] done · Workspaces done — 339 tests pass; decision-11 proposed
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 backlog.md 2.x workspaces work: a task is named by (project, id), taken from 2.x list entries only. On CLI major 2, reads and edits of an entry with a project send `--project <project>` before `task`, which also fixes the accidental workspace root (B3, project `.`). Nothing sends --project to 1.57.4. report_progress takes an optional `project`. Without it, at a root, the mod uses the only project the list shows for the id, or denies and names the projects. `/report <project>/<id>` selects a task in a project. The header and status line show the project name at a root, and the collapse keys and edits by project. Argument tests cover 1.57.4, a 2.0 single project, a 2.0 root and the accidental root. decision-11 (proposed) records the rule.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:20.
+- Workspaces done — 339 tests pass; decision-11 proposed
 <!-- SECTION:FINAL_SUMMARY:END -->

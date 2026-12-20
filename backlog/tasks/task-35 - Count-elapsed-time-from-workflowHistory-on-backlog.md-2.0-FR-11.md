@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:13Z'
-updated_date: '2026-12-20T19:33:42Z'
+updated_date: '2026-12-20T21:31:29Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -45,12 +45,13 @@ FR-11's elapsed time counts from the first report log line of the current spell 
 <!-- SECTION:NOTES:BEGIN -->
 Files: hooks/lib/elapsed.ts (historyStart, startMs), view-model.ts (inProgress parameter), pane-state.ts, types/index.d.ts (comment); tests/history.test.tsx (4 tests).
 Changed on purpose: tests/elapsed.test.tsx (decision-4's tests) now runs its 2.0 pass on tasks with an empty workflowHistory, as migrated tasks have; with the recorded history the new rule applies instead. 378 tests pass; npm run build passes.
-
-- [2026-12-20 19:33] done · workflowHistory elapsed done — 378 tests pass; decision-4 amended
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 On backlog.md 2.x, the elapsed time counts from the newest workflowHistory move into the configured In Progress status. That time is UTC to the second, and a task created In Progress counts too. With no such move, as in a task migrated from 1.x, it falls back to decision-4's first log entry of the current spell. A test compares UTC history with local log minutes on one clock whatever the machine's offset, and the decision-4 tests still run on 2.0 against an empty history. decision-4 is amended. 1.x is unchanged.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:33.
+- workflowHistory elapsed done — 378 tests pass; decision-4 amended
 <!-- SECTION:FINAL_SUMMARY:END -->

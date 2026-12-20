@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:14Z'
-updated_date: '2026-12-20T19:34:51Z'
+updated_date: '2026-12-20T21:31:30Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -45,12 +45,16 @@ Rewrite hooks/lib/prompt-guide.ts: add checkDod to the call list; one sentence e
 <!-- SECTION:NOTES:BEGIN -->
 Files: hooks/lib/prompt-guide.ts, tests/prompt-guide.test.ts. The section is 900 characters in 6 sentences (was under 700 and 5).
 Changed on purpose: the 'it is short' test's limits rose from 700 characters / 5 sentences to 1,000 / 6 to fit the 2.0 guidance. 379 tests pass; npm run build passes.
-
-- [2026-12-20 19:34] done · Prompt guidance done — 379 tests pass
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 The report_progress prompt section now fits backlog.md 2.0's own guidance. It says the tool replaces free-form progress notes, and to report done only once the move to the final status has been accepted, never passing --force unless the user asks. It says a backlog task ask question already shows as Needs you, so Claude need not report it again, and names checkDod and the project input for workspace roots. A test keeps the section under 1,000 characters and 6 sentences (it is 900); the old limit was 700 / 5.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:34.
+- Prompt guidance done — 379 tests pass
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:34.
+- Prompt guidance done — 379 tests pass
 <!-- SECTION:FINAL_SUMMARY:END -->

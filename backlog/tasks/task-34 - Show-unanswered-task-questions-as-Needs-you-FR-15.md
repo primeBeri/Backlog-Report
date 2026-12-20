@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:12Z'
-updated_date: '2026-12-20T19:30:51Z'
+updated_date: '2026-12-20T21:31:29Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -47,12 +47,13 @@ backlog.md 2.0 adds task questions (`backlog task ask`, `needsFeedback`, `questi
 <!-- SECTION:NOTES:BEGIN -->
 Files: hooks/lib/view-model.ts (fromQuestions, needsYouOf, FEEDBACK_REASON), needs-you.ts, pane-tree.ts, types/index.d.ts, register.tsx (shape); tests/questions.test.tsx (6 tests on the recorded BACK-4 question fixtures).
 Read-only: no new CLI call or write; the data comes from the task JSON each refresh already reads. 374 tests pass; npm run build passes.
-
-- [2026-12-20 19:30] done · Questions as Needs you done — 374 tests pass
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 On backlog.md 2.x, an unanswered task question raises Needs you. So does needsFeedback with no open question. The banner reads 'Needs you · Question' with the oldest unanswered question as the reason. There is one toast per question and the usual status marker, and answering clears them. A log blocker and a question together show one banner with the newer reason. The mod makes no extra CLI calls or writes for this: it reads the task JSON it already fetches. schemaVersion 1 reads no questions, so 1.57.4 behaves as before.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:30.
+- Questions as Needs you done — 374 tests pass
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:56Z'
-updated_date: '2026-12-20T19:29:03Z'
+updated_date: '2026-12-20T21:31:26Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -48,12 +48,13 @@ Backlog.md tasks carry Definition of Done items as well as AC, with the same `{i
 <!-- SECTION:NOTES:BEGIN -->
 Files: hooks/lib/view-model.ts, pane-tree.ts (dodList, dodLeftOpen), build-edit-args.ts, register.tsx (checkDod; view shape view-7), types/index.d.ts; tests/dod.test.tsx (11 tests); new fixture tests/fixtures/backlog-1.57.4/task.TASK-2.dod.json recorded with the global 1.57.4 in the scratch project C:\temp\bl-canon-1 (README row added).
 Changed on purpose: the report_progress registration test now expects checkDod too. The prompt's mention of checkDod is TASK-36. 368 tests pass; npm run build passes.
-
-- [2026-12-20 19:29] done · DoD checklist done — 368 tests pass
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 The pane draws the task's Definition of Done as a second checklist, 'Definition of Done k / n' with [x] / [ ] items, in the full layout. It is hidden when the task has none, and mobile keeps its compact set. report_progress takes checkDod and sends one --check-dod per item in the same edit. Its answer adds 'k / n DoD.'. Since neither CLI refuses Done with open DoD items (B7), the Done card says 'N DoD items left open' on every layout. Tests cover a recorded 1.57.4 task with DoD items (new fixture) and 2.0's BACK-4, whose 'Tests pass' item is inherited from the project default.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:29.
+- DoD checklist done — 368 tests pass
 <!-- SECTION:FINAL_SUMMARY:END -->

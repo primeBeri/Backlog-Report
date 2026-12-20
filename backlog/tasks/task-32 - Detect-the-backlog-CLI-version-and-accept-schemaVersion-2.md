@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:10Z'
-updated_date: '2026-12-20T19:13:20Z'
+updated_date: '2026-12-20T21:31:28Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -48,8 +48,6 @@ Every 2.0 JSON output carries `schemaVersion: 2`, which decision-2 refuses, so t
 <!-- SECTION:NOTES:BEGIN -->
 Files: hooks/lib/cli-version.ts (new), schema.ts, view-model.ts, collapse.ts, pane-state.ts, error-copy.ts, backlog-client.ts, watch-rule.ts, register.tsx (view shape view-4, notices atom), types/index.d.ts (error codes 'unsupported', state key notices).
 Tests changed on purpose: tests/schema-message.test.ts replaced the TASK-28 'not supported yet' copy tests with the TASK-32 mismatch copy; TASK-21 AC3 write-count predicate now treats backlog --version as a read; 1.57.4-only fixtures used on 2.0 runs are derived with withSchema(). 323 tests pass (main suites run on 1.57.4 and 2.0.0); npm run build passes with the type check.
-
-- [2026-12-20 19:13] done · Version detection done — 323 tests pass on both fakes; decision-10 proposed
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -59,4 +57,7 @@ The mod now asks `backlog --version` once (a shared promise every path awaits) a
 
 Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:06.
 - Adding shared version detection
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:13.
+- Version detection done — 323 tests pass on both fakes; decision-10 proposed
 <!-- SECTION:FINAL_SUMMARY:END -->

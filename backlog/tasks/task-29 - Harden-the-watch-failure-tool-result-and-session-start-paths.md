@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:07Z'
-updated_date: '2026-12-20T18:54:00Z'
+updated_date: '2026-12-20T21:31:26Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -47,8 +47,6 @@ The review found several paths where the pane or the tool misreports after a fai
 Implementation: showFailure bumps the refresh generation and runs announce on the error state (clears the status line and marker). session.start starts the first refresh detached and lets ensureWatching decide; a session counter stops a refresh that outlives its session from starting a watch. Reads pass timeoutMs 10000; the client classifies the engine's timeout rejection as a new 'timeout' code ('backlog did not answer' + Retry); edits keep the 30 s default so a write is never cut off. JsonStreamReader drops a value cut off part way (line end inside a string, or a new value at the start of a line while one is open) and resyncs on the next line-start value; unfinished values are capped at 8 MiB; the watch keeps the last 4 KiB of stderr. hooks/lib/watch-rule.ts shouldWatch() is the one rule for session.start, Retry, /report and report_progress (Retry now also restarts the watch after a 'failed' read). report_progress wraps every step after the landed edit; tool.run has a .catch that returns a deny.
 Tests: tests/hardening.test.tsx (12 tests) plus a timeout test in backlog-client.test.ts. The old 'any other failure' client test used a timeout message as its example; it now uses EPERM, since timeouts are classified on purpose. The test helper waits for the detached first refresh by watching the mod's state.set writes ($.state is not on the test engine). The view state shape tag moved to view-3 ('timeout' joined the error codes).
 Checks: npm test 170 pass / 0 fail; npm run build exit 0 with the type check.
-
-- [2026-12-20 18:54] done · Finished and verified — 170 tests pass, build passes
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -58,4 +56,7 @@ Hardened the failure paths found in the v0.2 review (CC-2, RB-4, CC-8, RB-6, RB-
 
 Report log, collapsed by backlog-report: 1 report at 2026-12-20 18:48.
 - Writing failing tests
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 18:54.
+- Finished and verified — 170 tests pass, build passes
 <!-- SECTION:FINAL_SUMMARY:END -->

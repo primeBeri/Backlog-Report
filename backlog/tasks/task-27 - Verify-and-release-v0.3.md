@@ -1,11 +1,11 @@
 ---
 id: TASK-27
 title: Verify and release v0.3
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T21:31:01Z'
+updated_date: '2026-12-20T21:33:08Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -40,7 +40,7 @@ v0.3 adds backlog.md 2.0 support alongside 1.57.4 (decision-9), plus the Definit
 - [x] #5 A report_progress note with cmd.exe metacharacters is stored verbatim through the Windows shim
 - [x] #6 Build and tests are run again on the current Claude Code release
 - [x] #7 The smoke test shows the Definition of Done checklist and the open-DoD line on the Done card, and a 2.0 question raising and clearing Needs you
-- [ ] #8 The release is tagged v0.3.0
+- [x] #8 The release is tagged v0.3.0
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -71,3 +71,9 @@ Incident: during the headless checks one 2.0.0 command (task BACK-1 --plain) ran
 
 Accepted decision-10, decision-11, decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8; decision-2 superseded.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+v0.3.0 released for backlog.md 1.57.4 and 2.0.x: smoke test passed in the terminal on 1.57.4 and 2.0.0 and in the desktop app on 1.57.4 (desktop on 2.x not testable: the app ignores a project's env.PATH); decisions 10-12 and the v0.3 amendments accepted; tagged and published.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:14Z'
-updated_date: '2026-12-20T19:39:25Z'
+updated_date: '2026-12-20T21:31:31Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -44,12 +44,16 @@ Follow review section 8: PRD (facts table for 1.57.4 / 2.0, FR-6, FR-13 to FR-15
 
 <!-- SECTION:NOTES:BEGIN -->
 decision-8 re-checked on 2.0.0 with the prefix install C:\temp\backlog-2: backlog.cmd runs node "%dp0%\node_modules\backlog.md\cli.js" %*, where.exe lists that .cmd first when its folder leads PATH, and node <cli.js> --version answers 2.0.0 like the shim. Links checked: MIGRATING-TO-2.0.md exists in MrLesk/Backlog.md. The Backlog workflow section of CLAUDE.md is left for TASK-38, as the review says. decision-2's status stays accepted until the user accepts decision-10 (link set). 379 tests pass; npm run build passes.
-
-- [2026-12-20 19:39] done · Docs updated — PRD, CLAUDE.md, README, fixture README, decisions 3/7/8
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Docs match v0.3. The PRD has a 1.57.4 / 2.0 facts table, FR-13 and FR-14 as Should (FR-14 rewritten for 2.0 workspaces) and a new FR-15. It also has an as-built list for v0.3, the compatibility, CLI-only, freshness and surfaces NFRs, release AC 7 with the major-version match, new risks, settled open questions, milestones and sources. CLAUDE.md states the authorised schemaVersion rule, the version-specific Done and --check-ac notes, the --project rule and both target CLIs. It warns never to run 2.x in this repo before TASK-38, and gives the fixture layout, dual-version tests and scope by release. The README covers both versions, workspaces, archived tasks, questions, DoD, the lock and a per-version differences section. The 1.57.4 fixture README marks its 1.57.4-only behaviours. Decisions 3, 7 and 8 are amended here (decision-8 re-checked on 2.0.0); decisions 4 and 6 were amended, decisions 10 to 12 added, and decision-2 linked as superseded, by their tasks.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:39.
+- Docs updated — PRD, CLAUDE.md, README, fixture README, decisions 3/7/8
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 19:39.
+- Docs updated — PRD, CLAUDE.md, README, fixture README, decisions 3/7/8
 <!-- SECTION:FINAL_SUMMARY:END -->
