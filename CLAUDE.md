@@ -57,7 +57,7 @@ All engine/mods-API calls go through one thin adapter module.
 - **Coexistence with backlog-pane**: no shared state; this mod's command is `/report`, never `/backlog`.
 - **No token cost**: drawing the pane must make no model calls.
 - **Errors**: missing `backlog` on PATH, no Backlog.md project, or a failed watch each show a plain message plus a Retry button.
-- **Surfaces**: terminal, desktop, VS Code and mobile; mobile uses a compact layout (header, banner, current step).
+- **Surfaces**: terminal, desktop, VS Code and mobile; mobile and the desktop widget use a compact layout (banner, header, current step, stale hint), where an error is one line with no Retry button (TASK-42).
 
 Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0); the README names both tested versions.
 

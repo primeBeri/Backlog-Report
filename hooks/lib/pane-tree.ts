@@ -3,7 +3,7 @@
 import { elapsedFor } from './elapsed.ts'
 import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
-import type { PaneState } from './pane-state.ts'
+import type { PaneErrorCode, PaneState } from './pane-state.ts'
 import { staleHint } from './stale-hint.ts'
 import { openDod, type TaskView } from './view-model.ts'
 
@@ -100,6 +100,13 @@ const dodList = (vm: TaskView): PaneNode | undefined =>
       )
     : undefined
 
+/**
+ * TASK-42: an error in the compact layout (mobile, the desktop widget): one
+ * line, no Retry button, since clicks may not reach it there. /report
+ * rebuilds the pane and restarts the watch, as Retry does.
+ */
+export const compactErrorLine = (code: PaneErrorCode, message: string): string => `${errorCopy(code, message).title}. Run /report to try again.`
+
 const log = (vm: TaskView): PaneNode =>
   box(
     { flexDirection: 'column' },
@@ -114,6 +121,7 @@ export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneCon
     case 'empty':
       return box({ flexDirection: 'column' }, text(state.message))
     case 'error': {
+      if (layout === 'compact') return box({ flexDirection: 'column' }, text(compactErrorLine(state.code, state.message), { color: 'error', wrap: 'truncate-end' }))
       const copy = errorCopy(state.code, state.message)
 
       return box(

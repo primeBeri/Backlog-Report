@@ -1,5 +1,6 @@
-// FR-9: what the pane says for each way the CLI can fail. Every error offers
-// Retry, which rebuilds the pane and restarts the watch.
+// FR-9: what the pane says for each way the CLI can fail. In the full layout
+// every error offers Retry, which rebuilds the pane and restarts the watch; the
+// compact layout draws one line from the title instead (TASK-42).
 import type { PaneErrorCode } from './pane-state.ts'
 import { BACKLOG_CLI_VERSION } from './version.ts'
 
