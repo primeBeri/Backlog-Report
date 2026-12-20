@@ -10,6 +10,7 @@ import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { profileOf, type CliProfile } from './lib/cli-version.ts'
 import { planCollapse, statusMoves } from './lib/collapse.ts'
 import { createDirectCliCache, findDirectCli } from './lib/direct-cli.ts'
+import { elsewhereCandidates, elsewhereToast, readElsewhere, type Elsewhere } from './lib/elsewhere.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
@@ -72,6 +73,10 @@ const lastActiveAtAtom = atom({ plugin: 'backlog-report', key: 'lastActiveAt' } 
 const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, [] as string[])
+// TASK-50: tasks report_progress named, the other ones that need the user, and the needs-you keys already toasted.
+const reportedAtom = atom({ plugin: 'backlog-report', key: 'reported' } as const, [] as string[])
+const elsewhereAtom = atom({ plugin: 'backlog-report', key: 'elsewhere' } as const, [] as Elsewhere[])
+const toastedAtom = atom({ plugin: 'backlog-report', key: 'toasted' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-8' })
 
@@ -327,6 +332,9 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   const { state, tasks, file, list: used } = found.ok
     ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, lastActiveNewer, cli: found.cli, ...(list === undefined ? {} : { list }) })
     : { state: found.state, tasks: null, file: undefined, list: undefined }
+  // TASK-50: other reported tasks still In Progress that need the user (no read unless there are any).
+  const candidates = found.ok && tasks ? elsewhereCandidates(await read($, reportedAtom), tasks, shownRef(state), inProgress) : []
+  const elsewhere = found.ok && candidates.length > 0 ? await readElsewhere({ client: clientFor($), candidates, cli: found.cli, inProgress }) : []
   if (mine === generation) {
     if (used !== undefined) lastList = used
     // TASK-40: a new shown file starts its checks from the next stat.
@@ -354,7 +362,9 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     ensureTicking($)
     keepCheckingFile($, await $.clock.now())
     await update($, viewAtom, (): PaneState => state)
+    await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
     await announce($, state)
+    for (const item of elsewhere) if (await toastOnce($, item.key)) $.ui.toast(elsewhereToast(item))
     // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
     if (tasks) {
       let moved: string[] = []
@@ -422,7 +432,8 @@ async function announce($: $, state: PaneState): Promise<void> {
 
     return change.next
   })
-  if (change.toast) $.ui.toast(change.toast)
+  // TASK-50: a reason already toasted as an Also needs you line is not toasted again.
+  if (change.toast && change.next !== null && (await toastOnce($, change.next))) $.ui.toast(change.toast)
   let line: StatusChange = { next: null }
   await update($, statusAtom, previous => {
     line = statusChange(previous, state)
@@ -430,6 +441,18 @@ async function announce($: $, state: PaneState): Promise<void> {
     return line.next
   })
   if (line.status !== undefined) $.ui.status(line.status ?? undefined)
+}
+
+/** TASK-50: whether a needs-you key is new this session (and records it): one toast per reason, banner or line. */
+async function toastOnce($: $, key: string): Promise<boolean> {
+  let fresh = false
+  await update($, toastedAtom, seen => {
+    fresh = !seen.includes(key)
+
+    return fresh ? [...seen, key] : seen
+  })
+
+  return fresh
 }
 
 async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing' | 'no-project'; message: string }): Promise<void> {
@@ -519,6 +542,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   let state: PaneState = LOADING
   try {
     await pin($, key)
+    await update($, reportedAtom, keys => (keys.includes(key) ? keys : [...keys, key]))
     state = await refresh($)
     ensureWatching($, state)
   } catch {
@@ -664,7 +688,8 @@ export const register: Register = (on, options) => {
     const layout = e.surface === 'mobile' || e.props.placement === 'widget' ? 'compact' : 'full'
     // Only a task view has time-based parts; reading `now` makes the minute tick redraw it.
     const now = state.kind === 'task' ? await read($, nowAtom) : 0
+    const elsewhere = state.kind === 'task' ? await read($, elsewhereAtom) : []
 
-    return toElement(buildPaneTree(state, layout, { now, inProgress }), els, async () => retry($)) as RenderElement
+    return toElement(buildPaneTree(state, layout, { now, inProgress, elsewhere }), els, async () => retry($)) as RenderElement
   })
 }

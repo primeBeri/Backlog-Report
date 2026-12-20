@@ -1,6 +1,7 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
 import { elapsedFor } from './elapsed.ts'
+import { elsewhereLine, type Elsewhere } from './elsewhere.ts'
 import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
 import type { PaneErrorCode, PaneState } from './pane-state.ts'
@@ -15,8 +16,8 @@ export type PaneNode =
   | { type: 'Button'; props: { key: string; label: string; variant?: 'primary' }; action: PaneAction }
 
 export type Layout = 'full' | 'compact'
-/** What the time-based parts need (decision-5); without it they are not drawn. */
-export type PaneContext = { now?: number; inProgress?: string }
+/** What the time-based parts need (decision-5); without it they are not drawn. `elsewhere`: other tasks that need the user (TASK-50). */
+export type PaneContext = { now?: number; inProgress?: string; elsewhere?: readonly Elsewhere[] }
 
 const box = (props: Record<string, unknown>, ...children: (PaneNode | false | undefined)[]): PaneNode => ({
   type: 'Box',
@@ -60,6 +61,12 @@ const banner = (vm: TaskView): PaneNode | undefined =>
         text(BANNER_TITLE[vm.needsYou.state], { bold: true, color: 'warning' }),
         text(vm.needsYou.reason, { wrap: 'wrap' }),
       )
+    : undefined
+
+/** TASK-50: one line per other reported task that needs the user, under the banner. */
+const alsoNeeds = (context: PaneContext): PaneNode | undefined =>
+  context.elsewhere && context.elsewhere.length > 0
+    ? box({ flexDirection: 'column' }, ...context.elsewhere.map(item => text(elsewhereLine(item), { color: 'warning', wrap: 'wrap' })))
     : undefined
 
 const currentStep = (vm: TaskView): PaneNode =>
@@ -132,10 +139,10 @@ export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneCon
       )
     }
     case 'task':
-      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, header(state.vm), doneCard(state.vm))
+      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, alsoNeeds(context), header(state.vm), doneCard(state.vm))
 
       return layout === 'compact'
-        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
-        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), dodList(state.vm), log(state.vm))
+        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), dodList(state.vm), log(state.vm))
   }
 }
