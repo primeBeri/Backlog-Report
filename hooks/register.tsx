@@ -9,7 +9,7 @@ import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args
 import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { profileOf, type CliProfile } from './lib/cli-version.ts'
 import { planCollapse, statusMoves } from './lib/collapse.ts'
-import { findDirectCli } from './lib/direct-cli.ts'
+import { createDirectCliCache, findDirectCli } from './lib/direct-cli.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
@@ -75,8 +75,8 @@ const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, 
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
 const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-8' })
 
-/** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
-let directCli: Promise<string[] | undefined> | undefined
+/** The CLI without its cmd.exe shim, looked up on a refusal (decision-8) and kept once found; a failed lookup is not kept (TASK-41). */
+let directCli: (() => Promise<string[] | undefined>) | undefined
 /** One queue for every edit the mod sends (TASK-30). */
 const writes = createWriteQueue()
 /** How long the collapse waits after the move before it reads the task again (TASK-30). */
@@ -84,7 +84,13 @@ const COLLAPSE_WAIT_MS = 3_000
 
 const clientFor = ($: $): BacklogClient =>
   createBacklogClient((argv, init) => $.process.run(argv, init), {
-    direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))),
+    direct: () =>
+      (directCli ??= createDirectCliCache(() =>
+        findDirectCli(
+          argv => $.process.run(argv),
+          path => $.fs.read(path) as Promise<string>,
+        ),
+      ))(),
     queue: writes,
     wait: ms => $.clock.sleep(ms),
     onNotice: line => void noticeOnce($, line).catch(() => {}),
