@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:56Z'
-updated_date: '2026-12-19T13:12:24Z'
+updated_date: '2026-12-20T12:37:13Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -101,4 +101,6 @@ R5. In C:\temp\report-smoke: claude plugin enable backlog-report@backlog-report 
 R6. Check TASK-22 AC #2 and #3 (one --check-ac each), add the final summary, set Done; set the decisions you accept: backlog decision edit decision-3 -s accepted (and so on to decision-8).
 
 - [2026-12-19 13:12] awaiting-approval · Automated checks pass; ready for smoke test — Run the manual smoke test in TASK-22's notes (terminal and desktop), then the release steps R1-R6
+
+Detailed manual checks (2026-12-20): Manual-Checks.md at the repo root, which supersedes the step list above (fresh tasks in the setup, since TASK-1/TASK-2 in the scratch project have changed; adds a back-dated-line shortcut for the stale hint, the refused-move and option-off checks).
 <!-- SECTION:NOTES:END -->
