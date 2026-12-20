@@ -4,6 +4,9 @@ title: Verify and release v0.4
 status: To Do
 assignee: []
 created_date: '2026-12-20T18:36:27Z'
+updated_date: '2026-12-20T22:55:27Z'
+field_updated_at:
+  content: '2026-12-20T22:55:27.184Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -13,6 +16,7 @@ dependencies:
   - TASK-40
   - TASK-41
   - TASK-42
+  - TASK-50
 references:
   - Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md
   - PRD Backlog Task Report pane for Claude Code.md
