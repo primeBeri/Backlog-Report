@@ -16,7 +16,8 @@ export type BacklogReportTaskView = {
   progress: { checked: number; total: number; label: string } | null
   current?: BacklogReportLogEntry
   log: BacklogReportLogEntry[]
-  needsYou: { state: 'blocked' | 'awaiting-approval'; reason: string } | null
+  /** FR-7, and FR-15: `question` for an unanswered backlog.md 2.x task question (its index; 0 for needsFeedback alone). */
+  needsYou: { state: 'blocked' | 'awaiting-approval' | 'question'; reason: string; question?: number } | null
   /** Present only when the task is in its final status: the pane draws the Done card (read-only when archived). */
   done?: { summary: string | null; archived?: true }
   /** FR-11: the timestamp of the current spell's first log entry, when there is one. */

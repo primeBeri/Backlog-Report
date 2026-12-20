@@ -50,7 +50,7 @@ const header = (vm: TaskView, layout: Layout = 'full', context: PaneContext = {}
       : undefined,
   )
 
-const BANNER_TITLE = { blocked: 'Needs you · Blocked', 'awaiting-approval': 'Needs you · Awaiting your approval' } as const
+const BANNER_TITLE = { blocked: 'Needs you · Blocked', 'awaiting-approval': 'Needs you · Awaiting your approval', question: 'Needs you · Question' } as const
 
 /** FR-7: at the top of the pane while the newest entry is blocked or awaiting approval. */
 const banner = (vm: TaskView): PaneNode | undefined =>

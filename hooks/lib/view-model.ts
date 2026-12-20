@@ -4,11 +4,17 @@ import { spellStart } from './elapsed.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
+import { localMinuteMs } from './local-time.ts'
 
 /** `project`: at a backlog.md 2.x workspace root, the task's project (id and name), from its list entry (TASK-24). */
 export type Header = { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
 export type Progress = { checked: number; total: number; label: string }
-export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
+/**
+ * FR-7, and FR-15 (TASK-34): `question` when backlog.md 2.x shows an
+ * unanswered task question (or needsFeedback); `question` is then the
+ * question's index (0 for needsFeedback with no open question).
+ */
+export type NeedsYou = { state: 'blocked' | 'awaiting-approval' | 'question'; reason: string; question?: number }
 /** FR-13 (TASK-23): one Definition of Done item, as both CLIs give it. */
 export type DodItem = { index: number; text: string; checked: boolean }
 /**
@@ -48,6 +54,8 @@ type TaskJson = {
   acceptanceCriteriaCount?: number
   acceptanceCriteria?: { checked: boolean }[]
   definitionOfDone?: { index?: unknown; text?: unknown; checked?: unknown }[]
+  needsFeedback?: boolean
+  questions?: { index?: unknown; body?: unknown; createdAt?: unknown; answer?: unknown }[]
   implementationNotes?: string | null
   finalSummary?: string | null
   archived?: boolean
@@ -84,10 +92,47 @@ const dodOf = (task: TaskJson): DodItem[] | undefined => {
 /** FR-13: how many DoD items are open; 0 with none. */
 export const openDod = (vm: { dod?: DodItem[] }): number => (vm.dod ?? []).filter(item => !item.checked).length
 
-const needsYouOf = (current: LogEntry | undefined): NeedsYou | null =>
+const fromLog = (current: LogEntry | undefined): NeedsYou | null =>
   current && (current.state === 'blocked' || current.state === 'awaiting-approval')
     ? { state: current.state, reason: current.note || current.step }
     : null
+
+/** The words when needsFeedback is set but no question is open. */
+export const FEEDBACK_REASON = 'backlog.md marks this task as needing your feedback.'
+
+type Question = { needs: NeedsYou; at: number }
+
+/** FR-15: the oldest unanswered question, or needsFeedback alone; schemaVersion 2 only. */
+const fromQuestions = (task: TaskJson): Question | null => {
+  const open = (Array.isArray(task.questions) ? task.questions : [])
+    .filter(question => question && typeof question.body === 'string' && question.body.trim() !== '' && (question.answer === null || question.answer === undefined))
+    .map((question, at) => ({
+      index: typeof question.index === 'number' ? question.index : at + 1,
+      body: (question.body as string).trim(),
+      at: typeof question.createdAt === 'string' ? Date.parse(question.createdAt) : Number.NaN,
+    }))
+    .sort((a, b) => (Number.isNaN(a.at) || Number.isNaN(b.at) ? a.index - b.index : a.at - b.at || a.index - b.index))
+  const [oldest] = open
+  if (oldest) return { needs: { state: 'question', reason: oldest.body, question: oldest.index }, at: oldest.at }
+
+  return task.needsFeedback === true ? { needs: { state: 'question', reason: FEEDBACK_REASON, question: 0 }, at: Number.NaN } : null
+}
+
+/**
+ * One banner: the log's blocker and a question together show the newer
+ * reason (TASK-34 AC 3); a time that cannot be read loses, and a tie goes to the log.
+ */
+const needsYouOf = (current: LogEntry | undefined, task: TaskJson, cli: CliProfile): NeedsYou | null => {
+  const logged = fromLog(current)
+  const asked = cli.schema === 2 ? fromQuestions(task) : null
+  if (!asked) return logged
+  if (!logged) return asked.needs
+  const loggedAt = current ? (localMinuteMs(current.timestamp) ?? Number.NaN) : Number.NaN
+  if (Number.isNaN(asked.at)) return logged
+  if (Number.isNaN(loggedAt)) return asked.needs
+
+  return asked.at > loggedAt ? asked.needs : logged
+}
 
 /** Builds the pane's view model from `backlog task <id> --json` output (parsed). */
 export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewModel => {
@@ -105,7 +150,7 @@ export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewMo
     progress: progressOf(task),
     ...(log.current ? { current: log.current } : {}),
     log: log.entries,
-    needsYou: done ? null : needsYouOf(log.current),
+    needsYou: done ? null : needsYouOf(log.current, task, cli),
     ...(done ? { done } : {}),
     ...(start ? { spellStart: start } : {}),
     ...(dod ? { dod } : {}),
