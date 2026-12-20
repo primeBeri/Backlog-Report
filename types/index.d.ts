@@ -20,7 +20,7 @@ export type BacklogReportTaskView = {
   needsYou: { state: 'blocked' | 'awaiting-approval' | 'question'; reason: string; question?: number } | null
   /** Present only when the task is in its final status: the pane draws the Done card (read-only when archived). */
   done?: { summary: string | null; archived?: true }
-  /** FR-11: the timestamp of the current spell's first log entry, when there is one. */
+  /** FR-11: when the current spell started: a UTC ISO time from 2.x workflowHistory, or the spell's first log entry (local minute). */
   spellStart?: string
   /** FR-13: the Definition of Done items, present only when the task has any. */
   dod?: { index: number; text: string; checked: boolean }[]

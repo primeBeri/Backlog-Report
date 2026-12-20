@@ -64,7 +64,7 @@ const stateFor = async (client: BacklogClient, active: ActiveTask, inProgress: s
   // TASK-33: a task that left the list and that the CLI no longer has (deleted) is no active task.
   if (!got.ok && active.unlisted && TASK_NOT_FOUND.test(got.error.message)) return otherwise()
   if (!got.ok) return { kind: 'error', code: got.error.code, message: got.error.message }
-  const vm = toViewModel(got.value, cli)
+  const vm = toViewModel(got.value, cli, inProgress)
   // The last active task is kept only as a Done card; anything else is no active task.
   if (active.onlyIfDone && vm.kind === 'task' && !vm.done) return otherwise()
   if (vm.kind === 'error') return { kind: 'error', code: vm.code, message: vm.message }

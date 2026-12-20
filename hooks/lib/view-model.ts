@@ -1,6 +1,6 @@
 // Task JSON → what the pane shows. The pane draws from this alone, so a report
 // written by the tool, by Claude using the CLI or by a person looks the same.
-import { spellStart } from './elapsed.ts'
+import { historyStart, spellStart } from './elapsed.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
@@ -36,7 +36,11 @@ export type TaskView = {
   needsYou: NeedsYou | null
   /** Present only when the CLI shows the task completed (decision-6): the pane draws the Done card. */
   done?: Done
-  /** FR-11: the current spell's first log entry, when there is one (decision-4). */
+  /**
+   * FR-11: when the current spell started: on schemaVersion 2 the newest move
+   * into In Progress in workflowHistory (UTC ISO, TASK-35), else the spell's
+   * first log entry (local minute, decision-4).
+   */
   spellStart?: string
   /** FR-13: the Definition of Done items, present only when the task has any. */
   dod?: DodItem[]
@@ -56,6 +60,7 @@ type TaskJson = {
   definitionOfDone?: { index?: unknown; text?: unknown; checked?: unknown }[]
   needsFeedback?: boolean
   questions?: { index?: unknown; body?: unknown; createdAt?: unknown; answer?: unknown }[]
+  workflowHistory?: unknown
   implementationNotes?: string | null
   finalSummary?: string | null
   archived?: boolean
@@ -134,14 +139,14 @@ const needsYouOf = (current: LogEntry | undefined, task: TaskJson, cli: CliProfi
   return asked.at > loggedAt ? asked.needs : logged
 }
 
-/** Builds the pane's view model from `backlog task <id> --json` output (parsed). */
-export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewModel => {
+/** Builds the pane's view model from `backlog task <id> --json` output (parsed); `inProgress` is the configured status name. */
+export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE, inProgress = 'In Progress'): ViewModel => {
   const problem = schemaProblem(json, 'task-view', cli)
   if (problem) return { kind: 'error', ...problem }
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)
   const done = doneOf(task)
-  const start = spellStart(task.implementationNotes)
+  const start = (cli.schema === 2 ? historyStart(task.workflowHistory, inProgress) : undefined) ?? spellStart(task.implementationNotes)
   const dod = dodOf(task)
 
   return {

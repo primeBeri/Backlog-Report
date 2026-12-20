@@ -3,16 +3,30 @@ import { expect } from 'claude-code/testing'
 import { elapsedFor, formatElapsed, spellStart } from '../hooks/lib/elapsed.ts'
 import { buildPaneTree, type PaneNode } from '../hooks/lib/pane-tree.ts'
 import { compactViewModel, toViewModel as toViewModelFor, type TaskView } from '../hooks/lib/view-model.ts'
-import { json, liveTaskJson } from './support/fake-backlog.ts'
+import { json, liveTaskJson, ok, type Route } from './support/fake-backlog.ts'
 import { endSession, paneTarget, startSession, textsOf, world } from './support/session.ts'
 import { forEachCli } from './support/session.ts'
 import { cliProfileOf } from './support/fake-backlog.ts'
 
 // TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+// These are decision-4's tests: on 2.0 they run on tasks with an empty
+// workflowHistory, as a task migrated from 1.x has, so the log rule applies
+// (TASK-35 AC 2). The history rule is tested in tests/history.test.tsx.
 forEachCli((CLI, test) => {
 const PROFILE = cliProfileOf(CLI)
 void PROFILE
-const toViewModel = (json: unknown) => toViewModelFor(json, PROFILE)
+/** A task with no workflowHistory entries, as backlog.md 2.x shows a task migrated from 1.x. */
+const migrated = (value: unknown): unknown => {
+  const task = (value as { task?: Record<string, unknown> }).task
+  if (task && 'workflowHistory' in task) task.workflowHistory = []
+
+  return value
+}
+const toViewModel = (json: unknown) => toViewModelFor(migrated(json), PROFILE)
+const ROUTES: Route[] = [
+  ['task list --json', ok(json('task-list.one-in-progress.json'))],
+  ['task BACK-1 --json', ok(JSON.stringify(migrated(JSON.parse(json('task.BACK-1.json')))))],
+]
 
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi).getTime()
 const MIN = 60_000
@@ -47,7 +61,7 @@ test('TASK-18 AC 1: the view model carries the spell start; the compact facts le
 })
 
 test('TASK-18 AC 1: the pane shows the time since the spell started, on the mocked 15:00', async ($, on) => {
-  world(on)
+  world(on, ROUTES)
   await startSession($)
 
   for (const surface of ['terminal', 'desktop'] as const) {
@@ -105,7 +119,7 @@ test('TASK-18 AC 4: the time is formatted from an injected clock', () => {
 })
 
 test('TASK-18 AC 4: on the mocked clock the minute tick moves the elapsed time on', { timeoutMs: 20_000 }, async ($, on) => {
-  const { seen } = world(on)
+  const { seen } = world(on, ROUTES)
   await startSession($, 'terminal', { keepWatch: true })
 
   const ui = await $.ui.mount(paneTarget('terminal'))
