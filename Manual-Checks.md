@@ -803,7 +803,7 @@ Prompts for Claude say `TASK-D`, `TASK-E` and so on. Replace them with the real 
 - **Other tasks already In Progress:** when the shown task is finished, the pane moves straight to one of the other In Progress tasks, so no Done card appears. The log still collapses (decision-6, decision-7).
 - **A report after the move to Done** stays in the notes as a single dated line; the collapse already ran.
 - **Replacing the final summary later** with `--final-summary` drops the digest. git keeps the old lines.
-- **`/report <id>` on a task that is not In Progress, while another is:** the pane shows the In Progress task and the reply says "No task <id> was found" although it exists. This is v0.1.0 behaviour, unchanged in v0.2.
+- **`/report <id>` on a task that is not In Progress, while another is:** the pane shows the In Progress task and the reply says `No task <id> was found` although it exists. This is v0.1.0 behaviour, unchanged in v0.2.
 - **Elapsed time** counts from the first report of the current spell of work, not from the move to In Progress (backlog.md 1.57.4 has no workflowHistory; decision-4).
 - **Windows:** the collapse edit goes through `node` and backlog.md's own `cli.js` when the npm `.cmd` shim refuses its line breaks (decision-8). With `claude --debug-file <path>` the log shows `backlog failed to start: EINVAL …`, then `where.exe` and `node with 8 args`. That is expected.
 
