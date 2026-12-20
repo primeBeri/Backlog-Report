@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-20T18:16:16Z'
 id: decision-3
 title: 'Status line: one composed entry, needs-you marker takes precedence (TASK-17)'
 date: '2026-12-19T12:49:19Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

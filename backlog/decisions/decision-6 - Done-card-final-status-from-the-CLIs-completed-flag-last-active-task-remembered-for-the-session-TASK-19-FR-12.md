@@ -1,11 +1,11 @@
 ---
-updated_date: '2026-12-19T13:09:18Z'
+updated_date: '2026-12-20T18:16:17Z'
 id: decision-6
 title: >-
   Done card: final status from the CLI's completed flag, last active task
   remembered for the session (TASK-19, FR-12)
 date: '2026-12-19T12:49:21Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

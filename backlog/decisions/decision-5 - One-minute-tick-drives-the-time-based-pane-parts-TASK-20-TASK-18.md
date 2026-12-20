@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-20T18:16:16Z'
 id: decision-5
 title: One minute tick drives the time-based pane parts (TASK-20, TASK-18)
 date: '2026-12-19T12:49:20Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

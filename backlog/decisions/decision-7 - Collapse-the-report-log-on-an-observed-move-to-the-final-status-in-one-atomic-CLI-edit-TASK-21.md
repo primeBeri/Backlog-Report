@@ -1,11 +1,11 @@
 ---
-updated_date: '2026-12-19T13:09:18Z'
+updated_date: '2026-12-20T18:16:17Z'
 id: decision-7
 title: >-
   Collapse the report log on an observed move to the final status, in one atomic
   CLI edit (TASK-21)
 date: '2026-12-19T12:49:22Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

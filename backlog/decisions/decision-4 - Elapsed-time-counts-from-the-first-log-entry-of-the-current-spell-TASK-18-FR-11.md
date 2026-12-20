@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-20T18:16:16Z'
 id: decision-4
 title: >-
   Elapsed time counts from the first log entry of the current spell (TASK-18,
   FR-11)
 date: '2026-12-19T12:49:20Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

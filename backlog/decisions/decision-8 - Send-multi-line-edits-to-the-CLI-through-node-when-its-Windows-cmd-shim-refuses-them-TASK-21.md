@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-20T18:16:17Z'
 id: decision-8
 title: >-
   Send multi-line edits to the CLI through node when its Windows cmd shim
   refuses them (TASK-21)
 date: '2026-12-19T13:09:18Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
