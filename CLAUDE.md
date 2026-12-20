@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). m-3 (v0.4: TASK-25, TASK-39 to TASK-43) is next and not yet started. TASK-38 (moving this repository's Backlog.md data to 2.0) no longer waits on v0.3; until it is done, the 2.x warning below still applies. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). m-3 (v0.4: TASK-25, TASK-39 to TASK-49) is next and not yet started. This repository's own Backlog.md data moved to 2.0 with TASK-38. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
@@ -61,14 +61,14 @@ All engine/mods-API calls go through one thin adapter module.
 
 Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0); the README names both tested versions.
 
-**Never run a backlog.md 2.x command in this repository** until TASK-38 moves its Backlog.md data: any 2.x command upgrades a 1.x project in place, and the installed backlog-report reads these task files. The global `backlog` here stays 1.57.4. For 2.x work, install it into its own prefix (`npm install -g backlog.md@2 --prefix C:\temp\backlog-2`), call it by full path, and use scratch projects under `C:\temp` that are git repositories with a commit before the first 2.x command.
+This repository's Backlog.md data is on backlog.md 2.0 (TASK-38, 2026-12-20) and the global `backlog` is 2.0.3. **Never run backlog.md 1.57.4 in this repository.** For 1.57.4 work (its fixtures and smoke test), install it into its own prefix (`npm install -g backlog.md@1.57.4 --prefix C:\temp\backlog-1`), call it by full path, and use scratch projects under `C:\temp`. A 1.x scratch project becomes 2.0 at the first 2.x command run in it, including the global `backlog`, so keep each one a git repository with a commit and call only the prefix-installed 1.57.4 there.
 
 ## Scope by release
 
 - **v0.1** = the PRD's "Must" rows (FR-1 to FR-9), released as v0.1.0.
 - **v0.2** = the Should rows FR-10 to FR-12 plus two risk mitigations (stale-report hint, log collapse), milestone m-1, for 1.57.4 only.
 - **v0.3** = milestone m-2 (decision-9), released as v0.3.0: backlog.md 2.0 support alongside 1.57.4, FR-13 (Definition of Done, now Should), FR-14 rewritten for 2.0 workspaces (Should), FR-15 (questions raise Needs you, Should, read-only), FR-11 from `workflowHistory`, selection fixes, and the hardening of TASK-29 and TASK-30.
-- **v0.4** = milestone m-3: TASK-25 (several tasks) and the review's low-severity polish. Next; not yet started.
+- **v0.4** = milestone m-3: TASK-25 (several tasks), the review's low-severity polish, and TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings). Next; not yet started.
 - Explicit non-goals: kanban/task editing, external tracker sync, multi-agent dashboards, cost meters, ETA.
 
 ## Testing
@@ -77,30 +77,16 @@ Test-first: write a failing test for each acceptance criterion in the PRD before
 
 1. Unit tests on the pure functions (the bulk of the tests).
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.
-3. Manual smoke test on a real Backlog.md project before each release: the terminal on 1.57.4 and on a prefix-installed 2.x, the desktop app on 1.57.4; see [Manual-Checks.md](Manual-Checks.md). Terminal Claude gets 2.x for one scratch project through that project's `.claude/settings.local.json` `env.PATH`. The desktop app ignores that setting (Claude Code 2.1.353), so the desktop app on 2.x was not testable for v0.3; recheck before planning a desktop 2.x section.
+3. Manual smoke test on a real Backlog.md project before each release; see [Manual-Checks.md](Manual-Checks.md). v0.3 was checked in the terminal on 1.57.4 and on a prefix-installed 2.x, and in the desktop app on 1.57.4, while the global CLI was still 1.57.4. Terminal Claude gets another CLI for one scratch project through that project's `.claude/settings.local.json` `env.PATH`. The desktop app ignores that setting (Claude Code 2.1.353) and uses the global CLI, which is now 2.0.3: from v0.4 the desktop app can be checked on 2.x, and the 1.57.4 terminal check needs the prefix install above.
 
 The test kit does not check a tool's output shape, and the API declarations say `result: unknown`. Since Claude Code 2.1.353, though, a plugin tool's `result` must be a string, an array of content blocks or undefined; anything else makes the call read as failed, although the edit has landed. Keep `report_progress`'s result a string; `tests/report-progress.test.ts` checks it.
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.57.4 -->
-<CRITICAL_INSTRUCTION>
+<!-- backlog.md-instructions-version: 2.0.0 -->
+## Backlog.md
 
-## Backlog.md Workflow
+This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts, milestones, docs and project decisions.
 
-This project uses Backlog.md for task and project management.
-
-**At the beginning of each conversation in this project, run `backlog instructions overview` before answering or taking action. Re-read it only if you have not read it yet in the current conversation.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
+- `backlog agent-instructions` — Start here for Backlog work.
+- `backlog <command> --help` — Commands and options (record changes via CLI only).
 <!-- BACKLOG.MD GUIDELINES END -->
