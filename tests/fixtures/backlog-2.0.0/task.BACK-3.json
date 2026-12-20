@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-3",
+    "title": "Fix flaky test",
+    "status": "In Progress",
+    "archived": false,
+    "type": null,
+    "priority": "medium",
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 0,
+    "acceptanceCriteriaCount": 1,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 3000,
+    "createdAt": "2026-12-20T19:00:47Z",
+    "updatedAt": "2026-12-20T19:00:48Z",
+    "dueDate": null,
+    "isReady": false,
+    "needsFeedback": false,
+    "path": "backlog/tasks/back-3 - Fix-flaky-test.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-3",
+      "nodes": [
+        {
+          "id": "BACK-3",
+          "title": "Fix flaky test",
+          "status": "In Progress",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": false,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "decisions": [],
+    "resolvedDecisions": [],
+    "decisionNotices": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "Test passes 20 times",
+        "checked": false
+      }
+    ],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": null,
+    "comments": [],
+    "questions": [],
+    "finalSummary": null,
+    "workflowHistory": [
+      {
+        "at": "2026-12-20T19:00:47Z",
+        "from": null,
+        "status": "To Do",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      },
+      {
+        "at": "2026-12-20T19:00:48Z",
+        "from": "To Do",
+        "status": "In Progress",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      }
+    ]
+  }
+}

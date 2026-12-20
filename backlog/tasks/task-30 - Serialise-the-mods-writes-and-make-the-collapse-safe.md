@@ -46,8 +46,6 @@ backlog.md 1.57.4 edits files read-modify-write with no lock. The review reprodu
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-- [2026-12-20 18:54] working · Designing the write queue
-
 Implementation: createWriteQueue() in hooks/lib/write-queue.ts is module-level in the adapter and passed to every client, so report_progress and the collapse share it. LOCKED retries: 3, waits 400/800/1200 ms through $.clock.sleep. The landed-line check runs on every CLI version (on 2.0 the lock makes a lost line impossible, so it never fires there); it reuses the fresh read for the AC progress in the answer, so the result no longer depends on what the pane shows. The collapse compares the whole planned argv (kept notes and digest) before and after the 3 s wait.
 Test changes: collapse tests now call passCollapseWait(seen) (moves the mocked clock 6 x 1 s) after each /report, because the collapse no longer runs inside the refresh. Three report_progress tests that served a fixed 'after' snapshot recorded with a different line now use the replaying fake (fake.liveTask): the landed-line check would rightly read the snapshot as a lost update. Assertions unchanged.
 Checks: npm test 176 pass / 0 fail; npm run build exit 0 with the type check.
@@ -57,4 +55,7 @@ Checks: npm test 176 pass / 0 fail; npm run build exit 0 with the type check.
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Serialised the mod's writes and made the collapse safe (W1, CC-1, RB-3, B4). All mod edits go through one queue; an edit refused by backlog.md 2.0's lock is retried up to 3 times; report_progress re-reads the task and, if its line is missing (a lost update on 1.57.4), tells Claude to report again instead of claiming success or re-appending; the collapse runs in the background, waits about 3 s after the move, re-reads, and writes nothing (with a toast) if the notes changed. A fake-CLI test sends a late done report while a collapse waits and shows the line survives. decision-7, the PRD risk table and the README describe the remaining risk, including Claude retrying its own move to Done on 2.0. 176 tests pass; build passes. Follow-up: TASK-37 restructures the README's version sections (the 2.0 lock note sits under the 1.57.4 heading for now).
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 18:54.
+- Designing the write queue
 <!-- SECTION:FINAL_SUMMARY:END -->

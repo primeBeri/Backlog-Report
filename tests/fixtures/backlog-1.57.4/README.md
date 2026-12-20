@@ -4,6 +4,8 @@ Recorded with **backlog.md 1.57.4** (`backlog --version` → `1.57.4`, Windows x
 
 The v0.2 files (marked *recorded 2026-12-19*) came from a second throwaway project set up the same way, with BACK-1's notes written in one `--append-notes` call so they match `task.BACK-1.json` exactly.
 
+backlog.md 2.0.0's recordings and how they differ are in [../backlog-2.0.0/README.md](../backlog-2.0.0/README.md).
+
 The fake `backlog` CLI in the tests replays these files by argv (see `tests/support/fake-backlog.ts`). They are turned into a TypeScript module by `npm run fixtures`, because the test environment cannot read files.
 
 ## Task JSON (`backlog task <id> --json`)
@@ -42,6 +44,8 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 | `edit.check-ac-out-of-range.*` | `backlog task edit BACK-1 --check-ac 9`: exit 1, refused with `No changes were applied.` |
 | `edit.unknown-task.*` | `backlog task edit BACK-99 --append-notes x`: exit 1 |
 | `task.unknown.*` | `backlog task BACK-99 --json`: exit 1 |
+| `edit.unknown-flag.*` | Recorded 2026-12-20 (v0.3): `backlog task edit BACK-1 --no-such-flag x`: exit 1, `error: unknown option '--no-such-flag'` |
+| `global.unknown-option.*` | Recorded 2026-12-20 (v0.3): `backlog --project shop task list --json`: exit 1, `error: unknown option '--project'`. 1.57.4 has no global `--project`; its `task edit --project` sets the task's project field, so the mod never sends `--project` to 1.57.4 |
 
 ## Where 1.57.4 differs from the PRD
 

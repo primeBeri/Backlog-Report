@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-4",
+    "title": "Export orders",
+    "status": "In Progress",
+    "archived": false,
+    "type": null,
+    "priority": "medium",
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 0,
+    "acceptanceCriteriaCount": 2,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 3000,
+    "createdAt": "2026-12-20T19:00:57Z",
+    "updatedAt": "2026-12-20T19:00:58Z",
+    "dueDate": null,
+    "isReady": false,
+    "needsFeedback": false,
+    "path": "backlog/tasks/back-4 - Export-orders.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-4",
+      "nodes": [
+        {
+          "id": "BACK-4",
+          "title": "Export orders",
+          "status": "In Progress",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": false,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "decisions": [],
+    "resolvedDecisions": [],
+    "decisionNotices": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "CSV export",
+        "checked": false
+      },
+      {
+        "index": 2,
+        "text": "Excel export",
+        "checked": false
+      }
+    ],
+    "definitionOfDone": [
+      {
+        "index": 1,
+        "text": "Tests pass",
+        "checked": false
+      },
+      {
+        "index": 2,
+        "text": "Docs updated",
+        "checked": false
+      }
+    ],
+    "implementationPlan": null,
+    "implementationNotes": null,
+    "comments": [],
+    "questions": [
+      {
+        "index": 1,
+        "body": "Which columns should this export include?",
+        "createdAt": "2026-12-20T19:00:57Z",
+        "author": null,
+        "answer": {
+          "body": "Order ID, date and total.",
+          "createdAt": "2026-12-20T19:00:58Z",
+          "author": null
+        }
+      },
+      {
+        "index": 2,
+        "body": "Should dates be in UTC?",
+        "createdAt": "2026-12-20T19:00:58Z",
+        "author": null,
+        "answer": {
+          "body": "Yes, UTC.",
+          "createdAt": "2026-12-20T19:00:58Z",
+          "author": null
+        }
+      }
+    ],
+    "finalSummary": null,
+    "workflowHistory": [
+      {
+        "at": "2026-12-20T19:00:57Z",
+        "from": null,
+        "status": "In Progress",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      }
+    ]
+  }
+}

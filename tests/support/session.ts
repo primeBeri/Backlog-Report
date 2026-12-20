@@ -5,7 +5,7 @@ import { mock, type Engine } from 'claude-code/testing'
 
 import type { PaneState } from '../../hooks/lib/pane-state.ts'
 import { shouldWatch } from '../../hooks/lib/watch-rule.ts'
-import { fakeBacklog, json, ok, type FakeBacklog, type Route } from './fake-backlog.ts'
+import { createFakeBacklog, json, jsonOf, ok, type CliVersion, type FakeBacklog, type Route } from './fake-backlog.ts'
 
 declare const setTimeout: (run: () => void, ms: number) => unknown
 
@@ -29,7 +29,7 @@ export const NOW = new Date(2026, 11, 18, 15, 0).getTime()
 
 /** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
 /** Stand-in options: `openThrows` makes `$.ui.open` reject, as when no surface can place a pane. */
-export type StandInOptions = { openThrows?: boolean }
+export type StandInOptions = { openThrows?: boolean; cli?: CliVersion }
 
 export const standIns = (on: On, options: StandInOptions = {}) => {
   const seen = {
@@ -104,8 +104,15 @@ export const oneInProgress: Route[] = [
 /** The fake of the test now running: startSession waits on its watch. */
 let current: FakeBacklog | undefined
 
-export const world = (on: On, routes: Route[] = oneInProgress, options: StandInOptions = {}) => {
-  const fake = fakeBacklog(on, routes)
+/** The usual world on a given CLI version. */
+export const oneInProgressOn = (cli: CliVersion): Route[] => [
+  ['task list --json', ok(jsonOf(cli, 'task-list.one-in-progress.json'))],
+  ['task BACK-1 --json', ok(jsonOf(cli, 'task.BACK-1.json'))],
+]
+
+export const world = (on: On, routes?: Route[], options: StandInOptions = {}) => {
+  const cli = options.cli ?? '1.57.4'
+  const fake = createFakeBacklog(cli)(on, routes ?? (cli === '1.57.4' ? oneInProgress : oneInProgressOn(cli)))
   current = fake
 
   return { fake, seen: standIns(on, options) }

@@ -1,0 +1,80 @@
+{
+  "project": ".",
+  "treePath": ".",
+  "schemaVersion": 2,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-2",
+    "title": "Root only task",
+    "status": "To Do",
+    "archived": false,
+    "type": null,
+    "priority": null,
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 0,
+    "acceptanceCriteriaCount": 0,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 2000,
+    "createdAt": "2026-12-20T19:01:00Z",
+    "updatedAt": null,
+    "dueDate": null,
+    "isReady": true,
+    "needsFeedback": false,
+    "path": "backlog/tasks/back-2 - Root-only-task.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-2",
+      "nodes": [
+        {
+          "id": "BACK-2",
+          "title": "Root only task",
+          "status": "To Do",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": true,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "decisions": [],
+    "resolvedDecisions": [],
+    "decisionNotices": [],
+    "subtasks": [],
+    "acceptanceCriteria": [],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": null,
+    "comments": [],
+    "questions": [],
+    "finalSummary": null,
+    "workflowHistory": [
+      {
+        "at": "2026-12-20T19:01:00Z",
+        "from": null,
+        "status": "To Do",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      }
+    ]
+  }
+}
