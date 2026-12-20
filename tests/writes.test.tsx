@@ -1,9 +1,16 @@
 // TASK-30: one queue for the mod's edits, 2.0's lock refusal retried, the
 // landed-line check on 1.57.4, and a collapse that never loses a report.
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { json, ok } from './support/fake-backlog.ts'
 import { endSession, passCollapseWait, sleep, startSession, waitFor, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const report = (input: Record<string, unknown>) => ($call: { tool: { call: (e: never) => Promise<unknown> } }) => $call.tool.call({ tool: TOOL, ...input } as never)
@@ -111,4 +118,6 @@ test('TASK-30 AC 4: the collapse waits before writing, reading the task again fi
 
   expect(reads()).toBeGreaterThan(readsBefore)
   expect(fake.edits().filter(argv => argv.includes('--notes')).length).toBe(1)
+})
+
 })

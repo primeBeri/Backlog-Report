@@ -1,25 +1,22 @@
-// The compatibility check (PRD NFR, release AC 7): JSON from any CLI other
-// than the one the mod was tested with is refused rather than drawn wrongly.
-import { BACKLOG_CLI_VERSION, EXPECTED_SCHEMA_VERSION } from './version.ts'
+// The compatibility check (PRD NFR, release AC 7; decision-10): JSON whose
+// schemaVersion is not the one the detected CLI major version emits is
+// refused rather than drawn wrongly.
+import { SUPPORTED_TEXT, V1_PROFILE, type CliProfile } from './cli-version.ts'
 
 export type SchemaProblem = { code: 'schema' | 'bad-json'; message: string }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-/** Undefined when `value` is backlog JSON of the expected schemaVersion and kind; otherwise why not. */
-export const schemaProblem = (value: unknown, kind: 'task-view' | 'task-list'): SchemaProblem | undefined => {
+/** Undefined when `value` is backlog JSON of the schemaVersion `cli` emits, and of the kind asked; otherwise why not. */
+export const schemaProblem = (value: unknown, kind: 'task-view' | 'task-list', cli: CliProfile = V1_PROFILE): SchemaProblem | undefined => {
   if (!isObject(value)) return { code: 'bad-json', message: 'The backlog CLI did not answer with a JSON object.' }
-  if (value.schemaVersion !== EXPECTED_SCHEMA_VERSION) {
+  if (value.schemaVersion !== cli.schema) {
     const found = JSON.stringify(value.schemaVersion ?? null)
-    const install = `npm install -g backlog.md@${BACKLOG_CLI_VERSION}`
-    const understood = `backlog-report understands schemaVersion ${EXPECTED_SCHEMA_VERSION} (backlog.md ${BACKLOG_CLI_VERSION})`
-    // backlog.md 2.0 (schemaVersion 2) upgrades a project's files on its first command, so going back
-    // starts with a look at what it changed.
-    const message = typeof value.schemaVersion === 'number' && value.schemaVersion >= 2
-      ? `The backlog CLI answered with schemaVersion ${found}, from backlog.md 2.0 or later, which is not supported yet: ${understood}. backlog.md 2.0 upgrades a project's files on its first command, so check git status before going back. To go back to backlog.md ${BACKLOG_CLI_VERSION}: ${install}`
-      : `The backlog CLI answered with schemaVersion ${found}, but ${understood}. Install backlog.md ${BACKLOG_CLI_VERSION}: ${install}`
 
-    return { code: 'schema', message }
+    return {
+      code: 'schema',
+      message: `The backlog CLI (backlog.md ${cli.version}) answered with schemaVersion ${found}, but backlog.md ${cli.major}.x answers with schemaVersion ${cli.schema}: ${SUPPORTED_TEXT}. Check that only one backlog is on PATH (backlog --version) and that the project's files match it; backlog.md 2.x upgrades a project's files on its first command, so check git status before going back.`,
+    }
   }
   if (value.kind !== kind) return { code: 'bad-json', message: `The backlog CLI answered with "${String(value.kind)}" where "${kind}" was expected.` }
   const body = kind === 'task-view' ? value.task : value.tasks

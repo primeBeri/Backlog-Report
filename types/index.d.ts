@@ -26,7 +26,7 @@ export type BacklogReportView =
   | { kind: 'loading' }
   | { kind: 'empty'; message: string }
   | { kind: 'task'; vm: BacklogReportTaskView }
-  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'timeout' | 'watch-failed' | 'schema' | 'bad-json'; message: string }
+  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'timeout' | 'watch-failed' | 'schema' | 'bad-json' | 'unsupported'; message: string }
 
 export type BacklogReportPinned = string | null
 
@@ -49,6 +49,8 @@ declare module 'claude-code' {
       now: number
       /** Tasks seen In Progress this session, each with its status at the last refresh (TASK-21 trigger). */
       watched: Record<string, string>
+      /** backlog.md 2.x upgrade notices already shown as a toast this session (TASK-32). */
+      notices: string[]
     }
   }
 }

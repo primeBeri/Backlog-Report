@@ -1,10 +1,18 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { elapsedFor, formatElapsed, spellStart } from '../hooks/lib/elapsed.ts'
 import { buildPaneTree, type PaneNode } from '../hooks/lib/pane-tree.ts'
-import { compactViewModel, toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
+import { compactViewModel, toViewModel as toViewModelFor, type TaskView } from '../hooks/lib/view-model.ts'
 import { json, liveTaskJson } from './support/fake-backlog.ts'
 import { endSession, paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
+const toViewModel = (json: unknown) => toViewModelFor(json, PROFILE)
 
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi).getTime()
 const MIN = 60_000
@@ -107,4 +115,6 @@ test('TASK-18 AC 4: on the mocked clock the minute tick moves the elapsed time o
   expect(seen.modelCalls).toBe(0)
   await ui.unmount()
   await endSession($)
+})
+
 })

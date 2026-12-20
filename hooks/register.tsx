@@ -7,6 +7,7 @@ import type { EngineInterface, Register, RenderElement, Timer } from 'claude-cod
 import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts'
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { createWriteQueue, hasLine } from './lib/write-queue.ts'
+import { profileOf, type CliProfile } from './lib/cli-version.ts'
 import { planCollapse, statusMoves } from './lib/collapse.ts'
 import { findDirectCli } from './lib/direct-cli.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
@@ -60,8 +61,9 @@ const statusAtom = atom({ plugin: 'backlog-report', key: 'status' } as const, nu
 const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as const, null)
 const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
+const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-3' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-4' })
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
@@ -75,7 +77,45 @@ const clientFor = ($: $): BacklogClient =>
     direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))),
     queue: writes,
     wait: ms => $.clock.sleep(ms),
+    onNotice: line => void noticeOnce($, line).catch(() => {}),
   })
+
+/** B5 (decision-9 D3): the upgrade notice of backlog.md 2.x, as one toast per notice per session. */
+async function noticeOnce($: $, line: string): Promise<void> {
+  let fresh = false
+  await update($, noticesAtom, seen => {
+    fresh = !seen.includes(line)
+
+    return fresh ? [...seen, line] : seen
+  })
+  if (fresh) $.ui.toast(`backlog.md upgraded this project's Backlog.md files: "${line}". Review the change with git status and commit it.`)
+}
+
+type Detected = { ok: true; cli: CliProfile } | { ok: false; state: PaneState }
+
+/**
+ * TASK-32 (decision-10): one `backlog --version` for the module's life,
+ * awaited by every refresh (session.start, /report, Retry, the watch's
+ * values), the collapse and report_progress, so none of them races it. A
+ * failure is not kept: the next call asks again. Retry always asks again.
+ */
+let detected: Promise<Detected> | undefined
+
+function detect($: $): Promise<Detected> {
+  detected ??= (async (): Promise<Detected> => {
+    const got = await clientFor($).version()
+    if (!got.ok) return { ok: false, state: { kind: 'error', code: got.error.code, message: got.error.message } }
+    const profile = profileOf(got.value)
+
+    return profile.ok ? { ok: true, cli: profile.profile } : { ok: false, state: { kind: 'error', code: 'unsupported', message: profile.message } }
+  })()
+  const mine = detected
+  void mine.then(found => {
+    if (!found.ok && detected === mine) detected = undefined
+  })
+
+  return mine
+}
 
 /** `$.process.spawn` as the watcher takes it: return() ends the child at once. */
 const spawnFor =
@@ -156,7 +196,10 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   const mine = generation
   const pinned = await read($, pinnedAtom)
   const lastActive = await read($, lastActiveAtom)
-  const { state, tasks } = await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, ...(list === undefined ? {} : { list }) })
+  const found = await detect($)
+  const { state, tasks } = found.ok
+    ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, cli: found.cli, ...(list === undefined ? {} : { list }) })
+    : { state: found.state, tasks: null }
   if (mine === generation) {
     // FR-12: remember the task last shown In Progress, so its Done card can follow.
     if (state.kind === 'task' && sameStatus(state.vm.header.status, inProgress)) await update($, lastActiveAtom, () => state.vm.header.id)
@@ -191,12 +234,14 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
  */
 async function collapseOnce($: $, id: string): Promise<void> {
   const client = clientFor($)
+  const found = await detect($)
+  if (!found.ok) return
   const first = await client.getTask(id)
-  const planned = first.ok ? planCollapse(first.value) : undefined
+  const planned = first.ok ? planCollapse(first.value, found.cli) : undefined
   if (!planned) return
   await $.clock.sleep(COLLAPSE_WAIT_MS)
   const fresh = await client.getTask(id)
-  const plan = fresh.ok ? planCollapse(fresh.value) : undefined
+  const plan = fresh.ok ? planCollapse(fresh.value, found.cli) : undefined
   if (!plan) return
   if (JSON.stringify(plan.args) !== JSON.stringify(planned.args)) {
     $.ui.toast(`backlog-report left the report log of ${id} as it is: its notes changed while the collapse waited.`)
@@ -274,6 +319,9 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   const problem = reportProblem(input)
   if (problem) return { deny: `report_progress: ${problem}` }
   const report = input as Report
+  // The CLI version decides the argv and the JSON to expect (TASK-32): known before the edit.
+  const found = await detect($)
+  if (!found.ok) return { deny: `report_progress: ${found.state.kind === 'error' ? found.state.message : 'the backlog CLI could not be identified.'}` }
   const now = await $.clock.now()
   const args = buildEditArgs(report, () => new Date(now))
   const edited = await clientFor($).edit(args)
@@ -310,7 +358,7 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
         deny: `report_progress: the edit to ${id} exited without an error, but its line is not in the task's notes now: another edit to ${id} at the same moment may have overwritten it. Call report_progress again with the same input. Line: ${line}`,
       }
     }
-    progress = ` ${progressFrom(fresh.ok ? fresh.value : undefined, id, state) ?? ''}`.trimEnd()
+    progress = ` ${progressFrom(fresh.ok ? fresh.value : undefined, id, state, found.cli) ?? ''}`.trimEnd()
   } catch {
     // Progress is a courtesy in the answer.
   }
@@ -320,8 +368,8 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
 }
 
 /** "2 / 5 AC." for the reported task, from its fresh JSON, else from the pane when it shows that task. */
-function progressFrom(json: unknown, id: string, state: PaneState): string | undefined {
-  const read = json === undefined ? undefined : toViewModel(json)
+function progressFrom(json: unknown, id: string, state: PaneState, cli: CliProfile): string | undefined {
+  const read = json === undefined ? undefined : toViewModel(json, cli)
   const vm = read?.kind === 'task' ? read : state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
 
   return vm?.progress ? `${vm.progress.label} AC.` : undefined
@@ -329,6 +377,8 @@ function progressFrom(json: unknown, id: string, state: PaneState): string | und
 
 /** Retry restarts the watch by the same rule session.start uses (shouldWatch). */
 async function retry($: $): Promise<void> {
+  // The CLI may have been installed or changed since: ask its version again.
+  detected = undefined
   await update($, viewAtom, (): PaneState => LOADING)
   const state = await refresh($)
   if (shouldWatch(state)) startWatching($)

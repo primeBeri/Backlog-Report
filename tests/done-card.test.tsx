@@ -1,11 +1,19 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { buildPaneTree, type PaneNode } from '../hooks/lib/pane-tree.ts'
 import { selectActiveTask, type TaskSummary } from '../hooks/lib/select-active-task.ts'
 import { statusLine } from '../hooks/lib/status-line.ts'
-import { toViewModel } from '../hooks/lib/view-model.ts'
+import { toViewModel as toViewModelFor } from '../hooks/lib/view-model.ts'
 import { json, ok, type Route } from './support/fake-backlog.ts'
 import { endSession, paneTarget, startSession, SURFACES, textsOf, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
+const toViewModel = (json: unknown) => toViewModelFor(json, PROFILE)
 
 const SUMMARY = 'Login form added: validation, masking, error messages and a stored session.'
 const PLACEHOLDER = 'No final summary was written.'
@@ -153,4 +161,6 @@ test('TASK-19 AC 3: a Done task with no final summary shows a placeholder', asyn
     expect(texts).toContain(PLACEHOLDER)
     await ui.unmount()
   }
+})
+
 })

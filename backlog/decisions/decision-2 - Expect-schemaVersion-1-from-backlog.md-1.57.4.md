@@ -1,5 +1,6 @@
 ---
-updated_date: '2026-12-18T23:48:36Z'
+superseded_by: decision-10
+updated_date: '2026-12-20T19:11:36Z'
 id: decision-2
 title: Expect schemaVersion 1 from backlog.md 1.57.4
 date: '2026-12-18T23:48:31Z'

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:09Z'
-updated_date: '2026-12-20T19:05:50Z'
+updated_date: '2026-12-20T19:05:52Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -49,16 +49,19 @@ D1 (decision-9) makes v0.3 support backlog.md 1.57.4 and 2.0 side by side, so th
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-- [2026-12-20 18:57] working · Installing 2.0 into its own prefix
-
 Recording: backlog.md 2.0.0 is still the newest 2.0.x on npm (2026-12-20). The recorder ran twice (the first run showed 'config set definitionOfDone' is refused in 2.0.0, so the script now writes definition_of_done into the scratch config). 90 files recorded; the candidate set from the review was used only for upgrade.legacy-data.stderr (marked derived, path neutralised), because this run's legacy project had no data to move. Every recorded file was checked for personal paths (none). Two new 1.57.4 files (edit.unknown-flag.*, global.unknown-option.*) were recorded with the global 1.57.4 in an empty C:\temp folder. .gitattributes keeps backlog-2.0.0 byte for byte.
 Fake: edits() keeps its meaning; a new applied() lists only the edits the CLI accepted, which is what liveTask replays (a refused edit changes nothing, as on the real CLIs). liveTaskJson also applies -s (and marks the task's own dependency-graph node completed on Done) and --check-dod. lock() throws on the 1.57.4 fake.
 check-adapter: verified by adding hooks/lib/probe-sub/bad.ts importing claude-code (exit 1, named the file), then removing it (exit 0).
 AC 7: git diff shows no existing test file changed (fake-backlog.test.ts only gained tests). npm test 183 pass / 0 fail; npm run build exit 0 with the type check.
+
+- [2026-12-20 19:05] done · Finished and verified — 183 tests pass, build passes
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Added the second CLI version to the test kit. tests/fixtures/backlog-2.0.0/ holds 90 files recorded from backlog.md 2.0.0 by the new scripts/record-fixtures.mjs (which refuses to run inside the repository and commits each scratch project before touching it), mirroring the 1.57.4 scenario plus the 2.0-only cases: the file lock, DoD with project defaults, questions, archived tasks, a two-project workspace root and the accidental workspace root (B3); its README tabulates every difference from 1.57.4, including Done not refused with open DoD (B7). gen-fixtures now reads every backlog-*/ folder and keys by version and file name; createFakeBacklog(version) models --version, comma --check-ac (2.0), the Done refusal with open AC (2.0), the lock refusal (2.0), unknown flags and the global --project; the fake watch can push stderr; check-adapter walks subfolders. Existing tests pass unchanged on the 1.57.4 fake. 183 tests pass; build passes.
+
+Report log, collapsed by backlog-report: 1 report at 2026-12-20 18:57.
+- Installing 2.0 into its own prefix
 <!-- SECTION:FINAL_SUMMARY:END -->

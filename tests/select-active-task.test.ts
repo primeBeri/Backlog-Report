@@ -1,7 +1,14 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { selectActiveTask, type TaskSummary } from '../hooks/lib/select-active-task.ts'
 import { json } from './support/fake-backlog.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const tasksOf = (name: Parameters<typeof json>[0]): TaskSummary[] => JSON.parse(json(name)).tasks
 
@@ -57,4 +64,6 @@ test('selectActiveTask: the In Progress status name is configurable and defaults
   expect(selectActiveTask(tasks, null)).toEqual({ kind: 'task', taskId: 'BACK-1' })
   expect(selectActiveTask(tasks, null, 'Doing')).toEqual({ kind: 'task', taskId: 'BACK-2' })
   expect(selectActiveTask(tasks, null, 'doing')).toEqual({ kind: 'task', taskId: 'BACK-2' })
+})
+
 })

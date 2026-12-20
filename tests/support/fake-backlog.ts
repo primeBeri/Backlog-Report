@@ -10,7 +10,11 @@
 // refuse flags their `task edit` does not know. See the fixture READMEs.
 import type { On } from 'claude-code'
 
+import { V1_PROFILE, V2_PROFILE, type CliProfile } from '../../hooks/lib/cli-version.ts'
 import { FIXTURES, type CliVersion, type FixtureKey, type FixtureName } from '../fixtures/fixtures.generated.ts'
+
+/** The profile the mod detects for a recorded CLI version. */
+export const cliProfileOf = (version: CliVersion): CliProfile => (version === '2.0.0' ? V2_PROFILE : V1_PROFILE)
 
 export type { CliVersion } from '../fixtures/fixtures.generated.ts'
 
@@ -21,8 +25,15 @@ export type Route = [match: string | ((args: readonly string[]) => boolean), rep
 
 export const ok = (stdout: string): CliReply => ({ exitCode: 0, stdout, stderr: '' })
 
+/** The CLI version the fixture helpers read when none is named: 1.57.4, or the one forEachCli is running. */
+let currentCli: CliVersion = '1.57.4'
+export const useCli = (version: CliVersion): void => {
+  currentCli = version
+}
+export const activeCli = (): CliVersion => currentCli
+
 /** A recorded file of a CLI version (1.57.4 when not named). */
-export const fixture = (name: string, version: CliVersion = '1.57.4'): string => {
+export const fixture = (name: string, version: CliVersion = currentCli): string => {
   const text = (FIXTURES as Record<string, string>)[`${version}/${name}`]
   if (text === undefined) throw new Error(`no fixture ${version}/${name}`)
 
@@ -30,14 +41,21 @@ export const fixture = (name: string, version: CliVersion = '1.57.4'): string =>
 }
 
 /** The recorded stdout, stderr and exit code of a fixture group such as `no-project.task-list`. */
-export const recorded = (base: string, version: CliVersion = '1.57.4'): CliReply => ({
+export const recorded = (base: string, version: CliVersion = currentCli): CliReply => ({
   exitCode: Number(fixture(`${base}.exitcode`, version).trim()),
   stdout: fixture(`${base}.stdout`, version),
   stderr: fixture(`${base}.stderr`, version),
 })
 
-/** A recorded 1.57.4 JSON file, by name. */
-export const json = (name: FixtureName): string => FIXTURES[`1.57.4/${name}` as FixtureKey]
+/** A recorded JSON file, by name: 1.57.4's, or the version forEachCli is running. */
+export const json = (name: FixtureName | FixtureName<'2.0.0'>): string => fixture(name, currentCli)
+
+/** A recorded JSON file of the active version with its schemaVersion replaced (the derived wrong-version files, for either version). */
+export const withSchema = (name: FixtureName | FixtureName<'2.0.0'>, schemaVersion: unknown): string =>
+  JSON.stringify({ ...(JSON.parse(json(name)) as object), schemaVersion }, null, 2)
+
+/** A schemaVersion the active CLI version does not emit: 2 for 1.57.4, 1 for 2.0.0. */
+export const otherSchema = (): number => (currentCli === '2.0.0' ? 1 : 2)
 
 /** A recorded JSON file of any CLI version. */
 export const jsonOf = <V extends CliVersion>(version: V, name: FixtureName<V>): string => FIXTURES[`${version}/${name}` as FixtureKey]
@@ -163,7 +181,7 @@ type TaskShape = {
  * null; appends join with a blank line). A 2.x global `--project <id>` is
  * read before `task`; `project` picks the edits sent to that project.
  */
-export const liveTaskJson = (base: string, edits: readonly (readonly string[])[], id: string, version: CliVersion = '1.57.4', project?: string): string => {
+export const liveTaskJson = (base: string, edits: readonly (readonly string[])[], id: string, version: CliVersion = currentCli, project?: string): string => {
   const view = JSON.parse(fixture(base, version)) as { task: TaskShape }
   const task = view.task
   for (const raw of edits) {

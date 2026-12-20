@@ -1,10 +1,18 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { needsYouChange } from '../hooks/lib/needs-you.ts'
-import { toViewModel } from '../hooks/lib/view-model.ts'
+import { toViewModel as toViewModelFor } from '../hooks/lib/view-model.ts'
 import type { PaneState } from '../hooks/lib/pane-state.ts'
 import { json, liveTaskJson } from './support/fake-backlog.ts'
 import { paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
+const toViewModel = (json: unknown) => toViewModelFor(json, PROFILE)
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const report = (input: Record<string, unknown>) => ({ tool: TOOL, ...input }) as never
@@ -107,4 +115,6 @@ test('a blocked line written with the CLI directly also raises the banner and on
   await ui.unmount()
   expect(seen.toasts).toEqual(['BACK-1 needs you: blocked — need prod credentials'])
   expect(json('task.BACK-1.json')).not.toContain('need prod credentials')
+})
+
 })

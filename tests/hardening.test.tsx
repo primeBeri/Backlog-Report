@@ -1,11 +1,18 @@
 // TASK-29: the watch-failure, tool-result and session-start paths.
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { JsonStreamReader, MAX_VALUE_CHARS } from '../hooks/lib/json-stream.ts'
 import { startWatch, STDERR_KEEP, type SpawnCli, type WatchFailure, type WatchPiece } from '../hooks/lib/watcher.ts'
 import { shouldWatch } from '../hooks/lib/watch-rule.ts'
 import { json, ok, recorded } from './support/fake-backlog.ts'
 import { endSession, passCollapseWait, paneTarget, settleStartup, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const BLOCKED = '- [2026-12-18 14:30] blocked · Deploying — the staging key expired, please renew it'
@@ -139,7 +146,7 @@ test('TASK-29 AC 6: one rule says when to start the watch, for session.start, Re
   expect(shouldWatch({ kind: 'empty', message: 'x' })).toBe(true)
   expect(shouldWatch({ kind: 'error', code: 'failed', message: 'x' })).toBe(true)
   expect(shouldWatch({ kind: 'error', code: 'schema', message: 'x' })).toBe(true)
-  for (const code of ['cli-missing', 'no-project', 'timeout'] as const) expect(shouldWatch({ kind: 'error', code, message: 'x' })).toBe(false)
+  for (const code of ['cli-missing', 'no-project', 'timeout', 'unsupported'] as const) expect(shouldWatch({ kind: 'error', code, message: 'x' })).toBe(false)
 
   // A failed read: session.start starts the watch, and so does Retry (it did not before).
   const { fake, seen } = world(on, [['task list --json', { exitCode: 1, stdout: '', stderr: 'disk hiccup\n' }]])
@@ -212,3 +219,5 @@ test('TASK-29 AC 7: the refused-move test can fail: an accepted move to Done col
   expect(collapses().length).toBe(1)
 })
 
+
+})

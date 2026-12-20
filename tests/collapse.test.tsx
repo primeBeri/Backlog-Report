@@ -1,9 +1,17 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
-import { logDigest, planCollapse, splitNotes, statusMoves } from '../hooks/lib/collapse.ts'
+import { logDigest, planCollapse as planCollapseFor, splitNotes, statusMoves } from '../hooks/lib/collapse.ts'
 import { allLogEntries } from '../hooks/lib/parse-log.ts'
-import { json, liveTaskJson, ok, recorded, SHIM_CLI } from './support/fake-backlog.ts'
+import { json, liveTaskJson, ok, recorded, SHIM_CLI, withSchema } from './support/fake-backlog.ts'
 import { endSession, passCollapseWait, paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
+const planCollapse = (json: unknown) => planCollapseFor(json, PROFILE)
 
 const RECORDED_NOTES = (JSON.parse(json('task.BACK-1.json')) as { task: { implementationNotes: string } }).task.implementationNotes
 const SUMMARY = 'Login form added: validation, masking, error messages and a stored session.'
@@ -68,7 +76,7 @@ test('TASK-21 AC 4: no plan unless the CLI shows the task completed, and none wi
   expect(planCollapse(JSON.parse(json('task.BACK-3.done-no-summary.json')))).toBeUndefined()
   const collapsed = liveTaskJson('task.BACK-1.done.json', [COLLAPSE_EDIT], 'BACK-1')
   expect(planCollapse(JSON.parse(collapsed))).toBeUndefined()
-  expect(planCollapse(JSON.parse(json('task.BACK-1.unknown-schema.json')))).toBeUndefined()
+  expect(planCollapse(JSON.parse(withSchema('task.BACK-1.json', 99)))).toBeUndefined()
   expect(planCollapse('nonsense')).toBeUndefined()
 })
 
@@ -141,7 +149,8 @@ test('TASK-21 AC 3: every write goes through `backlog task edit`, and the mod ne
   await passCollapseWait(seen)
   await endSession($)
 
-  const reads = (argv: string[]) => argv.at(-1) === '--json' || (argv[2] === 'list' && argv.includes('--watch'))
+  // Reads: JSON, the watch, and (since TASK-32) the one `backlog --version`.
+  const reads = (argv: string[]) => argv.at(-1) === '--json' || (argv[2] === 'list' && argv.includes('--watch')) || argv.join(' ') === 'backlog --version'
   const writes = fake.calls.filter(argv => !reads(argv))
   expect(writes.length).toBe(2)
   expect(writes.every(argv => argv[0] === 'backlog' && argv[1] === 'task' && argv[2] === 'edit')).toBe(true)
@@ -259,4 +268,6 @@ test('TASK-21 AC 1, AC 3: on Windows, where backlog is an npm .cmd shim that ref
   expect(fake.calls.filter(argv => argv[0] === 'node' && argv[2] === 'task')).toEqual([['node', SHIM_CLI, ...COLLAPSE_EDIT.slice(1)]])
   expect(liveTask(fake).implementationNotes).toBe(KEPT)
   expect(liveTask(fake).finalSummary).toBe(`${SUMMARY}\n\n${DIGEST}`)
+})
+
 })

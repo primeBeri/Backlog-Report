@@ -2,6 +2,7 @@
 // written by the tool, by Claude using the CLI or by a person looks the same.
 import { spellStart } from './elapsed.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
+import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
 
 export type Header = { id: string; title: string; status: string; priority: string | null }
@@ -66,8 +67,8 @@ const needsYouOf = (current: LogEntry | undefined): NeedsYou | null =>
     : null
 
 /** Builds the pane's view model from `backlog task <id> --json` output (parsed). */
-export const toViewModel = (json: unknown): ViewModel => {
-  const problem = schemaProblem(json, 'task-view')
+export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewModel => {
+  const problem = schemaProblem(json, 'task-view', cli)
   if (problem) return { kind: 'error', ...problem }
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)

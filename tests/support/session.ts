@@ -5,7 +5,7 @@ import { mock, type Engine } from 'claude-code/testing'
 
 import type { PaneState } from '../../hooks/lib/pane-state.ts'
 import { shouldWatch } from '../../hooks/lib/watch-rule.ts'
-import { createFakeBacklog, json, jsonOf, ok, type CliVersion, type FakeBacklog, type Route } from './fake-backlog.ts'
+import { activeCli, createFakeBacklog, json, jsonOf, ok, type CliVersion, type FakeBacklog, type Route } from './fake-backlog.ts'
 
 declare const setTimeout: (run: () => void, ms: number) => unknown
 
@@ -95,7 +95,7 @@ export const standIns = (on: On, options: StandInOptions = {}) => {
   return seen
 }
 
-/** The usual world: one task In Progress (BACK-1 at 2 / 5). */
+/** The usual world: one task In Progress (BACK-1 at 2 / 5), on 1.57.4. */
 export const oneInProgress: Route[] = [
   ['task list --json', ok(json('task-list.one-in-progress.json'))],
   ['task BACK-1 --json', ok(json('task.BACK-1.json'))],
@@ -111,8 +111,8 @@ export const oneInProgressOn = (cli: CliVersion): Route[] => [
 ]
 
 export const world = (on: On, routes?: Route[], options: StandInOptions = {}) => {
-  const cli = options.cli ?? '1.57.4'
-  const fake = createFakeBacklog(cli)(on, routes ?? (cli === '1.57.4' ? oneInProgress : oneInProgressOn(cli)))
+  const cli = options.cli ?? activeCli()
+  const fake = createFakeBacklog(cli)(on, routes ?? oneInProgressOn(cli))
   current = fake
 
   return { fake, seen: standIns(on, options) }
@@ -184,3 +184,30 @@ export const waitFor = async (check: () => boolean | Promise<boolean>, ms = 2000
 /** The shown text of every element of a type in a mounted pane. */
 export const textsOf = async (ui: { findAll: (q: { type: string }) => Promise<readonly { text?: string }[]> }, type = 'Text') =>
   (await ui.findAll({ type })).map(found => found.text ?? '')
+
+// TASK-32 AC 5: the main suites run once per recorded CLI version.
+import { test as kitTest } from 'claude-code/testing'
+import { CLI_VERSIONS } from '../fixtures/fixtures.generated.ts'
+import { useCli } from './fake-backlog.ts'
+
+/**
+ * Registers a suite once per recorded CLI version: each test's name starts
+ * with `[<version>]`, and while it registers and runs, the fixture helpers
+ * (json, recorded, fixture, liveTaskJson) and world() read that version.
+ */
+export const forEachCli = (suite: (cli: CliVersion, test: typeof kitTest) => void) => {
+  for (const cli of CLI_VERSIONS) {
+    useCli(cli)
+    const test = ((name: string, ...rest: unknown[]) => {
+      const body = rest.at(-1) as (...args: unknown[]) => unknown
+      const run = async (...args: unknown[]) => {
+        useCli(cli)
+        return body(...args)
+      }
+
+      return (kitTest as (...args: unknown[]) => unknown)(`[${cli}] ${name}`, ...rest.slice(0, -1), run)
+    }) as unknown as typeof kitTest
+    suite(cli, test)
+  }
+  useCli('1.57.4')
+}

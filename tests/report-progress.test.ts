@@ -1,7 +1,14 @@
-import { expect, test } from 'claude-code/testing'
+import { expect } from 'claude-code/testing'
 
 import { json, ok, recorded } from './support/fake-backlog.ts'
 import { paneTarget, progressText, startSession, waitFor, world } from './support/session.ts'
+import { forEachCli } from './support/session.ts'
+import { cliProfileOf } from './support/fake-backlog.ts'
+
+// TASK-32 AC 5: every test here runs on the 1.57.4 and the 2.0.0 fixtures.
+forEachCli((CLI, test) => {
+const PROFILE = cliProfileOf(CLI)
+void PROFILE
 
 const TOOL = 'mcp__backlog-report__report_progress'
 // The stand-ins' mocked clock reads 18 Dec 2026 15:00 local time (NOW).
@@ -162,4 +169,6 @@ test('the result gives the reported task\'s own AC progress, even when the pane 
 
   expect(JSON.stringify(result)).toContain('Reported on BACK-3. 0 / 1 AC.')
   expect(JSON.stringify(result)).not.toContain('2 / 5')
+})
+
 })

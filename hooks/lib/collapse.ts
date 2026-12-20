@@ -4,6 +4,7 @@
 // stays as written. The write is one `backlog task edit`, which 1.57.4
 // applies all or nothing.
 import { allLogEntries, parseLogLine, type LogEntry } from './parse-log.ts'
+import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem } from './schema.ts'
 import type { TaskSummary } from './select-active-task.ts'
 import { toViewModel } from './view-model.ts'
@@ -77,9 +78,9 @@ export const logDigest = (entries: readonly LogEntry[]): string => {
  * `backlog task <id> --json` output; undefined unless the JSON is the
  * expected schema, the CLI shows the task completed, and a log line is left.
  */
-export const planCollapse = (json: unknown): CollapsePlan | undefined => {
-  if (schemaProblem(json, 'task-view')) return undefined
-  const vm = toViewModel(json)
+export const planCollapse = (json: unknown, cli: CliProfile = V1_PROFILE): CollapsePlan | undefined => {
+  if (schemaProblem(json, 'task-view', cli)) return undefined
+  const vm = toViewModel(json, cli)
   if (vm.kind !== 'task' || !vm.done) return undefined
   const task = (json as { task: { id: string; implementationNotes?: string | null } }).task
   const { kept, entries } = splitNotes(task.implementationNotes)
