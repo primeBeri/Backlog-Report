@@ -9,6 +9,8 @@ import { schemaProblem, type SchemaProblem } from './schema.ts'
 export type Header = { id: string; title: string; status: string; priority: string | null; project?: { id: string; name: string } }
 export type Progress = { checked: number; total: number; label: string }
 export type NeedsYou = { state: 'blocked' | 'awaiting-approval'; reason: string }
+/** FR-13 (TASK-23): one Definition of Done item, as both CLIs give it. */
+export type DodItem = { index: number; text: string; checked: boolean }
 /**
  * FR-12: the task is in its final status; summary null when none was written.
  * `archived`: backlog.md 2.x moved it into completed/ (B8, TASK-33): the card
@@ -30,10 +32,12 @@ export type TaskView = {
   done?: Done
   /** FR-11: the current spell's first log entry, when there is one (decision-4). */
   spellStart?: string
+  /** FR-13: the Definition of Done items, present only when the task has any. */
+  dod?: DodItem[]
 }
 export type ErrorView = { kind: 'error' } & SchemaProblem
 export type ViewModel = TaskView | ErrorView
-export type CompactView = Omit<TaskView, 'log' | 'spellStart'> | ErrorView
+export type CompactView = Omit<TaskView, 'log' | 'spellStart' | 'dod'> | ErrorView
 
 type TaskJson = {
   id: string
@@ -43,6 +47,7 @@ type TaskJson = {
   acceptanceCriteriaCompleted?: number
   acceptanceCriteriaCount?: number
   acceptanceCriteria?: { checked: boolean }[]
+  definitionOfDone?: { index?: unknown; text?: unknown; checked?: unknown }[]
   implementationNotes?: string | null
   finalSummary?: string | null
   archived?: boolean
@@ -67,6 +72,18 @@ const progressOf = (task: TaskJson): Progress | null => {
   return { checked, total, label: `${checked} / ${total}` }
 }
 
+/** FR-13: well-formed DoD items only, in the CLI's order; undefined with none. */
+const dodOf = (task: TaskJson): DodItem[] | undefined => {
+  const items = (Array.isArray(task.definitionOfDone) ? task.definitionOfDone : []).flatMap((item, at) =>
+    item && typeof item.text === 'string' ? [{ index: typeof item.index === 'number' ? item.index : at + 1, text: item.text, checked: item.checked === true }] : [],
+  )
+
+  return items.length > 0 ? items : undefined
+}
+
+/** FR-13: how many DoD items are open; 0 with none. */
+export const openDod = (vm: { dod?: DodItem[] }): number => (vm.dod ?? []).filter(item => !item.checked).length
+
 const needsYouOf = (current: LogEntry | undefined): NeedsYou | null =>
   current && (current.state === 'blocked' || current.state === 'awaiting-approval')
     ? { state: current.state, reason: current.note || current.step }
@@ -80,6 +97,7 @@ export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewMo
   const log = parseLog(task.implementationNotes)
   const done = doneOf(task)
   const start = spellStart(task.implementationNotes)
+  const dod = dodOf(task)
 
   return {
     kind: 'task',
@@ -90,13 +108,14 @@ export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE): ViewMo
     needsYou: done ? null : needsYouOf(log.current),
     ...(done ? { done } : {}),
     ...(start ? { spellStart: start } : {}),
+    ...(dod ? { dod } : {}),
   }
 }
 
 /** The mobile layout's facts: header, banner and current step. */
 export const compactViewModel = (vm: ViewModel): CompactView => {
   if (vm.kind === 'error') return vm
-  const { log: _log, spellStart: _start, ...compact } = vm
+  const { log: _log, spellStart: _start, dod: _dod, ...compact } = vm
 
   return compact
 }

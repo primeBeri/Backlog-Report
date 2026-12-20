@@ -19,6 +19,7 @@ The fake `backlog` CLI in the tests replays these files by argv (see `tests/supp
 | `task.BACK-1.done.json` | Recorded 2026-12-19 (v0.2): the same task (same notes) after `--check-ac 3 --check-ac 4 --check-ac 5 --final-summary "…" -s Done`: 5 of 5 AC, `finalSummary` set, and its own `dependencyGraph` node `completed: true` |
 | `task.BACK-3.done-no-summary.json` | Recorded 2026-12-19 (v0.2): BACK-3 after `-s Done` with no final summary: `finalSummary: null`, `completed: true` |
 | `task.BACK-1.unknown-schema.json` | *Derived* from `task.BACK-1.json` with `schemaVersion` set to 99 |
+| `task.TASK-2.dod.json` | Recorded 2026-12-20 (v0.3, TASK-23) in a separate scratch project with the default `task` prefix: `task create "Ship report" --ac "Report renders" --dod "Tests pass" --dod "Docs updated"`, then `task edit 2 -s "In Progress" --check-dod 1`. `definitionOfDone` has the same `{index, text, checked}` items as 2.0 |
 
 ## Task lists (`backlog task list --json`)
 

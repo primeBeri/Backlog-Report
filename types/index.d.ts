@@ -21,6 +21,8 @@ export type BacklogReportTaskView = {
   done?: { summary: string | null; archived?: true }
   /** FR-11: the timestamp of the current spell's first log entry, when there is one. */
   spellStart?: string
+  /** FR-13: the Definition of Done items, present only when the task has any. */
+  dod?: { index: number; text: string; checked: boolean }[]
 }
 
 export type BacklogReportView =

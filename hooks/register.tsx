@@ -47,6 +47,7 @@ const REPORT_TOOL = {
       step: { type: 'string', description: 'What you are doing now, in a few words (one line).' },
       note: { type: 'string', description: 'Optional detail; for blocked or awaiting-approval, what you need from the user.' },
       checkAc: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Numbers of acceptance criteria met since the last report.' },
+      checkDod: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Numbers of Definition of Done items met since the last report.' },
       state: { type: 'string', enum: [...REPORT_STATES], description: 'working, blocked, awaiting-approval or done.' },
       project: {
         type: 'string',
@@ -71,7 +72,7 @@ const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 const noticesAtom = atom({ plugin: 'backlog-report', key: 'notices' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-6' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-7' })
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
@@ -460,12 +461,13 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   return { result: `Reported on ${id}${project === undefined ? '' : ` (project ${project})`}.${progress} Logged: ${line}` }
 }
 
-/** "2 / 5 AC." for the reported task, from its fresh JSON, else from the pane when it shows that task. */
+/** "2 / 5 AC." (and "1 / 2 DoD." with DoD items) for the reported task, from its fresh JSON, else from the pane when it shows that task. */
 function progressFrom(json: unknown, id: string, state: PaneState, cli: CliProfile): string | undefined {
   const read = json === undefined ? undefined : toViewModel(json, cli)
   const vm = read?.kind === 'task' ? read : state.kind === 'task' && sameStatus(state.vm.header.id, id) ? state.vm : undefined
+  const parts = [vm?.progress ? `${vm.progress.label} AC.` : undefined, vm?.dod ? `${vm.dod.filter(item => item.checked).length} / ${vm.dod.length} DoD.` : undefined]
 
-  return vm?.progress ? `${vm.progress.label} AC.` : undefined
+  return parts.filter(Boolean).join(' ') || undefined
 }
 
 /**
@@ -541,7 +543,7 @@ export const register: Register = (on, options) => {
   })
 
   on('tool.run', { tool: TOOL }, async ($, e) => {
-    const { taskId, step, note, checkAc, state, project } = e as unknown as Partial<Report>
+    const { taskId, step, note, checkAc, checkDod, state, project } = e as unknown as Partial<Report>
 
     // Nothing may escape as an unhandled failure: a throw before the edit is a deny Claude can read.
     return reportProgress($, {
@@ -550,6 +552,7 @@ export const register: Register = (on, options) => {
       state,
       ...(note === undefined ? {} : { note }),
       ...(checkAc === undefined ? {} : { checkAc }),
+      ...(checkDod === undefined ? {} : { checkDod }),
       ...(project === undefined ? {} : { project }),
     }).catch(thrown => ({
       deny: `report_progress could not run: ${thrown instanceof Error ? thrown.message : String(thrown)}`,

@@ -5,7 +5,7 @@ import { errorCopy } from './error-copy.ts'
 import type { LogEntry } from './parse-log.ts'
 import type { PaneState } from './pane-state.ts'
 import { staleHint } from './stale-hint.ts'
-import type { TaskView } from './view-model.ts'
+import { openDod, type TaskView } from './view-model.ts'
 
 export type PaneAction = 'retry'
 export type PaneNode =
@@ -78,13 +78,27 @@ export const DONE_PLACEHOLDER = 'No final summary was written.'
 export const ARCHIVED_NOTE = 'Archived: read-only. backlog-report writes nothing to an archived task.'
 
 /** FR-12: in place of the step and log once the task is in its final status. */
+/** FR-13: on the Done card, since neither CLI refuses Done while DoD items are open (B7). */
+export const dodLeftOpen = (open: number): string => `${open} DoD ${open === 1 ? 'item' : 'items'} left open`
+
 const doneCard = (vm: TaskView): PaneNode =>
   box(
     { flexDirection: 'column', borderStyle: 'round', borderColor: 'success', paddingX: 1 },
     text('Done', { bold: true, color: 'success' }),
+    openDod(vm) > 0 ? text(dodLeftOpen(openDod(vm)), { color: 'warning' }) : undefined,
     vm.done?.summary ? text(vm.done.summary, { wrap: 'wrap' }) : text(DONE_PLACEHOLDER, { dimColor: true }),
     vm.done?.archived ? text(ARCHIVED_NOTE, { dimColor: true, wrap: 'wrap' }) : undefined,
   )
+
+/** FR-13 (TASK-23): the second checklist, after the AC bar; not drawn when the task has no DoD items. */
+const dodList = (vm: TaskView): PaneNode | undefined =>
+  vm.dod
+    ? box(
+        { flexDirection: 'column' },
+        text(`Definition of Done ${vm.dod.length - openDod(vm)} / ${vm.dod.length}`, { bold: true }),
+        ...vm.dod.map(item => text(`${item.checked ? '[x]' : '[ ]'} ${item.text}`, { ...(item.checked ? { dimColor: true } : {}), wrap: 'truncate-end' })),
+      )
+    : undefined
 
 const log = (vm: TaskView): PaneNode =>
   box(
@@ -114,6 +128,6 @@ export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneCon
 
       return layout === 'compact'
         ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
-        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), log(state.vm))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), dodList(state.vm), log(state.vm))
   }
 }
