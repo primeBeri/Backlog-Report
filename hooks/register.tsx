@@ -17,6 +17,7 @@ import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
+import { shouldWatch } from './lib/watch-rule.ts'
 
 import type { BacklogReportView } from '../types/index.d.ts'
 
@@ -59,13 +60,13 @@ const lastActiveAtom = atom({ plugin: 'backlog-report', key: 'lastActive' } as c
 const nowAtom = atom({ plugin: 'backlog-report', key: 'now' } as const, 0)
 const watchedAtom = atom({ plugin: 'backlog-report', key: 'watched' } as const, {} as Record<string, string>)
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-2' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-3' })
 
 /** The CLI without its cmd.exe shim, looked up once on the first refusal (decision-8). */
 let directCli: Promise<string[] | undefined> | undefined
 
 const clientFor = ($: $): BacklogClient =>
-  createBacklogClient(argv => $.process.run(argv), { direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))) })
+  createBacklogClient((argv, init) => $.process.run(argv, init), { direct: () => (directCli ??= findDirectCli(argv => $.process.run(argv))) })
 
 /** `$.process.spawn` as the watcher takes it: return() ends the child at once. */
 const spawnFor =
@@ -120,6 +121,8 @@ let collapseOn = true
 let watch: Watch | undefined
 let tick: Timer | undefined
 let generation = 0
+/** Bumped by session.start and session.end, so start-up work that outlives its session starts no watch. */
+let sessionCount = 0
 
 /** The time the pane's time-based parts read (decision-5): now, written to $.state. */
 async function stamp($: $): Promise<void> {
@@ -214,12 +217,17 @@ async function announce($: $, state: PaneState): Promise<void> {
 async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing' | 'no-project'; message: string }): Promise<void> {
   // Forget the dead watch, so the next successful refresh starts a new one.
   watch = undefined
-  await update($, viewAtom, (): PaneState => ({ kind: 'error', code: failure.code, message: failure.message }))
+  // A refresh already in flight must not draw over the failure (TASK-29).
+  generation += 1
+  const state: PaneState = { kind: 'error', code: failure.code, message: failure.message }
+  await update($, viewAtom, (): PaneState => state)
+  // No live data: clear the status line entry and any Needs-you marker.
+  await announce($, state)
 }
 
-/** Starts the watch if none is running and the CLI answered. */
+/** Starts the watch if none is running and the state allows one (shouldWatch). */
 function ensureWatching($: $, state: PaneState): void {
-  if (watch === undefined && state.kind !== 'error') startWatching($)
+  if (watch === undefined && shouldWatch(state)) startWatching($)
 }
 
 function startWatching($: $): void {
@@ -250,18 +258,35 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   const edited = await clientFor($).edit(args)
   if (!edited.ok) return { deny: edited.error.message }
 
-  await update($, pinnedAtom, () => report.taskId.trim())
-  const state = await refresh($)
-  ensureWatching($, state)
-  const alreadyOpened = await read($, autoOpenedAtom)
-  if (!alreadyOpened) {
-    await update($, autoOpenedAtom, () => true)
-    await $.ui.open({ id: PANE, title: TITLE })
-  }
+  // The edit has landed: from here on the answer is always the result string,
+  // even if the pane cannot follow (TASK-29), or Claude would report again.
+  const id = report.taskId.trim()
   const line = args.at(-1) ?? ''
-  const progress = ` ${(await progressOf($, report.taskId.trim(), state)) ?? ''}`.trimEnd()
+  let state: PaneState = LOADING
+  try {
+    await update($, pinnedAtom, () => id)
+    state = await refresh($)
+    ensureWatching($, state)
+  } catch {
+    // The task file holds the report; the watch or the next refresh redraws the pane.
+  }
+  try {
+    const alreadyOpened = await read($, autoOpenedAtom)
+    if (!alreadyOpened) {
+      await update($, autoOpenedAtom, () => true)
+      await $.ui.open({ id: PANE, title: TITLE })
+    }
+  } catch {
+    // No surface could place the pane: /report opens it later.
+  }
+  let progress = ''
+  try {
+    progress = ` ${(await progressOf($, id, state)) ?? ''}`.trimEnd()
+  } catch {
+    // Progress is a courtesy in the answer.
+  }
 
-  return { result: `Reported on ${report.taskId.trim()}.${progress} Logged: ${line}` }
+  return { result: `Reported on ${id}.${progress} Logged: ${line}` }
 }
 
 /** "2 / 5 AC." for the reported task: from the pane when it shows that task, else read from the CLI. */
@@ -276,10 +301,11 @@ async function progressOf($: $, id: string, state: PaneState): Promise<string | 
   return vm?.progress ? `${vm.progress.label} AC.` : undefined
 }
 
+/** Retry restarts the watch by the same rule session.start uses (shouldWatch). */
 async function retry($: $): Promise<void> {
   await update($, viewAtom, (): PaneState => LOADING)
   const state = await refresh($)
-  if (state.kind !== 'error') startWatching($)
+  if (shouldWatch(state)) startWatching($)
 }
 
 export const register: Register = (on, options) => {
@@ -291,13 +317,19 @@ export const register: Register = (on, options) => {
     const started = await next(e)
     await $.command.register({ name: 'report', description: 'Show the Task Report pane for the active Backlog.md task', argumentHint: '[task-id]' })
     await $.tool.register(REPORT_TOOL)
-    const state = await refresh($)
-    if (state.kind !== 'error' || state.code === 'schema' || state.code === 'failed') startWatching($)
+    // Not awaited (TASK-29): the session starts at once and the pane fills when the CLI answers.
+    const session = ++sessionCount
+    void refresh($)
+      .then(state => {
+        if (session === sessionCount) ensureWatching($, state)
+      })
+      .catch(() => {})
 
     return started
   })
 
   on('session.end', async ($, e, next) => {
+    sessionCount += 1
     stopWatching()
     stopTicking()
 
@@ -323,7 +355,10 @@ export const register: Register = (on, options) => {
   on('tool.run', { tool: TOOL }, async ($, e) => {
     const { taskId, step, note, checkAc, state } = e as unknown as Partial<Report>
 
-    return reportProgress($, { taskId, step, state, ...(note === undefined ? {} : { note }), ...(checkAc === undefined ? {} : { checkAc }) })
+    // Nothing may escape as an unhandled failure: a throw before the edit is a deny Claude can read.
+    return reportProgress($, { taskId, step, state, ...(note === undefined ? {} : { note }), ...(checkAc === undefined ? {} : { checkAc }) }).catch(thrown => ({
+      deny: `report_progress could not run: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
+    }))
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

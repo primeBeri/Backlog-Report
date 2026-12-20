@@ -43,6 +43,12 @@ const cmdLineEnd = () => new Error('$.process.run(backlog) failed to start: EINV
 const notFound = (argv: readonly string[]) =>
   new Error(`$.process.run(${argv[0]}) failed to start: ENOENT: Command '${argv[0]}' not found or is in an unsafe location`)
 
+/** The engine's refusal when a child outlives `timeoutMs` ("still running" per the API docs). */
+export const timedOut = (argv: readonly string[], ms: number) =>
+  new Error(`$.process.run(${argv[0]}) timed out after ${ms} ms: the command was still running`)
+
+const matches = (match: Route[0], args: readonly string[]) => (typeof match === 'string' ? match === args.join(' ') : match(args))
+
 type Waiter = (piece: { text: string } | { end: number }) => void
 
 /** A watch stream the test feeds piece by piece. */
@@ -145,14 +151,42 @@ export type FakeBacklog = {
    * and `node <SHIM_CLI> ...` runs the CLI itself.
    */
   cmdShim: boolean
+  /** The timeout each run asked for, in call order (undefined for the engine's default). */
+  timeouts: (number | undefined)[]
+  /** Holds every run matching `match` until the returned release is called (a slow CLI). */
+  hold: (match: Route[0]) => (() => void) & { waiting: () => number }
+  /** Runs matching `match` never answer: they reject as the engine does at the run's timeout. */
+  hang: (match: Route[0]) => void
   /** What `$.process.run(argv)` gets: records the argv, then answers it or throws as the engine does. */
-  run: (argv: readonly string[]) => CliReply
+  run: (argv: readonly string[], timeoutMs?: number) => CliReply
   /** What `$.process.spawn({ argv })` streams: records the argv, then the watch's pieces and its exit code. */
   spawn: (argv: readonly string[]) => AsyncIterator<string, number | null>
 }
 
 export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
+  const holds: { match: Route[0]; until: Promise<void>; waiting: number }[] = []
+  const hangs: Route[0][] = []
   const fake: FakeBacklog = {
+    timeouts: [],
+    hold: match => {
+      let release = () => {}
+      const until = new Promise<void>(resolve => {
+        release = resolve
+      })
+      const held = { match, until, waiting: 0 }
+      holds.push(held)
+
+      return Object.assign(
+        () => {
+          holds.splice(holds.indexOf(held), 1)
+          release()
+        },
+        { waiting: () => held.waiting },
+      )
+    },
+    hang: match => {
+      hangs.push(match)
+    },
     calls: [],
     edits: () => fake.calls.filter(argv => !fake.refused.has(argv)).map(asBacklog).filter(argv => argv[1] === 'task' && argv[2] === 'edit'),
     refused: new Set(),
@@ -166,9 +200,11 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
     watch: new FakeWatch(),
     missing: false,
     cmdShim: false,
-    run: argv => {
+    run: (argv, timeoutMs) => {
       const call = [...argv]
       fake.calls.push(call)
+      fake.timeouts.push(timeoutMs)
+      if (argv[0] === 'backlog' && !fake.missing && hangs.some(match => matches(match, argv.slice(1)))) throw timedOut(argv, timeoutMs ?? 30_000)
       if (fake.cmdShim && !fake.missing) {
         if (argv[0] === 'where.exe' && argv[1] === 'backlog') return ok(`${SHIM_DIR}\\backlog\r\n${SHIM_DIR}\\backlog.cmd\r\n`)
         if (argv[0] === 'node' && argv[1] === SHIM_CLI) return answer(asBacklog(argv))
@@ -230,9 +266,15 @@ export const fakeBacklog = (on: On, routes: Route[] = []): FakeBacklog => {
   }
 
   // A command that cannot start: the stand-in refuses the call with the engine's own words.
-  on('process.run', (_, e) => {
+  on('process.run', async (_, e) => {
+    const args = asBacklog(e.argv).slice(1)
+    for (const held of [...holds]) {
+      if (asBacklog(e.argv)[0] !== 'backlog' || !matches(held.match, args)) continue
+      held.waiting += 1
+      await held.until
+    }
     try {
-      return { value: { ...fake.run(e.argv), isStdoutTruncated: false, isStderrTruncated: false } }
+      return { value: { ...fake.run(e.argv, e.init?.timeoutMs), isStdoutTruncated: false, isStderrTruncated: false } }
     } catch (thrown) {
       return { deny: (thrown as Error).message }
     }

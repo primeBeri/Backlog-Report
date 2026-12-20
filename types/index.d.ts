@@ -26,7 +26,7 @@ export type BacklogReportView =
   | { kind: 'loading' }
   | { kind: 'empty'; message: string }
   | { kind: 'task'; vm: BacklogReportTaskView }
-  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'watch-failed' | 'schema' | 'bad-json'; message: string }
+  | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'timeout' | 'watch-failed' | 'schema' | 'bad-json'; message: string }
 
 export type BacklogReportPinned = string | null
 

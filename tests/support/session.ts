@@ -3,7 +3,9 @@
 import type { On } from 'claude-code'
 import { mock, type Engine } from 'claude-code/testing'
 
-import { fakeBacklog, json, ok, type Route } from './fake-backlog.ts'
+import type { PaneState } from '../../hooks/lib/pane-state.ts'
+import { shouldWatch } from '../../hooks/lib/watch-rule.ts'
+import { fakeBacklog, json, ok, type FakeBacklog, type Route } from './fake-backlog.ts'
 
 declare const setTimeout: (run: () => void, ms: number) => unknown
 
@@ -26,7 +28,10 @@ export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'wid
 export const NOW = new Date(2026, 11, 18, 15, 0).getTime()
 
 /** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
-export const standIns = (on: On) => {
+/** Stand-in options: `openThrows` makes `$.ui.open` reject, as when no surface can place a pane. */
+export type StandInOptions = { openThrows?: boolean }
+
+export const standIns = (on: On, options: StandInOptions = {}) => {
   const seen = {
     opened: [] as { id: string; title?: string }[],
     toasts: [] as string[],
@@ -37,6 +42,16 @@ export const standIns = (on: On) => {
     modelCalls: 0,
     clock: mock.clock(on, { now: NOW }),
   }
+  lastView = undefined
+  const watchViews = async (_: unknown, e: { plugin?: string; key?: string; value?: unknown }, next: (e: never) => Promise<unknown>) => {
+    if (e.plugin === 'backlog-report' && e.key === 'view') {
+      const value = e.value as { shape?: string; value?: PaneState } | PaneState | undefined
+      lastView = value && typeof value === 'object' && 'shape' in value && 'value' in value ? (value as { value: PaneState }).value : (value as PaneState)
+    }
+
+    return next(e as never)
+  }
+  on('state.set', watchViews as never)
   on('command.register', (_: unknown, e: { name: string }) => {
     seen.commands.push(e.name)
 
@@ -49,6 +64,7 @@ export const standIns = (on: On) => {
     return { value: { tool: `mcp__backlog-report__${e.name}` } }
   })
   on('ui.open', (_, e) => {
+    if (options.openThrows) throw new Error('no surface can place this pane')
     seen.opened.push({ id: e.id, ...(e.title === undefined ? {} : { title: e.title }) })
 
     return { value: { isPlaced: true } }
@@ -85,7 +101,33 @@ export const oneInProgress: Route[] = [
   ['task BACK-1 --json', ok(json('task.BACK-1.json'))],
 ]
 
-export const world = (on: On, routes: Route[] = oneInProgress) => ({ fake: fakeBacklog(on, routes), seen: standIns(on) })
+/** The fake of the test now running: startSession waits on its watch. */
+let current: FakeBacklog | undefined
+
+export const world = (on: On, routes: Route[] = oneInProgress, options: StandInOptions = {}) => {
+  const fake = fakeBacklog(on, routes)
+  current = fake
+
+  return { fake, seen: standIns(on, options) }
+}
+
+/** The last view the mod wrote to its state, seen from beneath its state.set calls. */
+let lastView: PaneState | undefined
+
+/** What the pane shows now, as the mod last wrote it. */
+export const viewOf = async (_: Engine): Promise<PaneState | undefined> => lastView
+
+/**
+ * session.start does not wait for the first refresh (TASK-29): this waits
+ * until it has drawn something and, when the state calls for one, started the watch.
+ */
+export const settleStartup = async ($: Engine) => {
+  await waitFor(async () => {
+    const view = await viewOf($)
+
+    return view !== undefined && view.kind !== 'loading' && (!shouldWatch(view) || (current?.watch.starts ?? 1) > 0)
+  })
+}
 
 /**
  * Starts the session. Unless `keepWatch`, the session's watch is then ended:
@@ -94,6 +136,7 @@ export const world = (on: On, routes: Route[] = oneInProgress) => ({ fake: fakeB
  */
 export const startSession = async ($: Engine, surface: Surface = 'terminal', { keepWatch = false } = {}) => {
   await $.session.start({ cwd: '/project', surface, isInteractive: true } as never)
+  await settleStartup($)
   if (!keepWatch) await endSession($)
 }
 

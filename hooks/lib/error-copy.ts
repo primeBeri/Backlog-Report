@@ -19,6 +19,8 @@ export const errorCopy = (code: PaneErrorCode, message: string): ErrorCopy => {
         title: 'No Backlog.md project here',
         lines: [message, 'Open Claude Code in a folder with a Backlog.md project, or run backlog init there. Then press Retry.'],
       }
+    case 'timeout':
+      return { title: 'backlog did not answer', lines: [message, 'Press Retry to ask again.'] }
     case 'watch-failed':
       return { title: 'Live updates stopped', lines: [message, 'Retry restarts the watch.'] }
     case 'schema':

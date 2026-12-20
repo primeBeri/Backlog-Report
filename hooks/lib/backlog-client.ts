@@ -5,11 +5,15 @@
 
 import { CMD_LINE_END } from './direct-cli.ts'
 
-export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed'
+export type CliErrorCode = 'cli-missing' | 'no-project' | 'failed' | 'timeout'
 export type CliError = { code: CliErrorCode; message: string; stderr?: string; exitCode?: number }
 export type CliResult<T> = { ok: true; value: T } | { ok: false; error: CliError }
 export type CliRun = { exitCode: number; stdout: string; stderr: string }
-export type RunCli = (argv: readonly string[]) => Promise<CliRun>
+export type RunInit = { timeoutMs?: number }
+export type RunCli = (argv: readonly string[], init?: RunInit) => Promise<CliRun>
+
+/** How long a read may take before the pane says the CLI did not answer (TASK-29). Edits keep the engine's 30 s. */
+export const READ_TIMEOUT_MS = 10_000
 
 export type BacklogClient = {
   /** `backlog task <id> --json`, parsed. */
@@ -33,6 +37,8 @@ export type ClientOptions = {
 const NO_PROJECT = /No Backlog\.md project found/i
 /** How the engine words a command it cannot start (seen in a real session, doc-1). */
 const CANNOT_START = /failed to start|ENOENT|not found or is in an unsafe location/i
+/** How the engine words a child it killed at its timeout ("still running" per its docs). */
+const TIMED_OUT = /timed? ?out|timeout|still running/i
 
 const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown.message : String(thrown))
 
@@ -40,8 +46,13 @@ const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown
 export const runFailure = (thrown: unknown): CliError => {
   const message = messageOf(thrown)
 
-  return CANNOT_START.test(message) ? { code: 'cli-missing', message } : { code: 'failed', message }
+  if (CANNOT_START.test(message)) return { code: 'cli-missing', message }
+
+  return TIMED_OUT.test(message) ? { code: 'timeout', message } : { code: 'failed', message }
 }
+
+const timedOut = (args: readonly string[], error: CliError): CliError =>
+  error.code === 'timeout' ? { ...error, message: `backlog ${args.join(' ')} did not answer within ${READ_TIMEOUT_MS / 1000} seconds.` } : error
 
 /** Classifies a run that exited non-zero, keeping stderr intact. */
 export const exitFailure = (ran: CliRun): CliError => {
@@ -52,17 +63,17 @@ export const exitFailure = (ran: CliRun): CliError => {
 }
 
 export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): BacklogClient => {
-  const call = async (args: readonly string[]): Promise<CliResult<string>> => {
+  const call = async (args: readonly string[], init?: RunInit): Promise<CliResult<string>> => {
     let ran: CliRun
     try {
-      ran = await run([BACKLOG, ...args])
+      ran = await run([BACKLOG, ...args], init)
     } catch (thrown) {
       const prefix = options.direct && CMD_LINE_END.test(messageOf(thrown)) ? await options.direct() : undefined
-      if (!prefix) return { ok: false, error: runFailure(thrown) }
+      if (!prefix) return { ok: false, error: timedOut(args, runFailure(thrown)) }
       try {
-        ran = await run([...prefix, ...args])
+        ran = await run([...prefix, ...args], init)
       } catch (again) {
-        return { ok: false, error: runFailure(again) }
+        return { ok: false, error: timedOut(args, runFailure(again)) }
       }
     }
 
@@ -70,7 +81,7 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
   }
 
   const callJson = async (args: readonly string[]): Promise<CliResult<unknown>> => {
-    const got = await call(args)
+    const got = await call(args, { timeoutMs: READ_TIMEOUT_MS })
     if (!got.ok) return got
     try {
       return { ok: true, value: JSON.parse(got.value) }

@@ -16,6 +16,9 @@ export const WATCH_ARGV = ['backlog', 'task', 'list', '--json', '--watch'] as co
 
 const NO_PROJECT = /No Backlog\.md project found/i
 
+/** How much of the watch's stderr is kept: its tail (backlog.md 2.0 can warn about once a second, TASK-29). */
+export const STDERR_KEEP = 4096
+
 export const startWatch = (options: {
   spawn: SpawnCli
   onValue: (value: unknown) => void
@@ -41,7 +44,7 @@ export const startWatch = (options: {
           code = piece.value.code
           break
         }
-        if (piece.value.stream === 'stderr') stderr += piece.value.text
+        if (piece.value.stream === 'stderr') stderr = (stderr + piece.value.text).slice(-STDERR_KEEP)
         else for (const value of reader.push(piece.value.text)) options.onValue(value)
       }
     } catch (thrown) {
