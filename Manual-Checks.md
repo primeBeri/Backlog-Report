@@ -1125,7 +1125,6 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
   b2 task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes "Hand-written line A`nHand-written line B"
-  claude plugin enable backlog-report@backlog-report --scope local
   New-Item -ItemType Directory -Force .claude | Out-Null
   $f = '.claude\settings.local.json'
   $s = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
@@ -1153,7 +1152,6 @@ Scratch project `C:\temp\v03-d2`. You need a **CLI terminal** (PowerShell, or Gi
   b2 task create "Desktop v0.3 one" --ac "First" --ac "Second" --dod "Tests pass" --dod "Docs updated"
   b2 task edit BACK-1 -s "In Progress"
   b2 task edit BACK-1 --append-notes $'Hand-written line A\nHand-written line B'
-  claude plugin enable backlog-report@backlog-report --scope local
   node -e "const fs=require('fs'),f='.claude/settings.local.json';fs.mkdirSync('.claude',{recursive:true});const s=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{};s.env={PATH:'C:\\\\temp\\\\backlog-2;'+process.env.PATH};fs.writeFileSync(f,JSON.stringify(s,null,2)+'\n')"
   git add -A
   git commit -q -m "Smoke project"
