@@ -18,6 +18,7 @@ import { LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane
 import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
+import { createDebounce, FILE_CHECK_MS, FILE_CHECK_WINDOW_MS, REREAD_AFTER_FILE_CHANGE_MS, REREAD_AFTER_WATCH_MS, stampChanged, type FileStamp } from './lib/reread.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 import { shouldWatch } from './lib/watch-rule.ts'
 import { NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
@@ -218,6 +219,17 @@ let tick: Timer | undefined
 let generation = 0
 /** Bumped by session.start and session.end, so start-up work that outlives its session starts no watch. */
 let sessionCount = 0
+// TASK-40: the re-read of the shown task that the watch cannot see a reason for.
+/** The last task list a refresh used (the watch sends every change to it): a re-read reuses it, so only `task <id> --json` runs. */
+let lastList: unknown
+/** The shown task's file (relative to the session folder) and its last stat. */
+let shownFile: string | undefined
+let fileStamp: FileStamp | undefined
+let fileCheck: Timer | undefined
+let checkingFile = false
+/** The checks run until this time (mocked in tests), FILE_CHECK_WINDOW_MS after the last activity. */
+let checkUntil = 0
+let rereadPoke: ((ms: number) => Promise<void>) | undefined
 
 /** The time the pane's time-based parts read (decision-5): now, written to $.state. */
 async function stamp($: $): Promise<void> {
@@ -236,6 +248,68 @@ function stopTicking(): void {
   tick = undefined
 }
 
+/**
+ * TASK-40: reads the shown task again after `ms`, debounced: only the last
+ * request runs. Only while the watch runs, so a failed watch's message is
+ * never drawn over (TASK-29) and nothing runs after the session ends.
+ */
+function rereadSoon($: $, ms: number): void {
+  rereadPoke ??= createDebounce(
+    wait => $.clock.sleep(wait),
+    async () => {
+      if (watch !== undefined) await refresh($, lastList)
+    },
+  )
+  void rereadPoke(ms).catch(() => {})
+}
+
+/**
+ * TASK-40: once a second, a stat of the shown task's file (never its text); a
+ * change asks for a re-read. No CLI call otherwise. The checks run for
+ * FILE_CHECK_WINDOW_MS after the last activity, then stop until the next.
+ */
+function keepCheckingFile($: $, now: number): void {
+  checkUntil = Math.max(checkUntil, now + FILE_CHECK_WINDOW_MS)
+  if (fileCheck !== undefined) return
+  fileCheck = $.clock.every(FILE_CHECK_MS, () => void checkFile($).catch(() => {}))
+}
+
+async function checkFile($: $): Promise<void> {
+  const file = shownFile
+  if ((await $.clock.now()) > checkUntil) {
+    fileCheck?.cancel()
+    fileCheck = undefined
+
+    return
+  }
+  if (checkingFile || file === undefined || watch === undefined) return
+  checkingFile = true
+  try {
+    const stat = await $.fs.stat(file)
+    const now: FileStamp = { size: stat.size, mtimeMs: stat.mtimeMs }
+    // The pane may have moved to another task while the stat ran.
+    if (file !== shownFile) return
+    const changed = stampChanged(fileStamp, now)
+    fileStamp = now
+    if (changed) rereadSoon($, REREAD_AFTER_FILE_CHANGE_MS)
+  } catch {
+    // No such file here (a project found above the session folder, say): no check, and no CLI call.
+    fileStamp = undefined
+  } finally {
+    checkingFile = false
+  }
+}
+
+function stopFileChecking(): void {
+  fileCheck?.cancel()
+  fileCheck = undefined
+  checkUntil = 0
+  shownFile = undefined
+  fileStamp = undefined
+  lastList = undefined
+  rereadPoke = undefined
+}
+
 /** Rebuilds the pane from the CLI (or from a watch value); the newest refresh wins. */
 async function refresh($: $, list?: unknown): Promise<PaneState> {
   generation += 1
@@ -244,10 +318,16 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   const lastActive = await read($, lastActiveAtom)
   const lastActiveNewer = (await read($, lastActiveAtAtom)) > (await read($, pinnedAtAtom))
   const found = await detect($)
-  const { state, tasks } = found.ok
+  const { state, tasks, file, list: used } = found.ok
     ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, lastActiveNewer, cli: found.cli, ...(list === undefined ? {} : { list }) })
-    : { state: found.state, tasks: null }
+    : { state: found.state, tasks: null, file: undefined, list: undefined }
   if (mine === generation) {
+    if (used !== undefined) lastList = used
+    // TASK-40: a new shown file starts its checks from the next stat.
+    if (file !== shownFile) {
+      shownFile = file
+      fileStamp = undefined
+    }
     // FR-12: remember the task last shown In Progress, so its Done card can follow;
     // D8: and when it became the last active task.
     const ref = shownRef(state)
@@ -266,6 +346,7 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     }
     await stamp($)
     ensureTicking($)
+    keepCheckingFile($, await $.clock.now())
     await update($, viewAtom, (): PaneState => state)
     await announce($, state)
     // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
@@ -366,7 +447,11 @@ function startWatching($: $): void {
   watch = startWatch({
     spawn: spawnFor($),
     // Background work: a failure here (the session ending under it) must not go unhandled.
-    onValue: value => void refresh($, value).catch(() => {}),
+    onValue: value => {
+      void refresh($, value).catch(() => {})
+      // TASK-40: a second edit in the same second changes nothing the watch sees.
+      rereadSoon($, REREAD_AFTER_WATCH_MS)
+    },
     onFailed: failure => void showFailure($, failure).catch(() => {}),
   })
 }
@@ -521,6 +606,7 @@ export const register: Register = (on, options) => {
     sessionCount += 1
     stopWatching()
     stopTicking()
+    stopFileChecking()
 
     return next(e)
   })
@@ -534,6 +620,13 @@ export const register: Register = (on, options) => {
     await $.ui.open({ id: PANE, title: TITLE })
 
     return { text: summary(state, asked) }
+  })
+
+  // TASK-40: a prompt is activity: the file checks resume (and catch up on a hand edit made while they were stopped).
+  on('prompt.submit', async ($, e, next) => {
+    if (watch !== undefined && shownFile !== undefined) keepCheckingFile($, await $.clock.now())
+
+    return next(e)
   })
 
   on('prompt.compose', async ($, e, next) => {
