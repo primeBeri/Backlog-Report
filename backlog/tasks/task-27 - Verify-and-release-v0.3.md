@@ -1,10 +1,11 @@
 ---
 id: TASK-27
 title: Verify and release v0.3
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T21:28:59Z'
-updated_date: '2026-12-20T18:36:34Z'
+updated_date: '2026-12-20T19:46:09Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -32,12 +33,28 @@ v0.3 adds backlog.md 2.0 support alongside 1.57.4 (decision-9), plus the Definit
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
+- [x] #1 All automated tests pass on both fixture sets, including the v0.1 release acceptance criteria
 - [ ] #2 A manual smoke test passes on backlog.md 1.57.4 and 2.0.0, in the terminal and the desktop app
 - [ ] #3 The 2.0 smoke test covers the upgrade notice on a committed 1.x copy, a two-project workspace root, the accidental workspace root, and a refused move to Done (open AC) giving no Done card and no collapse
 - [ ] #4 Coexistence with backlog-pane is checked again
 - [ ] #5 A report_progress note with cmd.exe metacharacters is stored verbatim through the Windows shim
-- [ ] #6 Build and tests are run again on the current Claude Code release
+- [x] #6 Build and tests are run again on the current Claude Code release
 - [ ] #7 The smoke test shows the Definition of Done checklist and the open-DoD line on the Done card, and a 2.0 question raising and clearing Needs you
 - [ ] #8 The release is tagged v0.3.0
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-20, prepared on feat/v0.3: version 0.3.0 in plugin.json, package.json and package-lock.json (not tagged).
+AC #1: npm test 380 pass / 0 fail; the main suites run on the 1.57.4 and 2.0.0 fakes, release.test.tsx (the v0.1 release AC) included. AC #6: npm run build exits 0 with the type check, on Claude Code 2.1.353 (claude --version; the newest installed).
+Headless live checks (claude -p --plugin-dir <repo>, installed copy disabled at local scope in each scratch project and re-enabled afterwards; 2.x put first on PATH for those commands only, with --strict-mcp-config):
+- C:\temp\lc-v1 (1.57.4): /report drew BACK-1; report_progress checked AC #1 and DoD #1 and stored a note with & | < > ^ % "quoted" verbatim; after a move to Done the log collapsed into the final summary (multi-line edit through the Windows shim).
+- C:\temp\lc-v2 (2.0.0): the same checks pass; a backlog task ask question raised the Needs-you toast and marker and answering cleared it in the same session; Done with AC #2 open was refused, the task stayed In Progress and nothing collapsed; after AC #2 the move to Done collapsed the log.
+- C:\temp\lc-ws (2.0.0 two-project root): /report showed 'Root · BACK-1'; /report shop/BACK-1 explained why it was not shown; report_progress without project was denied naming both projects; with project shop it landed in shop.
+- C:\temp\lc-acc (B3 accidental root): the first 2.x call upgraded it (one toast); report_progress without project landed with --project .; no 'Cannot read project' toast; header 'Legacy'.
+- C:\temp\lc-up (committed 1.x copy): /report's first 2.x call upgraded AGENTS.md and the toast asked to review it with git status.
+Toasts and status lines were read from --debug-file logs (headless sessions keep them there). Left for the user: AC #2, #3, #4, #5, #7 (manual smoke test in the terminal and the desktop app, per Manual-Checks.md) and #8 (tag).
+
+- [2026-12-20 19:46] working · Automated and headless checks pass — 380 tests, build OK; headless checks pass on 1.57.4 and 2.0.0
+<!-- SECTION:NOTES:END -->

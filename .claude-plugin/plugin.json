@@ -1,6 +1,6 @@
 {
   "name": "backlog-report",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A docked Task Report pane for the Backlog.md task Claude is working on: AC progress, current step, a Needs-you banner and a running log, all kept in the task file.",
   "author": {
     "name": "primeBeri"

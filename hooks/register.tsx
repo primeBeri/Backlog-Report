@@ -187,7 +187,7 @@ const summary = (state: PaneState, asked: Asked): string => {
     const want = asked.ref
     const isShown = ref.id.toLowerCase() === want.id.toLowerCase() && (want.project === undefined || ref.project?.toLowerCase() === want.project.toLowerCase())
     if (!isShown)
-      before = `${label(want)} (${asked.status}) is pinned, but ${header.id} is ${header.status} and comes first: the pane shows the pinned task while it is ${inProgress} or no task is. `
+      before = `${label(want)} (${asked.status}) is pinned, but ${header.project ? `${header.project.name} · ` : ''}${header.id} is ${header.status} and comes first: the pane shows the pinned task while it is ${inProgress} or no task is. `
   }
   if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
 

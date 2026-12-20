@@ -181,6 +181,7 @@ test('TASK-24 AC 4: /report ./BACK-1 and /report shop/BACK-1 select BACK-1 in th
   expect((await textsOf(ui)).slice(0, 3)).toEqual(['Root', 'BACK-1', 'Root task'])
   await ui.unmount()
 
+  // Root's BACK-1 is pinned and In Progress; shop's, though In Progress too, is not the pin.
   const shop = await $.command.run({ command: 'report', args: 'shop/BACK-1' } as never)
   expect(JSON.stringify(shop)).toContain('Task Report: Shop · BACK-1 Shop task')
   expect(reads().at(-1)).toEqual(['--project', 'shop', 'task', 'BACK-1', '--json'])
@@ -275,4 +276,17 @@ test('TASK-24 AC 1: the collapse on Done reads and edits the task in its own pro
   expect(collapse?.slice(1, 6)).toEqual(['--project', 'shop', 'task', 'edit', 'BACK-1'])
   // Nothing was read or written for the root's BACK-1 by the collapse.
   expect(fake.applied().filter(argv => argv.includes('.'))).toEqual([])
+})
+
+test('TASK-24 AC 5: at a root, /report on a To Do task in another project names the shown task with its project', async ($, on) => {
+  const list = JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json')) as { tasks: { project: string; status: string }[] }
+  list.tasks.forEach(task => {
+    if (task.project === 'shop') task.status = 'To Do'
+  })
+  const shopTask = jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json').replaceAll('"In Progress"', '"To Do"')
+  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))], rootWorld[1]!, ['--project shop task BACK-1 --json', ok(shopTask)]], { cli: '2.0.0' })
+  fake.workspaceRoot()
+  await startSession($)
+  const text = ((await $.command.run({ command: 'report', args: 'shop/BACK-1' } as never)) as { text: string }).text
+  expect(text).toContain('shop/BACK-1 (To Do) is pinned, but Root · BACK-1 is In Progress and comes first')
 })
