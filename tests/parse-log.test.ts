@@ -63,9 +63,10 @@ test('parseLog: the recorded notes give only their dated log lines, newest first
 })
 
 test('parseLog: at most the 5 newest entries are kept, newest first, across days', () => {
+  // TASK-39: newest means last appended, so the file order is the report order.
   const notes = [
-    '- [2026-12-19 09:00] working · Day two',
     ...Array.from({ length: 6 }, (_, i) => `- [2026-12-18 1${i}:00] working · Step ${i}`),
+    '- [2026-12-19 09:00] working · Day two',
   ].join('\n')
 
   expect(parseLog(notes).entries.map(e => e.step)).toEqual(['Day two', 'Step 5', 'Step 4', 'Step 3', 'Step 2'])

@@ -1,9 +1,9 @@
 ---
 id: doc-1
 title: Mods API and test harness findings
-type: specification
 created_date: '2026-12-18T23:33:25Z'
-updated_date: '2026-12-20T16:29:29Z'
+updated_date: '2026-12-20T22:53:37Z'
+type: specification
 ---
 # Mods API and test harness findings (TASK-1)
 
@@ -45,7 +45,7 @@ This keeps the PRD's intent (recorded JSON, no real Backlog.md project, CLI argu
 
 ## Mobile and compact layout
 
-A `ui.render` hook reads `e.surface`, one of `terminal`, `desktop`, `vscode`, `mobile`. The pane draws the compact layout (header, banner, current step) when `e.surface === 'mobile'`. On the desktop app `e.props.placement === 'widget'` is also a small seat, and the compact layout is used there too. The spike rendered the same pane under `surface: 'mobile'` with `$.ui.mount`.
+A `ui.render` hook reads `e.surface`, one of `terminal`, `desktop`, `vscode`, `mobile`. The pane draws the compact layout (header, banner, current step) when `e.surface === 'mobile'`. On the desktop app `e.props.placement === 'widget'` is also a small seat, and the compact layout is used there too. The spike rendered the same pane under `surface: 'mobile'` with `$.ui.mount`. The compact layout is the banner, header, current step and stale hint; since v0.4 (TASK-42) it draws an error as one line of text with no Retry button, because clicks may not reach a widget, and the line points to `/report`, which rebuilds the pane as Retry does.
 
 ## Minimum Claude Code version
 

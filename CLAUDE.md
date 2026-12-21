@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). m-3 (v0.4: TASK-25, TASK-39 to TASK-49) is next and not yet started. This repository's own Backlog.md data moved to 2.0 with TASK-38. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). v0.4.0 (milestone m-3, "v0.4: several tasks and polish") is built on branch feat/v0.4 and waits for release (TASK-43): TASK-39 to TASK-42, the TASK-25 spike and its follow-up TASK-50 are Done. Its design choices are decision-13 to decision-17, proposed until the user accepts them before the merge. TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings) come after the release. This repository's own Backlog.md data moved to 2.0 with TASK-38. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
@@ -57,7 +57,7 @@ All engine/mods-API calls go through one thin adapter module.
 - **Coexistence with backlog-pane**: no shared state; this mod's command is `/report`, never `/backlog`.
 - **No token cost**: drawing the pane must make no model calls.
 - **Errors**: missing `backlog` on PATH, no Backlog.md project, or a failed watch each show a plain message plus a Retry button.
-- **Surfaces**: terminal, desktop, VS Code and mobile; mobile uses a compact layout (header, banner, current step).
+- **Surfaces**: terminal, desktop, VS Code and mobile; mobile and the desktop widget use a compact layout (banner, header, current step, stale hint), where an error is one line with no Retry button (TASK-42).
 
 Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0); the README names both tested versions.
 
@@ -68,7 +68,7 @@ This repository's Backlog.md data is on backlog.md 2.0 (TASK-38, 2026-12-20) and
 - **v0.1** = the PRD's "Must" rows (FR-1 to FR-9), released as v0.1.0.
 - **v0.2** = the Should rows FR-10 to FR-12 plus two risk mitigations (stale-report hint, log collapse), milestone m-1, for 1.57.4 only.
 - **v0.3** = milestone m-2 (decision-9), released as v0.3.0: backlog.md 2.0 support alongside 1.57.4, FR-13 (Definition of Done, now Should), FR-14 rewritten for 2.0 workspaces (Should), FR-15 (questions raise Needs you, Should, read-only), FR-11 from `workflowHistory`, selection fixes, and the hardening of TASK-29 and TASK-30.
-- **v0.4** = milestone m-3: TASK-25 (several tasks), the review's low-severity polish, and TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings). Next; not yet started.
+- **v0.4** = milestone m-3: the review's low-severity polish (TASK-39 log order, separator, fences and digests; TASK-40 re-read when the watch misses a change; TASK-41 non-npm Windows shims; TASK-42 compact errors), the TASK-25 spike and its follow-up TASK-50 ("Also needs you" lines for other reported tasks; the pane still follows one task), TASK-43 (release), and after the release TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings). Built; not yet released.
 - Explicit non-goals: kanban/task editing, external tracker sync, multi-agent dashboards, cost meters, ETA.
 
 ## Testing

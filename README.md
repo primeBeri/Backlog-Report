@@ -8,7 +8,7 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
 
 ## Requirements
 
-- **Claude Code 2.1.353 or later.** The mods API is in early access; v0.3 was built and tested on 2.1.353, and `plugin.json` pins that as the minimum (`engines`).
+- **Claude Code 2.1.353 or later.** The mods API is in early access; v0.4 was built and tested on 2.1.353, and `plugin.json` pins that as the minimum (`engines`).
 - **backlog.md 1.x or 2.x.** Tested with **1.57.4** and **2.0.0**:
 
   ```sh
@@ -53,11 +53,12 @@ The pane shows:
 - the current step in one line, and the 5 newest log entries, newest first;
 - the task's **Definition of Done** as a second checklist (`[x]` / `[ ]`), when it has any;
 - **No report since 14:07: the report may be out of date.** under the current step once the newest report is 10 minutes old while the task is In Progress (it uses the date too, so it works across midnight). The next report clears it;
-- a **Needs you** banner with the reason, a single toast and a status-line marker while Claude is blocked or awaiting approval. The next working report clears them. On backlog.md 2.x an unanswered task question (`backlog task ask`) raises it too, with the oldest open question as the reason and one toast per question; answering it clears the banner. If a blocker and a question are both open, the newer one shows.
+- a **Needs you** banner with the reason, a single toast and a status-line marker while Claude is blocked or awaiting approval. The next working report clears them. On backlog.md 2.x an unanswered task question (`backlog task ask`) raises it too, with the oldest open question as the reason and one toast per question; answering it clears the banner. If a blocker and a question are both open, the newer one shows;
+- an **Also needs you** line under the banner for each other task that Claude reported on in this session, that is still In Progress and that needs you by the same rules (blocked, awaiting approval, or an open question), for example `Also needs you · BACK-7 Fix the login form: blocked — CI needs a TEST_DB_URL secret`. Each raises one toast too. The pane still follows one task; only tasks Claude reported on are read (at most 5), so a session with one task makes no extra CLI call.
 
 The status line under the prompt shows one entry, for example `BACK-12 · 3/5 AC · Running tests` (a long step is cut short). While Claude needs you it shows the **Needs you** marker instead, and with no active task it is empty.
 
-On mobile, and in the desktop app's small widget, the pane is compact: banner, header, current step and the stale-report hint.
+On mobile, and in the desktop app's small widget, the pane is compact: banner, header, current step and the stale-report hint. There an error is one line with no Retry button, for example "The backlog CLI is not installed. Run /report to try again."
 
 ### Workspaces (backlog.md 2.x)
 
@@ -77,9 +78,9 @@ Report log, collapsed by backlog-report: 5 reports from 2026-12-18 09:12 to 2026
 - Needed you (blocked, 2026-12-18 14:05): CI needs a TEST_DB_URL secret
 ```
 
-It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. The mod waits about 3 seconds after it sees the move, reads the task again, and writes nothing if the notes changed meanwhile (a toast says so). Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history.
+It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. The mod waits about 3 seconds after it sees the move, reads the task again, and writes nothing if the notes changed meanwhile (a toast says so). Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history. Log-format lines inside a fenced code block (` ``` ` or `~~~`) are not reports, so they stay where they are. If the task is reopened and finished again, the next digest is titled "Report log 2 (after the task was reopened)", and so on.
 
-The pane redraws whenever the task list changes (it keeps `backlog task list --json --watch` running), whether the change came from the tool, from Claude running the CLI itself, or from you editing the file. An archived task is not in the list, so a change to it shows at the next refresh.
+The pane redraws whenever the task list changes (it keeps `backlog task list --json --watch` running), whether the change came from the tool, from Claude running the CLI itself, or from you editing the file. The watch does not see every change: an edit to the notes alone, or a second edit within the same second, can leave it silent. So the mod also reads the shown task again about a second after each watch value, and checks the task file's modification time once a second for 5 minutes after each refresh or prompt; a change found that way redraws the pane within about 2 seconds. That check only reads the file's timestamp, never its contents. An archived task is not in the list, so a change to it shows at the next refresh.
 
 ### The log format
 
@@ -89,11 +90,11 @@ Each report is one line in the task's implementation notes, in local time:
 - [2026-12-18 14:05] blocked · Running tests — CI needs a TEST_DB_URL secret
 ```
 
-The format is `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>`, where the state is `working`, `blocked`, `awaiting-approval` or `done`, and the note is optional. Only lines in this format appear in the log, so anything you write by hand in the notes is left alone. The one exception is the collapse on Done, which squeezes runs of blank lines.
+The format is `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>`, where the state is `working`, `blocked`, `awaiting-approval` or `done`, and the note is optional. The first ` — ` (space, em dash, space) after the step starts the note, so the mod writes any ` — ` inside a step as ` - `. Only lines in this format appear in the log, and not inside a fenced code block, so anything you write by hand in the notes is left alone. The log follows the order of the lines in the file, newest last, not their timestamps, so a clock change cannot reorder it. The one exception is the collapse on Done, which squeezes runs of blank lines.
 
 ### Errors
 
-If the `backlog` command is not on PATH, the folder has no Backlog.md project, the watch stops, the CLI does not answer within 10 seconds, or it is a version the mod does not support (or answers with a `schemaVersion` its version does not emit), the pane shows a plain message and a **Retry** button. Retry asks the CLI for its version again and recovers without reloading the mod once the cause is fixed.
+If the `backlog` command is not on PATH, the folder has no Backlog.md project, the watch stops, the CLI does not answer within 10 seconds, or it is a version the mod does not support (or answers with a `schemaVersion` its version does not emit), the pane shows a plain message and a **Retry** button. Retry asks the CLI for its version again and recovers without reloading the mod once the cause is fixed. In the compact layout the message is one line, and `/report` retries.
 
 ## Configure
 
@@ -127,7 +128,7 @@ The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/
 
 ### Both versions on Windows
 
-- npm installs `backlog` as a `.cmd` shim, which cannot take an argument with a line break. The collapse edit needs one, so when Claude Code refuses it the mod sends the same edit to the same CLI through `node` and the shim's own `cli.js`, after checking that both report the same version. Checked on 1.57.4 and 2.0.0.
+- npm installs `backlog` as a `.cmd` shim, which cannot take an argument with a line break. The collapse edit needs one, so when Claude Code refuses it the mod sends the same edit to the same CLI through `node` and the shim's own `cli.js`, after checking that both report the same version. Checked on 1.57.4 and 2.0.0. For a shim that another installer wrote (pnpm, Yarn, Volta and the like), the mod finds `cli.js` from the paths written in the shim itself; if none answers, the collapse edit fails with a message rather than guessing, and the next collapse looks again.
 
 ## Develop
 
