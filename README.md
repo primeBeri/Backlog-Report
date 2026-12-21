@@ -9,7 +9,7 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
 ## Requirements
 
 - **Claude Code 2.1.353 or later.** The mods API is in early access; v0.4 was built and tested on 2.1.353, and `plugin.json` pins that as the minimum (`engines`).
-- **backlog.md 1.x or 2.x.** Tested with **1.57.4** and **2.0.0**:
+- **backlog.md 1.x or 2.x.** Tested with **1.57.4** and **2.0.0**, and checked against each later 2.0.x release up to **2.0.5** (see [Tested backlog.md versions](#tested-backlogmd-versions)):
 
   ```sh
   npm install -g backlog.md          # 2.x, npm's latest
@@ -104,6 +104,21 @@ If the `backlog` command is not on PATH, the folder has no Backlog.md project, t
 | `collapseLogOnDone` | `true` | Move a finished task's log lines into a digest in its final summary |
 
 Set it in `/config`, or in settings under `pluginConfigs["backlog-report"].options`.
+
+## Tested backlog.md versions
+
+Each backlog.md release is checked for changes that affect this mod. A release that needs no change is added here as checked; one that does gets a Backlog task, and is listed once a release of the mod supports it.
+
+| backlog.md | How it was checked | Result |
+| --- | --- | --- |
+| 1.57.4 | Recorded output in `tests/fixtures/`, run by the whole test suite on every build; manual smoke test before each release | Supported |
+| 2.0.0 | As 1.57.4 | Supported |
+| 2.0.1 | Not published on npm | – |
+| 2.0.2, 2.0.3 | Release notes reviewed (2026-12-21): agent instruction files and packaging only | No change needed |
+| 2.0.4 | Release notes reviewed; the fixture scenario recorded and compared with 2.0.0; the test suite run on the new recording (2026-12-21) | No change needed: it adds `isBlocked`, which the mod does not use yet |
+| 2.0.5 | As 2.0.4 (2026-12-21) | No change needed: it adds `openQuestionCount`, which the mod does not need |
+
+Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
 ## Differences between backlog.md versions
 
