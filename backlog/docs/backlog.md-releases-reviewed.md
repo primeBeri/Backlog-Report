@@ -1,0 +1,17 @@
+---
+id: doc-2
+title: backlog.md releases reviewed
+created_date: '2026-12-21T21:38:11Z'
+---
+Each backlog.md release reviewed for breaking changes or features that affect backlog-report. The weekly scheduled review (Sundays, Europe/London) reads the last row to decide whether a newer npm release needs reviewing, and adds a row per version it reviews.
+
+Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the new CLI and the previous one in scratch folders (never in this repository); compare the normalised output; run npm test with the new recordings swapped into tests/fixtures/backlog-2.0.0/ in a scratch copy of main and of any open feature branch; create Backlog tasks for what needs doing.
+
+| Version | Released | Reviewed | Outcome | Tasks |
+| --- | --- | --- | --- | --- |
+| 2.0.0 | 2026-12-19 | 2026-12-20 | Breaking for 1.x: schemaVersion 2, Done refusal, lock, workspaces. Supported in v0.3 | decision-9, m-2 |
+| 2.0.1 | 2026-12-20 | 2026-12-21 | Not published to npm. AGENTS.md handling only. Nothing for the mod | – |
+| 2.0.2 | 2026-12-20 | 2026-12-21 | AGENTS.md and CLAUDE.md instructions handling. Nothing for the mod | – |
+| 2.0.3 | 2026-12-20 | 2026-12-21 | Testing and packaging only | – |
+| 2.0.4 | 2026-12-21 | 2026-12-21 | Not breaking. Adds isBlocked; upgrade notice reworded; lock rechecks let more parallel edits land | TASK-51, TASK-52 |
+| 2.0.5 | 2026-12-21 | 2026-12-21 | Not breaking. Adds openQuestionCount (#1354) and milestone list --json progress (#1355); the mod needs neither | TASK-51 (retargeted to 2.0.5) |
