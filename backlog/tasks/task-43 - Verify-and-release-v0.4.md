@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:36:27Z'
-updated_date: '2026-12-20T23:13:27Z'
+updated_date: '2026-12-21T16:38:44Z'
 field_updated_at:
   status: '2026-12-20T23:00:10.752Z'
   assignee: '2026-12-20T23:00:10.752Z'
-  content: '2026-12-20T23:13:27.938Z'
+  content: '2026-12-21T16:38:44.678Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -20,6 +20,7 @@ dependencies:
   - TASK-41
   - TASK-42
   - TASK-50
+  - TASK-51
 references:
   - Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md
   - PRD Backlog Task Report pane for Claude Code.md
