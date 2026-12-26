@@ -1,9 +1,15 @@
 ---
 id: TASK-46
 title: Submit backlog-report to the Claude plugin directory
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-20T22:02:08Z'
+updated_date: '2026-12-26T12:27:12Z'
+field_updated_at:
+  status: '2026-12-26T12:27:12.254Z'
+  assignee: '2026-12-26T12:27:12.254Z'
+  content: '2026-12-26T12:27:12.254Z'
 labels:
   - outreach
 milestone: m-3
@@ -12,9 +18,17 @@ dependencies:
 references:
   - https://claude.com/docs/plugins/submit
   - https://code.claude.com/docs/en/plugins/mods
+modified_files:
+  - README.md
+  - .claude-plugin/plugin.json
 priority: low
 type: task
 ordinal: 46000
+workflow_history:
+  - at: '2026-12-26T12:27:12Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -25,8 +39,22 @@ The Claude Code mods documentation names Anthropic's plugin directory as the way
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 plugin.json description, keywords and the README read well as a directory listing before submission
+- [x] #1 plugin.json description, keywords and the README read well as a directory listing before submission
 - [ ] #2 The plugin is submitted for review from primeBeri/Backlog-Report at the v0.4.0 tag or main
 - [ ] #3 The review outcome, and any feedback, is recorded in the notes; requested changes are fixed or split into follow-up tasks
 - [ ] #4 If the listing goes live, the README Install section mentions installing from the directory
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Recheck the submission requirements
+2. Polish plugin.json and the README for the listing
+3. The user submits it (Manual-Checks.md)
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: requirements reread at https://claude.com/docs/plugins/submit and the pre-submission checklist. Met: name, description, author, version, licence, a README over 40 words, under 512 files, every non-image file under 256 KiB. The README now says everything the mod runs and reads, as the checklist asks. Two things to know: (1) tests/fixtures/fixtures.generated.ts is 217 KiB, so one more recorded backlog.md version would pass the 256 KiB limit; (2) there is no icon, only a warning, but the listing takes an icon only at the first save or submission. Submit from main, not the v0.4.0 tag, which lacks the README image. Not read: the Software Directory Policy and the portal's own rules for hooks modules.
+<!-- SECTION:NOTES:END -->
