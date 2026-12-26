@@ -1,13 +1,13 @@
 # Manual steps: putting backlog-report forward (after v0.4.0)
 
-v0.4.0 is released. What is left in milestone m-3 needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, but do section 1 first.
+v0.4.0 is released. What is left in milestone m-3 needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, and section 1 is already done.
 
 - **Written:** 2026-12-26. Replaces the v0.4 manual smoke test, which passed; it is still in the `v0.4.0` tag.
 - **Terminal:** every command block is for PowerShell, in a terminal opened in this repository's folder.
 
 | Section | Task | What you do |
 | --- | --- | --- |
-| 1 | – | Merge the line-endings fix |
+| 1 | – | Merge the line-endings fix (done 2026-12-26) |
 | 2 | TASK-46 | Submit to the Claude plugin directory |
 | 3 | TASK-47 | Open an issue on Backlog.md |
 | 4 | TASK-49 | Publish a post on DEV |
@@ -20,8 +20,8 @@ TASK-48 (awesome-claude-code) is not here: nobody outside has starred or mention
 
 Without it, `npm test` and `npm run build` fail in a new Windows clone, because Git gives the 2.0.6 recordings Windows line endings. The released mod is not affected.
 
-- [ ] Open https://github.com/primeBeri/Backlog-Report/pull/14, read the one-line change to `.gitattributes`, and merge it.
-- [ ] Update your copy:
+- [x] Open https://github.com/primeBeri/Backlog-Report/pull/14, read the one-line change to `.gitattributes`, and merge it.
+- [x] Update your copy:
 
   ```powershell
   git switch main
@@ -32,8 +32,9 @@ Without it, `npm test` and `npm run build` fail in a new Windows clone, because 
 
 You need a paid Claude plan (Pro, Max or Ultra; on Team or Enterprise, an Owner account) with your GitHub account connected on claude.ai.
 
-**Decide about an icon first.** The plugin has none. That is only a warning, but the listing takes its icon once, the first time the plugin is saved or submitted. If you want one, commit a square PNG, 512 to 2048 px a side and under 2 MB, as `.claude-plugin/icon.png` on `main` before you start.
+**Merge the icon first.** The listing takes its icon once, the first time the plugin is saved or submitted, so `.claude-plugin/icon.png` must be on `main` before you start. (`icon.svg` beside it is the source drawing; the directory does not accept SVG.)
 
+- [ ] Open https://github.com/primeBeri/Backlog-Report/blob/main/.claude-plugin/icon.png and check that it shows a window with a teal pane. If the page is not found, merge the icon pull request first.
 - [ ] Open https://claude.ai/directory/manage and select **Submit new**, then **Plugin bundle**.
 - [ ] **Source** step. Fill in the fields and select **Validate**:
 
@@ -44,7 +45,7 @@ You need a paid Claude plan (Pro, Max or Ultra; on Team or Enterprise, an Owner 
   | Branch or tag (optional) | `main` |
 
   Use `main`, not `v0.4.0`: the README image and the "What it can access" section came after the tag.
-- [ ] Read the validation result. Warnings about a missing icon and about CLAUDE.md at the plugin root are expected. If anything **blocks**, stop, copy the message and give it to Claude.
+- [ ] Read the validation result. A warning about CLAUDE.md at the plugin root is expected. A warning about a missing icon is not: stop there, without saving, and merge the icon first. If anything **blocks**, stop, copy the message and give it to Claude.
 - [ ] **Listing details** step. Check that the description starts "See what Claude is doing on your Backlog.md task" and that the README is shown.
 - [ ] **Data handling** step. The form's exact wording was not available, so match these answers to its four questions:
 
