@@ -1,80 +1,22 @@
 # Manual steps: putting backlog-report forward (after v0.4.0)
 
-v0.4.0 is released. What is left in milestone m-3 needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, and section 1 is already done.
+v0.4.0 is released. What is left in milestone m-3 needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, with section 4 after any of the others.
 
 - **Written:** 2026-12-26. Replaces the v0.4 manual smoke test, which passed; it is still in the `v0.4.0` tag.
 - **Terminal:** every command block is for PowerShell, in a terminal opened in this repository's folder.
 
 | Section | Task | What you do |
 | --- | --- | --- |
-| 1 | – | Merge the line-endings fix (done 2026-12-26) |
-| 2 | TASK-46 | Submit to the Claude plugin directory |
-| 3 | TASK-47 | Open an issue on Backlog.md |
-| 4 | TASK-49 | Publish a post on DEV |
-| 5 | TASK-45 | Look for the mod in the catalogue, from 2026-12-30 |
-| 6 | – | Commit the task records |
+| 1 | TASK-47 | Open an issue on Backlog.md |
+| 2 | TASK-49 | Publish a post on DEV |
+| 3 | TASK-45 | Look for the mod in the catalogue, from 2026-12-30 |
+| 4 | – | Commit the task records |
+
+TASK-46 (the Claude plugin directory) is parked: the directory accepts mods only from Verified organisations. Do not submit the plugin; the reasons and what it would take are in the task's notes.
 
 TASK-48 (awesome-claude-code) is not here: nobody outside has starred or mentioned the mod yet, and that list asks for users first. It has left the milestone.
 
-## 1. Merge the line-endings fix
-
-Without it, `npm test` and `npm run build` fail in a new Windows clone, because Git gives the 2.0.6 recordings Windows line endings. The released mod is not affected.
-
-- [x] Open https://github.com/primeBeri/Backlog-Report/pull/14, read the one-line change to `.gitattributes`, and merge it.
-- [x] Update your copy:
-
-  ```powershell
-  git switch main
-  git pull --ff-only origin main
-  ```
-
-## 2. Submit to the Claude plugin directory (TASK-46)
-
-You need a paid Claude plan (Pro, Max or Ultra; on Team or Enterprise, an Owner account) with your GitHub account connected on claude.ai.
-
-**Merge the icon first.** The listing takes its icon once, the first time the plugin is saved or submitted, so `.claude-plugin/icon.png` must be on `main` before you start. (`icon.svg` beside it is the source drawing; the directory does not accept SVG.)
-
-- [ ] Open https://github.com/primeBeri/Backlog-Report/blob/main/.claude-plugin/icon.png and check that it shows a window with a teal pane. If the page is not found, merge the icon pull request first.
-- [ ] Open https://claude.ai/directory/manage and select **Submit new**, then **Plugin bundle**.
-- [ ] **Source** step. Fill in the fields and select **Validate**:
-
-  | Field | Value |
-  | --- | --- |
-  | Repository | `primeBeri/Backlog-Report` |
-  | Plugin path (optional) | leave empty |
-  | Branch or tag (optional) | `main` |
-
-  Use `main`, not `v0.4.0`: the README image and the "What it can access" section came after the tag.
-- [ ] Read the validation result. A warning about CLAUDE.md at the plugin root is expected. A warning about a missing icon is not: stop there, without saving, and merge the icon first. If anything **blocks**, stop, copy the message and give it to Claude.
-- [ ] **Listing details** step. Check that the description starts "See what Claude is doing on your Backlog.md task" and that the README is shown.
-- [ ] **Data handling** step. The form's exact wording was not available, so match these answers to its four questions:
-
-  | Question about | Answer |
-  | --- | --- |
-  | Reading or storing personal data | No. It shows and writes progress notes in the user's own Backlog.md task files, on their own computer |
-  | Sending data to other services | No. The mod makes no network requests |
-  | How long data is kept | The mod keeps nothing after the session. Its log lines stay in the user's own task files until they remove them |
-  | Intended for people under 18 | No. It is a tool for software developers |
-
-- [ ] **Compliance** step. Enter the email address where Anthropic can reach you. Read the four acknowledgements yourself, with the policies they link to, before you select them: Claude has not seen them.
-- [ ] **Review and submit** step. Under **How new versions reach the directory**, choose **Scheduled check only**, which needs no access to your repository settings. Leave **Auto-publish passing versions** off. Select **Submit for review**.
-- [ ] Record it. Copy the plugin's page address from the browser, then run this and paste the address when asked:
-
-  ```powershell
-  $url = Read-Host "Address of the plugin's page"
-  backlog task edit TASK-46 --check-ac 2 --append-notes "Submitted to the Claude plugin directory from main on $(Get-Date -Format yyyy-MM-dd): $url"
-  ```
-
-- [ ] When the review answers, paste its outcome on one line:
-
-  ```powershell
-  $outcome = Read-Host "Review outcome and feedback"
-  backlog task edit TASK-46 --append-notes "Directory review, $(Get-Date -Format yyyy-MM-dd): $outcome"
-  ```
-
-  Then ask Claude to finish TASK-46: it fixes or splits off any changes asked for, and adds the directory to the README's Install section if the listing goes live. If the version passed, select **Publish** on the plugin's page.
-
-## 3. Ask Backlog.md to list the mod (TASK-47)
+## 1. Ask Backlog.md to list the mod (TASK-47)
 
 Two similar requests (#1187 and #1210) have been open since November with no reply, so an answer may take a long time or never come. Open one issue only, and no pull request unless the maintainer agrees.
 
@@ -123,7 +65,7 @@ Two similar requests (#1187 and #1210) have been open since November with no rep
   backlog task edit TASK-47 --append-notes "Maintainer's answer, $(Get-Date -Format yyyy-MM-dd): $answer"
   ```
 
-## 4. Publish the DEV post (TASK-49)
+## 2. Publish the DEV post (TASK-49)
 
 DEV's rules allow posts about your own work if they are useful in themselves and not mainly promotion, and they ask you to say when AI helped write one. Its AI guidelines also say AI-assisted articles should not promote the author's own program. The draft is therefore a short how-to and says both that you wrote the mod and that AI helped. **Rewrite it in your own words where you can**, and check that every sentence is true for you. The moderators decide what is acceptable.
 
@@ -172,7 +114,7 @@ DEV's rules allow posts about your own work if they are useful in themselves and
 
 - [ ] After about a week, ask Claude to turn any bug reports or requests in the comments into tasks and finish TASK-49.
 
-## 5. Look for the mod in the catalogue (TASK-45)
+## 3. Look for the mod in the catalogue (TASK-45)
 
 The topics were added on 2026-12-26. The catalogue scans GitHub every few hours, but lists a new mod only when its maintainer merges that scan.
 
@@ -185,7 +127,7 @@ The topics were added on 2026-12-26. The catalogue scans GitHub every few hours,
 
 - [ ] If it says **Listed**, ask Claude to check its access warnings and finish TASK-45. If not, look again a week later.
 
-## 6. Commit the task records
+## 4. Commit the task records
 
 The commands above change task files in this repository. After recording one or more links:
 
