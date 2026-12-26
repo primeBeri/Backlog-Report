@@ -1,17 +1,30 @@
 ---
 id: TASK-44
 title: Add a screenshot or GIF of the Task Report pane to the README
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-20T22:01:57Z'
+updated_date: '2026-12-26T12:24:05Z'
+field_updated_at:
+  status: '2026-12-26T12:23:45.657Z'
+  assignee: '2026-12-26T12:23:45.657Z'
+  content: '2026-12-26T12:24:05.624Z'
 labels:
   - outreach
 milestone: m-3
 dependencies:
   - TASK-43
+modified_files:
+  - README.md
+  - docs/task-report-pane.png
 priority: medium
 type: docs
 ordinal: 44000
+workflow_history:
+  - at: '2026-12-26T12:23:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -27,3 +40,17 @@ The README has no images. Every place backlog-report will be put forward (the Cl
 - [ ] #3 The image shows no private project names, paths or personal details
 - [ ] #4 The README still renders correctly on GitHub and in the plugin listing
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Check the screenshot for private details
+2. Commit it as docs/task-report-pane.png and link it near the top of the README with alt text
+3. Merge, then check the README GitHub renders
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: the screenshot was checked before committing: it shows only the neutral demo project v04-demo and its C:\Temp folder, no private project names or personal details, and its PNG metadata holds only size and time. It includes the orange stale-report hint, which is a real feature of the pane.
+<!-- SECTION:NOTES:END -->

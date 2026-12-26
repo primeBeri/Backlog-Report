@@ -2,6 +2,8 @@
 
 A Claude Code mod that docks a **Task Report** pane beside the chat, showing the [Backlog.md](https://github.com/MrLesk/Backlog.md) task Claude is working on right now: acceptance criteria ticking off, the current step, a **Needs you** banner when Claude is blocked or waiting for your approval, and a running log. A status-line entry carries the same at a glance, and a finished task leaves a **Done** card with its final summary.
 
+![The Task Report pane beside a Claude Code chat in the desktop app: TASK-1 Add search to the product list, 2 of 3 acceptance criteria checked, the current step, a Definition of Done item and four log entries](docs/task-report-pane.png)
+
 Everything the pane shows is read from, and written to, the Backlog.md task file through the `backlog` CLI. The report outlives the session, sits in git, and reads the same tomorrow as it did today. Drawing the pane makes no model calls.
 
 It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its command is `/report`, never `/backlog`, and the two share no state.
