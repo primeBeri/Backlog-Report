@@ -5,16 +5,28 @@
 //
 // createFakeBacklog(version) behaves like one recorded CLI version (TASK-31):
 // 1.57.4 (no lock, one index per --check-ac, Done accepted with open AC, no
-// global --project) or 2.0.0 (comma lists in --check-ac, Done refused with
+// global --project) or a 2.x one, 2.0.0 or 2.0.6 (comma lists in --check-ac, Done refused with
 // open AC, the file-lock refusal, a global --project before `task`). Both
 // refuse flags their `task edit` does not know. See the fixture READMEs.
 import type { On } from 'claude-code'
 
 import { V1_PROFILE, V2_PROFILE, type CliProfile } from '../../hooks/lib/cli-version.ts'
-import { FIXTURES, type CliVersion, type FixtureKey, type FixtureName } from '../fixtures/fixtures.generated.ts'
+import { CLI_VERSIONS, FIXTURES, type CliVersion, type FixtureKey, type FixtureName } from '../fixtures/fixtures.generated.ts'
+
+/** The recorded 2.x versions: they behave alike, so the fake treats them as one (TASK-51). */
+export type V2Version = Exclude<CliVersion, '1.57.4'>
+export const isV2 = (version: CliVersion): version is V2Version => version !== '1.57.4'
+export const V2_VERSIONS: readonly V2Version[] = CLI_VERSIONS.filter(isV2)
+
+/** The 2.x version forEachV2 is running (the oldest recorded one outside it). */
+let currentV2: V2Version = V2_VERSIONS[0]!
+export const useV2 = (version: V2Version): void => {
+  currentV2 = version
+}
+export const v2Cli = (): V2Version => currentV2
 
 /** The profile the mod detects for a recorded CLI version. */
-export const cliProfileOf = (version: CliVersion): CliProfile => (version === '2.0.0' ? V2_PROFILE : V1_PROFILE)
+export const cliProfileOf = (version: CliVersion): CliProfile => (isV2(version) ? V2_PROFILE : V1_PROFILE)
 
 export type { CliVersion } from '../fixtures/fixtures.generated.ts'
 
@@ -48,14 +60,14 @@ export const recorded = (base: string, version: CliVersion = currentCli): CliRep
 })
 
 /** A recorded JSON file, by name: 1.57.4's, or the version forEachCli is running. */
-export const json = (name: FixtureName | FixtureName<'2.0.0'>): string => fixture(name, currentCli)
+export const json = (name: FixtureName | FixtureName<V2Version>): string => fixture(name, currentCli)
 
 /** A recorded JSON file of the active version with its schemaVersion replaced (the derived wrong-version files, for either version). */
-export const withSchema = (name: FixtureName | FixtureName<'2.0.0'>, schemaVersion: unknown): string =>
+export const withSchema = (name: FixtureName | FixtureName<V2Version>, schemaVersion: unknown): string =>
   JSON.stringify({ ...(JSON.parse(json(name)) as object), schemaVersion }, null, 2)
 
-/** A schemaVersion the active CLI version does not emit: 2 for 1.57.4, 1 for 2.0.0. */
-export const otherSchema = (): number => (currentCli === '2.0.0' ? 1 : 2)
+/** A schemaVersion the active CLI version does not emit: 2 for 1.57.4, 1 for 2.x. */
+export const otherSchema = (): number => (isV2(currentCli) ? 1 : 2)
 
 /** A recorded JSON file of any CLI version. */
 export const jsonOf = <V extends CliVersion>(version: V, name: FixtureName<V>): string => FIXTURES[`${version}/${name}` as FixtureKey]
@@ -84,10 +96,14 @@ export const timedOut = (argv: readonly string[], ms: number) =>
 
 const matches = (match: Route[0], args: readonly string[]) => (typeof match === 'string' ? match === args.join(' ') : match(args))
 
+/** The same on 2.0.0 and 2.0.6 (their `task edit --help` is identical, 2026-12-26). */
+const V2_EDIT_FLAGS = ['--force', '--take-over', '-h', '--help', '-t', '--title', '-d', '--description', '--desc', '-s', '--status', '--priority', '--type', '-a', '--assignee', '--clear-assignees', '-m', '--milestone', '--clear-milestone', '--due-date', '--clear-due-date', '--ordinal', '--ac', '--acceptance-criteria', '--check-ac', '--uncheck-ac', '--remove-ac', '--clear-ac', '--dod', '--check-dod', '--uncheck-dod', '--remove-dod', '--plan', '--append-plan', '--notes', '--append-notes', '--final-summary', '--append-final-summary', '--clear-final-summary', '--comment', '--comment-author', '--modified-file', '--add-modified-file', '--remove-modified-file', '--clear-modified-files', '-l', '--label', '--add-label', '--remove-label', '--clear-labels', '--dep', '--depends-on', '--add-dep', '--remove-dep', '--clear-deps', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '--decision', '--add-decision', '--remove-decision', '--clear-decisions', '--plain']
+
 /** `task edit` flags each version knows (`backlog task edit --help`, 2026-12-20), and those that take no value. */
 const EDIT_FLAGS: Record<CliVersion, string[]> = {
   '1.57.4': ['-t', '--title', '-d', '--description', '--desc', '-a', '--assignee', '-s', '--status', '-l', '--label', '--add-label', '--priority', '--type', '--project', '--due-date', '--clear-due-date', '--ordinal', '-m', '--milestone', '--clear-milestone', '--plain', '--remove-label', '--clear-labels', '--ac', '--dod', '--remove-ac', '--remove-dod', '--check-ac', '--check-dod', '--uncheck-ac', '--uncheck-dod', '--acceptance-criteria', '--clear-ac', '--plan', '--notes', '--comment', '--comment-author', '--final-summary', '--append-plan', '--append-notes', '--append-final-summary', '--clear-final-summary', '--clear-deps', '--depends-on', '--dep', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--modified-file', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '-h', '--help'],
-  '2.0.0': ['--force', '--take-over', '-h', '--help', '-t', '--title', '-d', '--description', '--desc', '-s', '--status', '--priority', '--type', '-a', '--assignee', '--clear-assignees', '-m', '--milestone', '--clear-milestone', '--due-date', '--clear-due-date', '--ordinal', '--ac', '--acceptance-criteria', '--check-ac', '--uncheck-ac', '--remove-ac', '--clear-ac', '--dod', '--check-dod', '--uncheck-dod', '--remove-dod', '--plan', '--append-plan', '--notes', '--append-notes', '--final-summary', '--append-final-summary', '--clear-final-summary', '--comment', '--comment-author', '--modified-file', '--add-modified-file', '--remove-modified-file', '--clear-modified-files', '-l', '--label', '--add-label', '--remove-label', '--clear-labels', '--dep', '--depends-on', '--add-dep', '--remove-dep', '--clear-deps', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '--decision', '--add-decision', '--remove-decision', '--clear-decisions', '--plain'],
+  '2.0.0': V2_EDIT_FLAGS,
+  '2.0.6': V2_EDIT_FLAGS,
 }
 const NO_VALUE = /^(--plain|--force|--take-over|-h|--help|--clear-.*)$/
 
@@ -358,8 +374,8 @@ export const createFakeBacklog =
       },
       workspaceRoot: (kind = 'root') => {
         if (version === '1.57.4') throw new Error('backlog.md 1.57.4 has no workspaces: workspaceRoot() models 2.x only')
-        rootRefusal = recorded(kind === 'root' ? 'workspace.root.edit' : 'accidental.edit', '2.0.0')
-        warning = kind === 'accidental' ? fixture('accidental.watch.stderr', '2.0.0').split('\n')[0]!.trimEnd() + '\n' : ''
+        rootRefusal = recorded(kind === 'root' ? 'workspace.root.edit' : 'accidental.edit', version)
+        warning = kind === 'accidental' ? fixture('accidental.watch.stderr', version).split('\n')[0]!.trimEnd() + '\n' : ''
       },
       lock: (times = 1) => {
         if (version === '1.57.4') throw new Error('backlog.md 1.57.4 has no file lock: lock() models 2.x only')
@@ -441,7 +457,7 @@ export const createFakeBacklog =
         if (locks > 0) {
           locks -= 1
 
-          return refusal(fixture('edit.locked.stderr', '2.0.0').replace('BACK-2', rest[2] ?? ''))
+          return refusal(fixture('edit.locked.stderr', version).replace('BACK-2', rest[2] ?? ''))
         }
       }
       for (const [match, reply] of fake.routes) {

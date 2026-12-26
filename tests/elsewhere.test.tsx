@@ -9,12 +9,12 @@ import { ELSEWHERE_MAX, elsewhereCandidates, elsewhereLine, readElsewhere, type 
 import { buildPaneTree, type PaneNode } from '../hooks/lib/pane-tree.ts'
 import { summariesOf } from '../hooks/lib/task-ref.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { json, jsonOf, liveTaskJson, ok, type Route } from './support/fake-backlog.ts'
-import { endSession, forEachCli, paneTarget, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { json, jsonOf, liveTaskJson, ok, type Route, v2Cli, type CliVersion } from './support/fake-backlog.ts'
+import { endSession, forEachCli, paneTarget, sleep, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const report = (input: Record<string, unknown>) => ({ tool: TOOL, ...input }) as never
-const listOf = (cli: '1.57.4' | '2.0.0', name: 'task-list.several-in-progress.json' | 'workspace.root.task-list.json') => summariesOf((JSON.parse(jsonOf(cli, name as never)) as { tasks: never[] }).tasks, cli === '1.57.4' ? V1_PROFILE : V2_PROFILE)
+const listOf = (cli: CliVersion, name: 'task-list.several-in-progress.json' | 'workspace.root.task-list.json') => summariesOf((JSON.parse(jsonOf(cli, name as never)) as { tasks: never[] }).tasks, cli === '1.57.4' ? V1_PROFILE : V2_PROFILE)
 const textsIn = (node: PaneNode): string[] => (node.type === 'Text' ? [node.text] : node.type === 'Box' ? node.children.flatMap(textsIn) : [])
 
 // ---- pure parts -------------------------------------------------------------
@@ -31,12 +31,12 @@ plainTest('TASK-50 AC 3: only reported, In Progress tasks other than the focused
   expect(elsewhereCandidates(many.map(t => t.id), many, undefined, 'In Progress').length).toBe(ELSEWHERE_MAX)
 })
 
-plainTest('TASK-50 AC 3: at a 2.x workspace root candidates keep their project and name; the same id in the focused project is left out', () => {
-  const root = listOf('2.0.0', 'workspace.root.task-list.json')
+testV2('TASK-50 AC 3: at a 2.x workspace root candidates keep their project and name; the same id in the focused project is left out', () => {
+  const root = listOf(v2Cli(), 'workspace.root.task-list.json')
   expect(elsewhereCandidates(['shop/BACK-1', './BACK-1'], root, { id: 'BACK-1', project: '.' }, 'In Progress')).toEqual([{ id: 'BACK-1', project: 'shop', projectName: 'Shop' }])
 })
 
-const blockedBack3 = (cli: '1.57.4' | '2.0.0') =>
+const blockedBack3 = (cli: CliVersion) =>
   liveTaskJson('task.BACK-3.json', [['backlog', 'task', 'edit', 'BACK-3', '--append-notes', '- [2026-12-18 14:40] blocked · Reproducing — CI runner is offline, please restart it']], 'BACK-3', cli)
 
 plainTest('TASK-50 AC 1, AC 3: readElsewhere reads each candidate once and keeps those that need the user, with --project on 2.x only', async () => {
@@ -171,12 +171,12 @@ forEachCli((CLI, test) => {
 // ---- a 2.0 workspace root ------------------------------------------------------
 
 const rootWorld: Route[] = [
-  ['task list --json', ok(jsonOf('2.0.0', 'workspace.root.task-list.json'))],
-  ['--project . task BACK-1 --json', ok(jsonOf('2.0.0', 'workspace.dot.task.BACK-1.json'))],
+  ['task list --json', () => ok(jsonOf(v2Cli(), 'workspace.root.task-list.json'))],
+  ['--project . task BACK-1 --json', () => ok(jsonOf(v2Cli(), 'workspace.dot.task.BACK-1.json'))],
 ]
 
-plainTest('TASK-50 AC 4: at a 2.0 workspace root the other project\'s task is read with --project before task and named with its project', async ($, on) => {
-  const { fake } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-50 AC 4: at a 2.0 workspace root the other project\'s task is read with --project before task and named with its project', async ($, on) => {
+  const { fake } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   fake.liveTask('BACK-1', 'workspace.shop.task.BACK-1.json', 'shop')
   fake.liveTask('BACK-1', 'workspace.dot.task.BACK-1.json', '.')

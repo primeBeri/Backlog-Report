@@ -9,7 +9,7 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
 ## Requirements
 
 - **Claude Code 2.1.353 or later.** The mods API is in early access; v0.4 was built and tested on 2.1.353, and `plugin.json` pins that as the minimum (`engines`).
-- **backlog.md 1.x or 2.x.** Tested with **1.57.4** and **2.0.0**, and checked against each later 2.0.x release up to **2.0.5** (see [Tested backlog.md versions](#tested-backlogmd-versions)):
+- **backlog.md 1.x or 2.x.** Tested with **1.57.4**, **2.0.0** and **2.0.6**, and checked against each 2.0.x release between them (see [Tested backlog.md versions](#tested-backlogmd-versions)):
 
   ```sh
   npm install -g backlog.md          # 2.x, npm's latest
@@ -117,12 +117,13 @@ Each backlog.md release is checked for changes that affect this mod. A release t
 | 2.0.2, 2.0.3 | Release notes reviewed (2026-12-21): agent instruction files and packaging only | No change needed |
 | 2.0.4 | Release notes reviewed; the fixture scenario recorded and compared with 2.0.0; the test suite run on the new recording (2026-12-21) | No change needed: it adds `isBlocked`, which the mod does not use yet |
 | 2.0.5 | As 2.0.4 (2026-12-21) | No change needed: it adds `openQuestionCount`, which the mod does not need |
+| 2.0.6 | As 1.57.4, from v0.4.0; its recorded output is the same as 2.0.5's (2026-12-26). The v0.4 manual smoke test ran on 2.0.3, with a headless check on 2.0.6 | Supported |
 
 Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
 ## Differences between backlog.md versions
 
-The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md).
+The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md), [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md) and [tests/fixtures/backlog-2.0.6/README.md](tests/fixtures/backlog-2.0.6/README.md).
 
 ### backlog.md 1.57.4
 
@@ -156,7 +157,7 @@ claude --plugin-dir .   # try it live in a Backlog.md project
 
 The type check reads the Claude Code API declarations that Claude Code writes into `.claude-plugin/types/` when it loads the mod. They are not in this repository, so run `claude --plugin-dir .` here once before the first build; until then `npm run build` skips the type check with a warning.
 
-The tests run with `claude plugin test` against recorded backlog.md output (`tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`), so no real Backlog.md project is needed; the main suites run once per version. `scripts/record-fixtures.mjs` records a 2.x set in scratch projects (never in this repository). `hooks/register.tsx` is the only module that touches the Claude Code mods API; everything under `hooks/lib/` is plain TypeScript.
+The tests run with `claude plugin test` against recorded backlog.md output (`tests/fixtures/backlog-1.57.4/`, `backlog-2.0.0/` and `backlog-2.0.6/`), so no real Backlog.md project is needed; the main suites run once per version. `scripts/record-fixtures.mjs` records a 2.x set in scratch projects (never in this repository). `hooks/register.tsx` is the only module that touches the Claude Code mods API; everything under `hooks/lib/` is plain TypeScript.
 
 ## Licence
 

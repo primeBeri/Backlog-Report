@@ -7,8 +7,8 @@ import { buildEditArgs, reportProblem } from '../hooks/lib/build-edit-args.ts'
 import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
 import { buildPaneTree, dodLeftOpen } from '../hooks/lib/pane-tree.ts'
 import { compactViewModel, openDod, toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { jsonOf, ok, recorded } from './support/fake-backlog.ts'
-import { paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { jsonOf, ok, recorded, v2Cli } from './support/fake-backlog.ts'
+import { paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const AT = () => new Date(2026, 11, 20, 14, 5)
@@ -50,18 +50,18 @@ for (const set of SETS) {
   })
 }
 
-test('TASK-23 AC 2 and AC 3: no checklist when the task has no DoD items, on either CLI', () => {
+testV2('TASK-23 AC 2 and AC 3: no checklist when the task has no DoD items, on either CLI', () => {
   for (const [text, cli] of [
     [jsonOf('1.57.4', 'task.BACK-1.json'), V1_PROFILE],
-    [jsonOf('2.0.0', 'task.BACK-1.json'), V2_PROFILE],
-    [jsonOf('2.0.0', 'task.BACK-5.no-dod.json'), V2_PROFILE],
+    [jsonOf(v2Cli(), 'task.BACK-1.json'), V2_PROFILE],
+    [jsonOf(v2Cli(), 'task.BACK-5.no-dod.json'), V2_PROFILE],
   ] as const) {
     const vm = vmOf(text, cli)
     expect(vm.dod).toBeUndefined()
     expect(JSON.stringify(buildPaneTree({ kind: 'task', vm }, 'full'))).not.toContain('Definition of Done')
   }
   // Malformed items are skipped.
-  const odd = JSON.parse(jsonOf('2.0.0', 'task.BACK-1.json')) as { task: { definitionOfDone: unknown[] } }
+  const odd = JSON.parse(jsonOf(v2Cli(), 'task.BACK-1.json')) as { task: { definitionOfDone: unknown[] } }
   odd.task.definitionOfDone = [null, { checked: true }, { index: 3, text: 'Kept', checked: 'yes' }]
   expect(vmOf(JSON.stringify(odd)).dod).toEqual([{ index: 3, text: 'Kept', checked: false }])
 })
@@ -75,14 +75,14 @@ test('TASK-23 AC 4: checkDod sends one --check-dod per item in the same edit, af
   expect(reportProblem({ ...report, checkDod: '1' as never })).toContain('checkDod')
 })
 
-test('TASK-23 AC 5: the Done card says how many DoD items were left open', () => {
-  const vm = vmOf(jsonOf('2.0.0', 'task.BACK-4.done-open-dod.json'))
+testV2('TASK-23 AC 5: the Done card says how many DoD items were left open', () => {
+  const vm = vmOf(jsonOf(v2Cli(), 'task.BACK-4.done-open-dod.json'))
   expect(vm.done).toBeTruthy()
   expect(dodLeftOpen(1)).toBe('1 DoD item left open')
   expect(dodLeftOpen(2)).toBe('2 DoD items left open')
   for (const layout of ['full', 'compact'] as const) expect(JSON.stringify(buildPaneTree({ kind: 'task', vm }, layout))).toContain('1 DoD item left open')
   // With every item checked, nothing is said.
-  const closed = JSON.parse(jsonOf('2.0.0', 'task.BACK-4.done-open-dod.json')) as { task: { definitionOfDone: { checked: boolean }[] } }
+  const closed = JSON.parse(jsonOf(v2Cli(), 'task.BACK-4.done-open-dod.json')) as { task: { definitionOfDone: { checked: boolean }[] } }
   closed.task.definitionOfDone.forEach(item => (item.checked = true))
   expect(JSON.stringify(buildPaneTree({ kind: 'task', vm: vmOf(JSON.stringify(closed)) }, 'full'))).not.toContain('left open')
 })
@@ -97,9 +97,9 @@ test('[1.57.4] TASK-23 AC 4 and AC 6: report_progress checks DoD items through t
   expect(answer).toContain('0 / 1 AC. 2 / 2 DoD.')
 })
 
-test('[2.0.0] TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited from config), checkDod lands, and Done with one left open shows the count', async ($, on) => {
-  const list = JSON.parse(jsonOf('2.0.0', 'task-list.needs-feedback.json')) as { tasks: Record<string, unknown>[] }
-  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))]], { cli: '2.0.0' })
+testV2('TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited from config), checkDod lands, and Done with one left open shows the count', async ($, on) => {
+  const list = JSON.parse(jsonOf(v2Cli(), 'task-list.needs-feedback.json')) as { tasks: Record<string, unknown>[] }
+  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))]], { cli: v2Cli() })
   fake.liveTask('BACK-4', 'task.BACK-4.json')
   await startSession($)
   const answer = JSON.stringify(await $.tool.call({ tool: TOOL, taskId: 'BACK-4', step: 'Tests pass', state: 'working', checkAc: [1, 2], checkDod: [1] } as never))
@@ -108,7 +108,7 @@ test('[2.0.0] TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited fr
     ['task', 'edit', 'BACK-4', '--check-ac', '1', '--check-ac', '2', '--check-dod', '1', '--append-notes', '- [2026-12-18 15:00] working · Tests pass'],
   ])
   // 2.0 accepts Done with a DoD item open (B7, recorded): the card is the reminder.
-  expect(recorded('edit.done-with-open-dod', '2.0.0').exitCode).toBe(0)
+  expect(recorded('edit.done-with-open-dod', v2Cli()).exitCode).toBe(0)
   fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done'])
   list.tasks = list.tasks.map(task => (task.id === 'BACK-4' ? { ...task, status: 'Done' } : task))
   fake.route('task list --json', ok(JSON.stringify(list)))

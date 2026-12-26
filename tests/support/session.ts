@@ -188,7 +188,7 @@ export const textsOf = async (ui: { findAll: (q: { type: string }) => Promise<re
 // TASK-32 AC 5: the main suites run once per recorded CLI version.
 import { test as kitTest } from 'claude-code/testing'
 import { CLI_VERSIONS } from '../fixtures/fixtures.generated.ts'
-import { useCli } from './fake-backlog.ts'
+import { useCli, useV2, V2_VERSIONS } from './fake-backlog.ts'
 
 /**
  * Registers a suite once per recorded CLI version: each test's name starts
@@ -211,3 +211,22 @@ export const forEachCli = (suite: (cli: CliVersion, test: typeof kitTest) => voi
   }
   useCli('1.57.4')
 }
+
+/**
+ * Registers a 2.x-only test once per recorded 2.x version (TASK-51): while it
+ * runs, v2Cli() names that version. The helpers' own default stays 1.57.4.
+ */
+export const testV2 = ((name: string, ...rest: unknown[]) => {
+  for (const cli of V2_VERSIONS) {
+    const body = rest.at(-1) as (...args: unknown[]) => unknown
+    const run = async (...args: unknown[]) => {
+      useV2(cli)
+      try {
+        return await body(...args)
+      } finally {
+        useV2(V2_VERSIONS[0]!)
+      }
+    }
+    ;(kitTest as (...args: unknown[]) => unknown)(`[${cli}] ${name}`, ...rest.slice(0, -1), run)
+  }
+}) as unknown as typeof kitTest

@@ -9,16 +9,16 @@ import { createDebounce, FILE_CHECK_WINDOW_MS, REREAD_AFTER_WATCH_MS, stampChang
 import { refreshPane } from '../hooks/lib/pane-state.ts'
 import { createBacklogClient } from '../hooks/lib/backlog-client.ts'
 import { V2_PROFILE } from '../hooks/lib/cli-version.ts'
-import { json, jsonOf, ok } from './support/fake-backlog.ts'
-import { endSession, forEachCli, paneTarget, progressText, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { json, jsonOf, ok, v2Cli } from './support/fake-backlog.ts'
+import { endSession, forEachCli, paneTarget, progressText, sleep, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 
 // Pure parts
 
-plainTest('TASK-40: the shown task file is the task JSON path, under the list entry tree path at a workspace root', () => {
+testV2('TASK-40: the shown task file is the task JSON path, under the list entry tree path at a workspace root', () => {
   const view = JSON.parse(json('task.BACK-1.json'))
   expect(taskFileOf(view)).toBe('backlog/tasks/back-1 - Add-login-form.md')
   expect(taskFileOf(view, '.')).toBe('backlog/tasks/back-1 - Add-login-form.md')
-  expect(taskFileOf(JSON.parse(jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json')), 'shop')).toBe('shop/backlog/tasks/back-1 - Shop-task.md')
+  expect(taskFileOf(JSON.parse(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json')), 'shop')).toBe('shop/backlog/tasks/back-1 - Shop-task.md')
   expect(taskFileOf({ task: { id: 'BACK-1' } })).toBeUndefined()
   expect(taskFileOf({ task: { path: 42 } })).toBeUndefined()
   expect(taskFileOf('nonsense')).toBeUndefined()
@@ -50,10 +50,10 @@ plainTest('TASK-40 AC 1: the debounce runs once, after the last poke has waited 
   expect(waits.map(w => w.ms)).toEqual([1200, 1200])
 })
 
-plainTest('TASK-40: refreshPane names the shown task file, under the project tree path at a 2.x workspace root', async () => {
-  const listJson = JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json'))
+testV2('TASK-40: refreshPane names the shown task file, under the project tree path at a 2.x workspace root', async () => {
+  const listJson = JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json'))
   const replies: Record<string, string> = {
-    'backlog --project shop task BACK-1 --json': jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json'),
+    'backlog --project shop task BACK-1 --json': jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json'),
     'backlog task BACK-1 --json': json('task.BACK-1.json'),
   }
   const run = async (argv: readonly string[]) => ({ exitCode: 0, stdout: replies[argv.join(' ')] ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false })
