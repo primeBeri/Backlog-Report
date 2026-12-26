@@ -4,6 +4,7 @@ import type { BacklogClient, CliErrorCode } from './backlog-client.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem } from './schema.ts'
 import { emptyMessage, selectActiveTask, type ActiveTask, type TaskSummary } from './select-active-task.ts'
+import { taskFileOf } from './reread.ts'
 import { projectFor, summariesOf } from './task-ref.ts'
 import { toViewModel, type TaskView } from './view-model.ts'
 
@@ -17,8 +18,12 @@ export type PaneState =
 
 export const LOADING: PaneState = { kind: 'loading' }
 
-/** A refresh's pane state, and the task list it read (null when there was none to read). */
-export type Refreshed = { state: PaneState; tasks: TaskSummary[] | null }
+/**
+ * A refresh's pane state, the task list it read (null when there was none to
+ * read), and for TASK-40 the shown task's file relative to the session folder,
+ * when the CLI named one, and the list JSON it used.
+ */
+export type Refreshed = { state: PaneState; tasks: TaskSummary[] | null; file?: string; list?: unknown }
 
 export type RefreshInput = {
   client: BacklogClient
@@ -47,29 +52,46 @@ export const refreshPane = async ({ client, pinned, inProgress, lastActive = nul
   }
   const listProblem = schemaProblem(listJson, 'task-list', cli)
   if (listProblem) return { state: { kind: 'error', ...listProblem }, tasks: null }
-  const tasks = summariesOf((listJson as { tasks: TaskSummary[] }).tasks, cli)
+  const entries = (listJson as { tasks: TaskSummary[] }).tasks
+  const tasks = summariesOf(entries, cli)
+  const shown = await stateFor(client, selectActiveTask(tasks, pinned, inProgress, lastActive, lastActiveNewer), inProgress, cli, treePaths(entries, cli))
 
-  return { state: await stateFor(client, selectActiveTask(tasks, pinned, inProgress, lastActive, lastActiveNewer), inProgress, cli), tasks }
+  return { state: shown.state, tasks, list: listJson, ...(shown.file === undefined ? {} : { file: shown.file }) }
+}
+
+/** backlog.md 2.x workspace roots: each project's folder (`treePath`), by project id, from the list entries. */
+const treePaths = (entries: readonly unknown[], cli: CliProfile): Map<string, string> => {
+  const found = new Map<string, string>()
+  if (cli.major !== 2) return found
+  for (const entry of entries as { project?: unknown; treePath?: unknown }[]) {
+    if (typeof entry?.project === 'string' && typeof entry.treePath === 'string') found.set(entry.project, entry.treePath)
+  }
+
+  return found
 }
 
 /** The CLI's words for an id it has no task for (both versions). */
 export const TASK_NOT_FOUND = /^Task \S+ not found\b/m
 
-const stateFor = async (client: BacklogClient, active: ActiveTask, inProgress: string, cli: CliProfile): Promise<PaneState> => {
-  if (active.kind === 'empty') return active
-  const none: PaneState = { kind: 'empty', message: emptyMessage(inProgress) }
-  const otherwise = (): Promise<PaneState> | PaneState => (active.otherwise ? stateFor(client, active.otherwise, inProgress, cli) : none)
+type Shown = { state: PaneState; file?: string }
+
+const stateFor = async (client: BacklogClient, active: ActiveTask, inProgress: string, cli: CliProfile, trees: Map<string, string>): Promise<Shown> => {
+  if (active.kind === 'empty') return { state: active }
+  const none: Shown = { state: { kind: 'empty', message: emptyMessage(inProgress) } }
+  const otherwise = (): Promise<Shown> | Shown => (active.otherwise ? stateFor(client, active.otherwise, inProgress, cli, trees) : none)
 
   const got = await client.getTask(active.taskId, projectFor(cli, active.project))
   // TASK-33: a task that left the list and that the CLI no longer has (deleted) is no active task.
   if (!got.ok && active.unlisted && TASK_NOT_FOUND.test(got.error.message)) return otherwise()
-  if (!got.ok) return { kind: 'error', code: got.error.code, message: got.error.message }
+  if (!got.ok) return { state: { kind: 'error', code: got.error.code, message: got.error.message } }
   const vm = toViewModel(got.value, cli, inProgress)
   // The last active task is kept only as a Done card; anything else is no active task.
   if (active.onlyIfDone && vm.kind === 'task' && !vm.done) return otherwise()
-  if (vm.kind === 'error') return { kind: 'error', code: vm.code, message: vm.message }
+  if (vm.kind === 'error') return { state: { kind: 'error', code: vm.code, message: vm.message } }
   // TASK-24: the task view has no project; at a 2.x workspace root the list entry names it.
   const project = projectFor(cli, active.project)
+  const file = taskFileOf(got.value, project === undefined ? undefined : trees.get(project))
+  const state: PaneState = { kind: 'task', vm: project === undefined ? vm : { ...vm, header: { ...vm.header, project: { id: project, name: active.projectName ?? project } } } }
 
-  return { kind: 'task', vm: project === undefined ? vm : { ...vm, header: { ...vm.header, project: { id: project, name: active.projectName ?? project } } } }
+  return file === undefined ? { state } : { state, file }
 }

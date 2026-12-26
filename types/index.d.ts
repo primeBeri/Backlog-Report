@@ -34,6 +34,16 @@ export type BacklogReportView =
 
 export type BacklogReportPinned = string | null
 
+/** TASK-50: another task report_progress named this session that needs the user. `key` is its needs-you key. */
+export type BacklogReportElsewhere = {
+  key: string
+  id: string
+  title: string
+  project?: { id: string; name: string }
+  state: 'blocked' | 'awaiting-approval' | 'question'
+  reason: string
+}
+
 declare module 'claude-code' {
   interface PluginState {
     'backlog-report': {
@@ -59,6 +69,12 @@ declare module 'claude-code' {
       watched: Record<string, string>
       /** backlog.md 2.x upgrade notices already shown as a toast this session (TASK-32). */
       notices: string[]
+      /** Tasks report_progress named this session, by `project/id` at a 2.x workspace root (TASK-50). */
+      reported: string[]
+      /** Other reported In Progress tasks that need the user, drawn as Also needs you lines (TASK-50). */
+      elsewhere: BacklogReportElsewhere[]
+      /** Needs-you keys already toasted this session, by the banner or an Also needs you line, so one reason toasts once (TASK-50). */
+      toasted: string[]
     }
   }
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { fakeBacklog, json, ok, recorded } from './support/fake-backlog.ts'
+import { fakeBacklog, json, ok, recorded, v2Cli } from './support/fake-backlog.ts'
 
 test('the fake backlog CLI replays a recorded fixture and records the argv', async (_, on) => {
   const fake = fakeBacklog(on, [['task list --json', ok(json('task-list.one-in-progress.json'))]])
@@ -50,18 +50,18 @@ test('the fake backlog CLI streams the watch in the pieces the test sends', asyn
 })
 
 // TASK-31: the fake behaves as either recorded CLI version.
-import { endSession, paneTarget, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { endSession, paneTarget, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 import { createFakeBacklog, fixture as fixtureOf, jsonOf, liveTaskJson } from './support/fake-backlog.ts'
 
 const view = (text: string) => (JSON.parse(text) as { task: { status: string; acceptanceCriteria: { checked: boolean }[]; implementationNotes: string | null } }).task
 
-test('TASK-31 AC 4: each fake answers --version with its own version', async (_, on) => {
+testV2('TASK-31 AC 4: each fake answers --version with its own version', async (_, on) => {
   expect(createFakeBacklog('1.57.4')(on).run(['backlog', '--version']).stdout).toBe('1.57.4\n')
-  expect(createFakeBacklog('2.0.0')(on).run(['backlog', '--version']).stdout).toBe('2.0.0\n')
+  expect(createFakeBacklog(v2Cli())(on).run(['backlog', '--version']).stdout).toBe(`${v2Cli()}\n`)
 })
 
-test('TASK-31 AC 4: a comma list in --check-ac checks every index on 2.0 and only the first on 1.57.4', async (_, on) => {
-  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4]] as const) {
+testV2('TASK-31 AC 4: a comma list in --check-ac checks every index on 2.0 and only the first on 1.57.4', async (_, on) => {
+  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4], ['2.0.6', 4]] as const) {
     const fake = createFakeBacklog(version)(on)
     fake.liveTask('BACK-1', 'task.BACK-1.json')
     fake.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3,4'])
@@ -69,12 +69,12 @@ test('TASK-31 AC 4: a comma list in --check-ac checks every index on 2.0 and onl
   }
 })
 
-test('TASK-31 AC 4: 2.0 refuses Done while AC are open, with its recorded words; 1.57.4 accepts it', async (_, on) => {
-  const v2 = createFakeBacklog('2.0.0')(on)
+testV2('TASK-31 AC 4: 2.0 refuses Done while AC are open, with its recorded words; 1.57.4 accepts it', async (_, on) => {
+  const v2 = createFakeBacklog(v2Cli())(on)
   v2.liveTask('BACK-1', 'task.BACK-1.json')
   const refused = v2.run(['backlog', 'task', 'edit', 'BACK-1', '-s', 'Done'])
   expect(refused.exitCode).toBe(1)
-  expect(refused.stderr).toBe(fixtureOf('edit.done-with-open-ac.stderr', '2.0.0'))
+  expect(refused.stderr).toBe(fixtureOf('edit.done-with-open-ac.stderr', v2Cli()))
   expect(view(v2.run(['backlog', 'task', 'BACK-1', '--json']).stdout).status).toBe('In Progress')
   // With every AC checked in the same edit, or --force, the move lands.
   expect(v2.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3', '--check-ac', '4', '--check-ac', '5', '-s', 'Done']).exitCode).toBe(0)
@@ -85,8 +85,8 @@ test('TASK-31 AC 4: 2.0 refuses Done while AC are open, with its recorded words;
   expect(v1.run(['backlog', 'task', 'edit', 'BACK-1', '-s', 'Done']).exitCode).toBe(0)
 })
 
-test('TASK-31 AC 4: the 2.0 lock refusal, and lock() is refused on the 1.57.4 fake', async (_, on) => {
-  const v2 = createFakeBacklog('2.0.0')(on)
+testV2('TASK-31 AC 4: the 2.0 lock refusal, and lock() is refused on the 1.57.4 fake', async (_, on) => {
+  const v2 = createFakeBacklog(v2Cli())(on)
   v2.lock(1)
   const refused = v2.run(['backlog', 'task', 'edit', 'BACK-7', '--append-notes', 'x'])
   expect(refused.exitCode).toBe(1)
@@ -95,34 +95,40 @@ test('TASK-31 AC 4: the 2.0 lock refusal, and lock() is refused on the 1.57.4 fa
   expect(() => createFakeBacklog('1.57.4')(on).lock()).toThrow(/no file lock/)
 })
 
-test('TASK-31 AC 4: unknown flags are refused as each CLI words it, and a global --project is refused by 1.57.4', async (_, on) => {
+testV2('TASK-31 AC 4: unknown flags are refused as each CLI words it, and a global --project is refused by 1.57.4', async (_, on) => {
   const v1 = createFakeBacklog('1.57.4')(on)
   expect(v1.run(['backlog', 'task', 'edit', 'BACK-1', '--force', '-s', 'Done']).stderr).toContain("error: unknown option '--force'")
   // A value that starts with "-" is a value, not a flag.
   expect(v1.run(['backlog', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 15:00] working · x']).exitCode).toBe(0)
   expect(v1.run(['backlog', '--project', 'shop', 'task', 'list', '--json'])).toEqual({ exitCode: 1, stdout: '', stderr: fixtureOf('global.unknown-option.stderr') })
 
-  const v2 = createFakeBacklog('2.0.0')(on)
+  const v2 = createFakeBacklog(v2Cli())(on)
   expect(v2.run(['backlog', 'task', 'edit', 'BACK-1', '--project', 'shop']).stderr).toContain("error: unknown option '--project'")
   expect(v2.run(['backlog', 'task', 'edit', 'BACK-1', '--force', '--append-notes', 'x']).exitCode).toBe(0)
 })
 
-test('TASK-31: on 2.0 a live task is kept per project, read and edited with --project before task', async (_, on) => {
-  const v2 = createFakeBacklog('2.0.0')(on)
+testV2('TASK-31: on 2.0 a live task is kept per project, read and edited with --project before task', async (_, on) => {
+  const v2 = createFakeBacklog(v2Cli())(on)
   v2.liveTask('BACK-1', 'workspace.shop.task.BACK-1.json', 'shop')
   v2.run(['backlog', '--project', 'shop', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 15:00] working · Shop'])
   v2.run(['backlog', '--project', '.', 'task', 'edit', 'BACK-1', '--append-notes', '- [2026-12-18 15:00] working · Root'])
   const notes = view(v2.run(['backlog', '--project', 'shop', 'task', 'BACK-1', '--json']).stdout).implementationNotes ?? ''
   expect(notes).toContain('Shop')
   expect(notes).not.toContain('Root')
-  expect(view(liveTaskJson('workspace.shop.task.BACK-1.json', v2.applied(), 'BACK-1', '2.0.0', 'shop')).implementationNotes).toBe(notes)
-  expect(JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json')).tasks.map((t: { project: string }) => t.project)).toEqual(['.', '.', 'shop'])
+  expect(view(liveTaskJson('workspace.shop.task.BACK-1.json', v2.applied(), 'BACK-1', v2Cli(), 'shop')).implementationNotes).toBe(notes)
+  expect(JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json')).tasks.map((t: { project: string }) => t.project)).toEqual(['.', '.', 'shop'])
 })
 
-test('TASK-31 AC 5: the fake watch pushes stderr text: the mod reads it as the watch\'s stderr', async ($, on) => {
-  const { fake } = world(on, undefined, { cli: '2.0.0' })
+testV2('TASK-51 AC 4: the recorded workspace has shop\'s BACK-1 created later than the root\'s, as the selection tests rely on', () => {
+  const tasks = (JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json')) as { tasks: { id: string; project: string; createdAt: string }[] }).tasks
+  const created = (project: string) => Date.parse(tasks.find(task => task.id === 'BACK-1' && task.project === project)!.createdAt)
+  expect(created('shop')).toBeGreaterThan(created('.'))
+})
+
+testV2('TASK-31 AC 5: the fake watch pushes stderr text: the mod reads it as the watch\'s stderr', async ($, on) => {
+  const { fake } = world(on, undefined, { cli: v2Cli() })
   await startSession($, 'terminal', { keepWatch: true })
-  fake.watch.pushStderr(fixtureOf('accidental.watch.stderr', '2.0.0').split('\n')[0] + '\n')
+  fake.watch.pushStderr(fixtureOf('accidental.watch.stderr', v2Cli()).split('\n')[0] + '\n')
   fake.watch.end(1)
   const ui = await $.ui.mount(paneTarget('terminal'))
   await waitFor(async () => (await textsOf(ui))[0] === 'Live updates stopped')

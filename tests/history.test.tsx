@@ -8,15 +8,15 @@ import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
 import { elapsedFor, historyStart, startMs } from '../hooks/lib/elapsed.ts'
 import { localMinuteMs } from '../hooks/lib/local-time.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { jsonOf, ok } from './support/fake-backlog.ts'
-import { paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { jsonOf, ok, v2Cli } from './support/fake-backlog.ts'
+import { paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
 
 type Entry = { at: string; from: string | null; status: string | null }
 const entry = (at: string, from: string | null, status: string | null): Entry => ({ at, from, status })
 
 /** 2.0's BACK-1 with a given history and given notes. */
 const back1 = (history: Entry[] | undefined, notes: string | null = null) => {
-  const view = JSON.parse(jsonOf('2.0.0', 'task.BACK-1.json')) as { task: Record<string, unknown> }
+  const view = JSON.parse(jsonOf(v2Cli(), 'task.BACK-1.json')) as { task: Record<string, unknown> }
   if (history === undefined) delete view.task.workflowHistory
   else view.task.workflowHistory = history.map(item => ({ ...item, checked: { ac: [], dod: [] }, unchecked: { ac: [], dod: [] } }))
   view.task.implementationNotes = notes
@@ -31,11 +31,19 @@ const localStamp = (ms: number) => {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`
 }
 
-test('TASK-35 AC 1: the spell starts at the newest move into In Progress in workflowHistory', () => {
-  // Recorded: BACK-1 was created To Do and moved to In Progress at 19:00:47 UTC.
-  expect((toViewModel(JSON.parse(jsonOf('2.0.0', 'task.BACK-1.json')), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-20T19:00:47Z')
+testV2('TASK-35 AC 1: the spell starts at the newest move into In Progress in workflowHistory', () => {
+  /** The recorded history's newest entry, the move (or creation) into In Progress. */
+  const recordedMove = (name: 'task.BACK-1.json' | 'task.BACK-4.json') => {
+    const last = (JSON.parse(jsonOf(v2Cli(), name)) as { task: { workflowHistory: Entry[] } }).task.workflowHistory.at(-1)!
+    expect(last.status).toBe('In Progress')
+    expect(last.at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
+
+    return last.at
+  }
+  // Recorded: BACK-1 was created To Do, then moved to In Progress.
+  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-1.json')), V2_PROFILE) as TaskView).spellStart).toBe(recordedMove('task.BACK-1.json'))
   // Recorded: BACK-4 was created straight into In Progress (from null).
-  expect((toViewModel(JSON.parse(jsonOf('2.0.0', 'task.BACK-4.json')), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-20T19:00:57Z')
+  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-4.json')), V2_PROFILE) as TaskView).spellStart).toBe(recordedMove('task.BACK-4.json'))
 
   const history = [
     entry('2026-12-20T09:00:00Z', null, 'To Do'),
@@ -54,7 +62,7 @@ test('TASK-35 AC 1: the spell starts at the newest move into In Progress in work
   expect(historyStart([entry('2026-12-20T10:00:00Z', 'Ready', 'Doing')], 'In Progress')).toBeUndefined()
 })
 
-test('TASK-35 AC 2: with no move into In Progress, elapsed time falls back to the decision-4 rule', () => {
+testV2('TASK-35 AC 2: with no move into In Progress, elapsed time falls back to the decision-4 rule', () => {
   const notes = '- [2026-12-18 09:12] working · Starting\n- [2026-12-18 10:00] working · Next'
   // A task migrated from 1.x: empty history.
   expect((toViewModel(back1([], notes), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-18 09:12')
@@ -69,7 +77,7 @@ test('TASK-35 AC 2: with no move into In Progress, elapsed time falls back to th
   expect((toViewModel(v1, V1_PROFILE) as TaskView).spellStart).toBe('2026-12-18 09:12')
 })
 
-test('TASK-35 AC 3: UTC history and local log times are compared on one clock, whatever the local offset', () => {
+testV2('TASK-35 AC 3: UTC history and local log times are compared on one clock, whatever the local offset', () => {
   const moved = '2026-12-20T23:30:00Z'
   const instant = Date.parse(moved)
   // The machine's own offset on that date (0 in London in December, 330 minutes in India, …).
@@ -91,16 +99,16 @@ test('TASK-35 AC 3: UTC history and local log times are compared on one clock, w
   )
 })
 
-test('TASK-35 AC 1: the pane shows the elapsed time from the history on 2.0', async ($, on) => {
+testV2('TASK-35 AC 1: the pane shows the elapsed time from the history on 2.0', async ($, on) => {
   // The mocked clock reads 18 Dec 2026 15:00 local; the move into In Progress was 2 h 30 min before it.
   const moved = new Date(new Date(2026, 11, 18, 12, 30).getTime()).toISOString().replace(/\.\d{3}Z$/, 'Z')
   world(
     on,
     [
-      ['task list --json', ok(jsonOf('2.0.0', 'task-list.one-in-progress.json'))],
+      ['task list --json', ok(jsonOf(v2Cli(), 'task-list.one-in-progress.json'))],
       ['task BACK-1 --json', ok(JSON.stringify(back1([entry(moved, 'To Do', 'In Progress')], '- [2026-12-18 14:00] working · Started late')))],
     ],
-    { cli: '2.0.0' },
+    { cli: v2Cli() },
   )
   await startSession($)
   const ui = await $.ui.mount(paneTarget('terminal'))

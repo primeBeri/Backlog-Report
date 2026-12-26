@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). m-3 (v0.4: TASK-25, TASK-39 to TASK-49) is next and not yet started. This repository's own Backlog.md data moved to 2.0 with TASK-38. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
+v0.1.0 (milestone m-0) and v0.2.0 (milestone m-1) are released for backlog.md 1.57.4 only. v0.3.0 (milestone m-2, "Backlog.md 2.0 support, DoD, workspaces") is released (2026-12-20, TASK-27) and supports backlog.md 1.57.4 and 2.0 side by side. Its scope is decision-9 (the user's answers D1–D9 to [Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md](Review-2026-12-20-v0.2-v0.3-Backlog-2.0.md)); its design choices are decision-10 to decision-12 and the v0.3 amendments to decisions 3, 4, 6, 7 and 8, all accepted (decision-2 is superseded by decision-10). v0.4.0 (milestone m-3, "v0.4: several tasks and polish") is built on branch feat/v0.4 and waits for release (TASK-43): TASK-39 to TASK-42, the TASK-25 spike, its follow-up TASK-50 and TASK-51 (tested with backlog.md 2.0.6) are Done. Its design choices are decision-13 to decision-17, all accepted. TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings) come after the release. This repository's own Backlog.md data moved to 2.0 with TASK-38. The spec is [PRD Backlog Task Report pane for Claude Code.md](PRD%20Backlog%20Task%20Report%20pane%20for%20Claude%20Code.md); the CLI differences are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md) and in the READMEs of [tests/fixtures/backlog-2.0.0](tests/fixtures/backlog-2.0.0/README.md) and [tests/fixtures/backlog-2.0.6](tests/fixtures/backlog-2.0.6/README.md). The real mods API shapes and the test approach are in Backlog doc-1.
 
 ## Commands
 
@@ -20,8 +20,8 @@ Requires Node 20+ and Claude Code 2.1.353 or later (`claude` on PATH). Run `npm 
 - `.claude-plugin/plugin.json`: the manifest (`engines` pins the minimum Claude Code); `types/index.d.ts`: the `$.state` contract.
 - `hooks/register.tsx`: **the adapter**, the only module that imports `claude-code` or uses `$`, `h` or JSX (enforced by `scripts/check-adapter.mjs`).
 - `hooks/lib/*.ts`: pure modules (parser, view model, edit args, selection, CLI client and watcher over injected functions, pane tree as plain nodes).
-- `tests/support/fake-backlog.ts`: the fake `backlog` CLI. The test environment has no processes, so it answers the mod's `process.run` / `process.spawn` calls by argv from recorded fixtures and records every argv. `createFakeBacklog(version)` behaves as 1.57.4 or 2.0.0 (lock, Done refusal, comma `--check-ac`, global `--project`, workspace roots); `forEachCli` in `tests/support/session.ts` runs a suite once per recorded version.
-- `tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`: the recorded CLI output, each with a README of what was recorded and how; the generated file keys them `<version>/<file>`.
+- `tests/support/fake-backlog.ts`: the fake `backlog` CLI. The test environment has no processes, so it answers the mod's `process.run` / `process.spawn` calls by argv from recorded fixtures and records every argv. `createFakeBacklog(version)` behaves as 1.57.4 or a 2.x version (lock, Done refusal, comma `--check-ac`, global `--project`, workspace roots); `forEachCli` in `tests/support/session.ts` runs a suite once per recorded version.
+- `tests/fixtures/backlog-1.57.4/`, `backlog-2.0.0/` and `backlog-2.0.6/`: the recorded CLI output, each with a README of what was recorded and how; the generated file keys them `<version>/<file>`.
 - `.claude-plugin/types/` (gitignored): the Claude Code API declarations `tsc` reads. Claude Code writes them each time it loads the mod in an interactive `claude --plugin-dir .` session; they are Anthropic's and are not committed. Without them `npm run build` skips the type check with a warning (`scripts/typecheck.mjs`).
 
 ## What is being built
@@ -57,9 +57,9 @@ All engine/mods-API calls go through one thin adapter module.
 - **Coexistence with backlog-pane**: no shared state; this mod's command is `/report`, never `/backlog`.
 - **No token cost**: drawing the pane must make no model calls.
 - **Errors**: missing `backlog` on PATH, no Backlog.md project, or a failed watch each show a plain message plus a Retry button.
-- **Surfaces**: terminal, desktop, VS Code and mobile; mobile uses a compact layout (header, banner, current step).
+- **Surfaces**: terminal, desktop, VS Code and mobile; mobile and the desktop widget use a compact layout (banner, header, current step, stale hint), where an error is one line with no Retry button (TASK-42).
 
-Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0); the README names both tested versions.
+Target CLI: backlog.md 1.57.4 and backlog.md 2.0.x (tested with 2.0.0 and 2.0.6); the README names every tested version.
 
 This repository's Backlog.md data is on backlog.md 2.0 (TASK-38, 2026-12-20) and the global `backlog` is 2.0.3. **Never run backlog.md 1.57.4 in this repository.** For 1.57.4 work (its fixtures and smoke test), install it into its own prefix (`npm install -g backlog.md@1.57.4 --prefix C:\temp\backlog-1`), call it by full path, and use scratch projects under `C:\temp`. A 1.x scratch project becomes 2.0 at the first 2.x command run in it, including the global `backlog`, so keep each one a git repository with a commit and call only the prefix-installed 1.57.4 there.
 
@@ -68,12 +68,12 @@ This repository's Backlog.md data is on backlog.md 2.0 (TASK-38, 2026-12-20) and
 - **v0.1** = the PRD's "Must" rows (FR-1 to FR-9), released as v0.1.0.
 - **v0.2** = the Should rows FR-10 to FR-12 plus two risk mitigations (stale-report hint, log collapse), milestone m-1, for 1.57.4 only.
 - **v0.3** = milestone m-2 (decision-9), released as v0.3.0: backlog.md 2.0 support alongside 1.57.4, FR-13 (Definition of Done, now Should), FR-14 rewritten for 2.0 workspaces (Should), FR-15 (questions raise Needs you, Should, read-only), FR-11 from `workflowHistory`, selection fixes, and the hardening of TASK-29 and TASK-30.
-- **v0.4** = milestone m-3: TASK-25 (several tasks), the review's low-severity polish, and TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings). Next; not yet started.
+- **v0.4** = milestone m-3: the review's low-severity polish (TASK-39 log order, separator, fences and digests; TASK-40 re-read when the watch misses a change; TASK-41 non-npm Windows shims; TASK-42 compact errors), the TASK-25 spike and its follow-up TASK-50 ("Also needs you" lines for other reported tasks; the pane still follows one task), TASK-43 (release), and after the release TASK-44 to TASK-49 (README screenshot, GitHub topics, catalogue listings). Built; not yet released.
 - Explicit non-goals: kanban/task editing, external tracker sync, multi-agent dashboards, cost meters, ETA.
 
 ## Testing
 
-Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. The fake sits at the `$.process` boundary (`tests/support/fake-backlog.ts`), not on PATH. The main suites run against both the 1.57.4 and the 2.0.0 fakes (`forEachCli`); every 1.57.4 behaviour must stay as it was. Layers:
+Test-first: write a failing test for each acceptance criterion in the PRD before implementing it. Tests run with `claude plugin test` against a **fake `backlog` CLI that returns recorded JSON**, so no real Backlog.md project is needed. The fake sits at the `$.process` boundary (`tests/support/fake-backlog.ts`), not on PATH. The main suites run against the 1.57.4, 2.0.0 and 2.0.6 fakes (`forEachCli`; 2.x-only tests use `testV2`); every 1.57.4 behaviour must stay as it was. Layers:
 
 1. Unit tests on the pure functions (the bulk of the tests).
 2. Mod tests: render the pane from seeded state and check the tree; call the tool and assert the CLI arguments sent to the fake process.

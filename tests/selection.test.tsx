@@ -10,8 +10,8 @@ import { planCollapse } from '../hooks/lib/collapse.ts'
 import { buildPaneTree, ARCHIVED_NOTE } from '../hooks/lib/pane-tree.ts'
 import { selectActiveTask, type TaskSummary } from '../hooks/lib/select-active-task.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { json, jsonOf, liveTaskJson, ok, recorded, type FakeBacklog } from './support/fake-backlog.ts'
-import { forEachCli, paneTarget, startSession, textsOf, viewOf, world } from './support/session.ts'
+import { json, jsonOf, liveTaskJson, ok, recorded, type FakeBacklog, v2Cli } from './support/fake-backlog.ts'
+import { forEachCli, paneTarget, startSession, textsOf, viewOf, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const tasksOf = (text: string) => (JSON.parse(text) as { tasks: TaskSummary[] }).tasks
@@ -181,36 +181,36 @@ forEachCli((cli, test) => {
   })
 })
 
-plain('TASK-33 AC 4: an archived Done task draws a read-only Done card, and the collapse leaves it alone', () => {
-  const vm = toViewModel(JSON.parse(jsonOf('2.0.0', 'task.BACK-3.completed-archived.json')), V2_PROFILE) as TaskView
+testV2('TASK-33 AC 4: an archived Done task draws a read-only Done card, and the collapse leaves it alone', () => {
+  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')), V2_PROFILE) as TaskView
   expect(vm.done).toEqual({ summary: null, archived: true })
   const tree = JSON.stringify(buildPaneTree({ kind: 'task', vm }, 'full'))
   expect(tree).toContain('"Done"')
   expect(tree).toContain(ARCHIVED_NOTE)
   // Even with a log line left in its notes, no collapse is planned for an archived task.
-  const json2 = JSON.parse(jsonOf('2.0.0', 'task.BACK-3.completed-archived.json')) as { task: { implementationNotes: string | null } }
+  const json2 = JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')) as { task: { implementationNotes: string | null } }
   json2.task.implementationNotes = '- [2026-12-20 14:05] done · Finished'
   expect(planCollapse(json2, V2_PROFILE)).toBeUndefined()
   // A 1.57.4 Done task is not archived.
   expect((toViewModel(JSON.parse(jsonOf('1.57.4', 'task.BACK-1.done.json'))) as TaskView).done?.archived).toBeUndefined()
 })
 
-plain('TASK-33 AC 4: on 2.0, the last active task archived after Done keeps its Done card, read-only, with no writes', async ($, on) => {
-  const active = JSON.parse(jsonOf('2.0.0', 'task-list.back-3-archived.json')) as { tasks: Record<string, unknown>[] }
-  active.tasks.push({ ...active.tasks[0], id: 'BACK-3', title: 'Fix flaky test', status: 'In Progress', updatedAt: '2026-12-20T19:00:58Z' })
+testV2('TASK-33 AC 4: on 2.0, the last active task archived after Done keeps its Done card, read-only, with no writes', async ($, on) => {
+  const active = JSON.parse(jsonOf(v2Cli(), 'task-list.back-3-archived.json')) as { tasks: Record<string, unknown>[] }
+  active.tasks.push({ ...active.tasks[0], id: 'BACK-3', title: 'Fix flaky test', status: 'In Progress', updatedAt: (JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.json')) as { task: { updatedAt: string } }).task.updatedAt })
   const { fake } = world(
     on,
     [
       ['task list --json', ok(JSON.stringify(active))],
-      ['task BACK-3 --json', ok(jsonOf('2.0.0', 'task.BACK-3.json'))],
+      ['task BACK-3 --json', ok(jsonOf(v2Cli(), 'task.BACK-3.json'))],
     ],
-    { cli: '2.0.0' },
+    { cli: v2Cli() },
   )
   await startSession($)
   expect(await shownId($ as never)).toBe('BACK-3')
   // BACK-3 is finished and archived: it leaves the list; task BACK-3 --json reads it from completed/.
-  fake.route('task list --json', ok(jsonOf('2.0.0', 'task-list.back-3-archived.json')))
-  fake.route('task BACK-3 --json', ok(jsonOf('2.0.0', 'task.BACK-3.completed-archived.json')))
+  fake.route('task list --json', ok(jsonOf(v2Cli(), 'task-list.back-3-archived.json')))
+  fake.route('task BACK-3 --json', ok(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')))
   await $.command.run({ command: 'report', args: '' } as never)
 
   const ui = await $.ui.mount(paneTarget('terminal'))

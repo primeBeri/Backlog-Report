@@ -47,8 +47,9 @@ test('TASK-18 AC 1: the spell starts at the earliest log entry, over every entry
   expect(spellStart(RECORDED_NOTES)).toBe('2026-12-18 09:12')
   // Hand-written lines and lines not in the log format never count.
   expect(spellStart('Started by hand at 08:00\n- [2026-12-18 08:30] thinking · no\n- [2026-12-18 10:00] working · Go')).toBe('2026-12-18 10:00')
-  // Order in the file does not matter; the timestamp does.
-  expect(spellStart('- [2026-12-18 11:00] working · B\n- [2026-12-18 10:00] working · A')).toBe('2026-12-18 10:00')
+  // TASK-39: file order decides, not the timestamp: the first line appended in the spell starts it.
+  expect(spellStart('- [2026-12-18 11:00] working · B\n- [2026-12-18 10:00] working · A')).toBe('2026-12-18 11:00')
+  expect(spellStart('- [2026-12-18 12:00] done · Old spell\n- [2026-12-18 11:00] working · Reopened, clock skewed back')).toBe('2026-12-18 11:00')
   const many = Array.from({ length: 8 }, (_, i) => `- [2026-12-18 1${i}:00] working · Step ${i}`).join('\n')
   expect(spellStart(many)).toBe('2026-12-18 10:00')
 })

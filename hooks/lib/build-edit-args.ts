@@ -35,9 +35,12 @@ export const reportProblem = (report: Partial<Report>): string | undefined => {
 
 /** The log line for a report at a given time (decision-1 format). */
 export const logLine = (report: Report, at: Date): string => {
-  // The step may not contain the note separator, or the parser would split it there.
-  const step = oneLine(report.step).replaceAll(' — ', ' - ')
-  const note = oneLine(report.note ?? '')
+  // An em dash on its own in the step (` — `, or at its start or end) becomes
+  // a hyphen, and so does one that starts the note: either would sit next to
+  // the note separator and move it (TASK-39). Readers older than v0.4 split at
+  // the first ` — `, so the line stays unambiguous for them too.
+  const step = oneLine(report.step).replace(/(^|\s)—(?=\s|$)/g, '$1-')
+  const note = oneLine(report.note ?? '').replace(/^—/, '-')
 
   return `- [${formatLocalMinute(at)}] ${report.state} · ${step}${note ? ` — ${note}` : ''}`
 }

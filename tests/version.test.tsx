@@ -1,15 +1,15 @@
 // TASK-32: one `backlog --version`, the version rule, and 2.x upgrade notices.
 import { expect, test } from 'claude-code/testing'
 
-import { fixture, jsonOf, ok } from './support/fake-backlog.ts'
-import { endSession, paneTarget, settleStartup, sleep, startSession, textsOf, waitFor, world } from './support/session.ts'
+import { fixture, jsonOf, ok, v2Cli } from './support/fake-backlog.ts'
+import { endSession, paneTarget, settleStartup, sleep, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const VERSION = 'backlog --version'
 const said = (fake: { calls: string[][] }, line: string) => fake.calls.filter(argv => argv.join(' ') === line).length
 
-test('TASK-32 AC 1: one backlog --version is shared by session.start, /report, report_progress and the watch, and nothing races it', async ($, on) => {
-  const { fake } = world(on, undefined, { cli: '2.0.0' })
+testV2('TASK-32 AC 1: one backlog --version is shared by session.start, /report, report_progress and the watch, and nothing races it', async ($, on) => {
+  const { fake } = world(on, undefined, { cli: v2Cli() })
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   const release = fake.hold('--version')
 
@@ -24,7 +24,7 @@ test('TASK-32 AC 1: one backlog --version is shared by session.start, /report, r
   release()
   await Promise.all([command, tool])
   await settleStartup($)
-  fake.watch.push(jsonOf('2.0.0', 'task-list.one-in-progress.json'))
+  fake.watch.push(jsonOf(v2Cli(), 'task-list.one-in-progress.json'))
   await sleep(100)
   await endSession($)
 
@@ -50,8 +50,8 @@ test('TASK-32 AC 2: a CLI major other than 1 or 2 shows the version error, draws
   expect(fake.calls.filter(argv => argv[1] === 'task').length).toBe(0)
 })
 
-test('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from 3.0.0 to 2.0.0)', async ($, on) => {
-  const { fake } = world(on, undefined, { cli: '2.0.0' })
+testV2('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from 3.0.0 to 2.0.0)', async ($, on) => {
+  const { fake } = world(on, undefined, { cli: v2Cli() })
   let version = '3.0.0\n'
   fake.route('--version', () => ok(version))
   await startSession($)
@@ -65,14 +65,14 @@ test('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from 3
   await endSession($)
 })
 
-test('TASK-32 AC 4: the upgrade notice from a call that worked is toasted once; the B3 warning on every call is never toasted', async ($, on) => {
-  const { fake, seen } = world(on, undefined, { cli: '2.0.0' })
-  const notice = fixture('upgrade.first-command.stderr', '2.0.0')
+testV2('TASK-32 AC 4: the upgrade notice from a call that worked is toasted once; the B3 warning on every call is never toasted', async ($, on) => {
+  const { fake, seen } = world(on, undefined, { cli: v2Cli() })
+  const notice = fixture('upgrade.first-command.stderr', v2Cli())
   let first = true
   fake.route('task list --json', () => {
     const stderr = first ? notice : `${notice.split('\n')[1]}\n`
     first = false
-    return { exitCode: 0, stdout: jsonOf('2.0.0', 'task-list.one-in-progress.json'), stderr }
+    return { exitCode: 0, stdout: jsonOf(v2Cli(), 'task-list.one-in-progress.json'), stderr }
   })
   await startSession($)
   await $.command.run({ command: 'report', args: '' } as never)
@@ -80,15 +80,16 @@ test('TASK-32 AC 4: the upgrade notice from a call that worked is toasted once; 
 
   const toasts = seen.toasts.filter(t => t.includes('upgraded'))
   expect(toasts).toEqual([
-    'backlog.md upgraded this project\'s Backlog.md files: "Updated Backlog instructions: AGENTS.md". Review the change with git status and commit it.',
+    // The notice as this version words it (2.0.4 reworded it).
+    `backlog.md upgraded this project's Backlog.md files: "${notice.split('\n')[0]!.trim()}". Review the change with git status and commit it.`,
   ])
   expect(seen.toasts.some(t => t.includes('Cannot read project src'))).toBe(false)
 })
 
-test('TASK-32 AC 4: a refused edit\'s deny text carries the refusal without the upgrade notice (B6)', async ($, on) => {
-  const { fake, seen } = world(on, undefined, { cli: '2.0.0' })
+testV2('TASK-32 AC 4: a refused edit\'s deny text carries the refusal without the upgrade notice (B6)', async ($, on) => {
+  const { fake, seen } = world(on, undefined, { cli: v2Cli() })
   await startSession($)
-  const refusal = fixture('edit.check-ac-out-of-range.stderr', '2.0.0')
+  const refusal = fixture('edit.check-ac-out-of-range.stderr', v2Cli())
   fake.route(args => args[0] === 'task' && args[1] === 'edit', { exitCode: 1, stdout: '', stderr: `${fixture('upgrade.legacy-data.stderr', '2.0.0')}${refusal}` })
 
   const answer = JSON.stringify(await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Done', checkAc: [9], state: 'done' } as never))

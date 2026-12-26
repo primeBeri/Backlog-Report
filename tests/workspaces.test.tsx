@@ -10,14 +10,14 @@ import { selectActiveTask } from '../hooks/lib/select-active-task.ts'
 import { statusLine } from '../hooks/lib/status-line.ts'
 import { isRef, parseRef, projectArgs, projectsWith, refKey, summariesOf } from '../hooks/lib/task-ref.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { fixture, jsonOf, ok, recorded, type FakeBacklog, type Route } from './support/fake-backlog.ts'
-import { endSession, paneTarget, passCollapseWait, settleStartup, sleep, startSession, textsOf, viewOf, waitFor, world } from './support/session.ts'
+import { fixture, jsonOf, ok, recorded, type FakeBacklog, type Route, v2Cli } from './support/fake-backlog.ts'
+import { endSession, paneTarget, passCollapseWait, settleStartup, sleep, startSession, textsOf, viewOf, waitFor, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const AT = () => new Date(2026, 11, 20, 14, 5)
 
 const listOf = (name: 'workspace.root.task-list.json' | 'accidental.task-list.json') =>
-  (JSON.parse(jsonOf('2.0.0', name)) as { tasks: { id: string; status: string; project?: unknown; projectName?: unknown }[] }).tasks
+  (JSON.parse(jsonOf(v2Cli(), name)) as { tasks: { id: string; status: string; project?: unknown; projectName?: unknown }[] }).tasks
 
 /** Every backlog argv after `backlog`, `--version` left out. */
 const sent = (fake: FakeBacklog) => fake.calls.filter(argv => argv[0] === 'backlog' && argv[1] !== '--version').map(argv => argv.slice(1))
@@ -25,15 +25,15 @@ const withProject = (fake: FakeBacklog) => sent(fake).filter(args => args.includ
 
 /** A two-project workspace root (`.` = Root, `shop` = Shop), BACK-1 In Progress in both. */
 const rootWorld: Route[] = [
-  ['task list --json', ok(jsonOf('2.0.0', 'workspace.root.task-list.json'))],
-  ['--project . task BACK-1 --json', ok(jsonOf('2.0.0', 'workspace.dot.task.BACK-1.json'))],
-  ['--project shop task BACK-1 --json', ok(jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json'))],
+  ['task list --json', () => ok(jsonOf(v2Cli(), 'workspace.root.task-list.json'))],
+  ['--project . task BACK-1 --json', () => ok(jsonOf(v2Cli(), 'workspace.dot.task.BACK-1.json'))],
+  ['--project shop task BACK-1 --json', () => ok(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json'))],
 ]
 
 /** B3: a 1.x project the 2.0 upgrade turned into a workspace root (`projects: ["src"]`). */
 const accidentalWorld: Route[] = [
-  ['task list --json', ok(jsonOf('2.0.0', 'accidental.task-list.json'))],
-  ['--project . task BACK-1 --json', ok(jsonOf('2.0.0', 'accidental.dot.task.BACK-1.json'))],
+  ['task list --json', () => ok(jsonOf(v2Cli(), 'accidental.task-list.json'))],
+  ['--project . task BACK-1 --json', () => ok(jsonOf(v2Cli(), 'accidental.dot.task.BACK-1.json'))],
 ]
 
 // ---- pure parts -------------------------------------------------------------
@@ -50,13 +50,13 @@ test('TASK-24 AC 1: a task is keyed by (project, id): refKey and parseRef round-
   expect(isRef({ id: 'BACK-1' }, { id: 'BACK-1', project: 'shop' })).toBe(false)
 })
 
-test('TASK-24 AC 2: only 2.x list entries keep a project; 1.57.4\'s project is a task field and is dropped', () => {
+testV2('TASK-24 AC 2: only 2.x list entries keep a project; 1.57.4\'s project is a task field and is dropped', () => {
   const v1 = summariesOf(JSON.parse(jsonOf('1.57.4', 'task-list.one-in-progress.json')).tasks, V1_PROFILE)
   expect(v1.every(task => !('project' in task))).toBe(true)
   // Even a 1.57.4 entry with a project value set keeps none.
   expect(summariesOf([{ id: 'BACK-1', status: 'To Do', project: 'shop' }], V1_PROFILE)[0]).toEqual({ id: 'BACK-1', status: 'To Do', updatedAt: null, createdAt: null })
 
-  const single = summariesOf(JSON.parse(jsonOf('2.0.0', 'task-list.one-in-progress.json')).tasks, V2_PROFILE)
+  const single = summariesOf(JSON.parse(jsonOf(v2Cli(), 'task-list.one-in-progress.json')).tasks, V2_PROFILE)
   expect(single.every(task => !('project' in task))).toBe(true)
 
   const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
@@ -72,7 +72,7 @@ test('TASK-24 AC 2: only 2.x list entries keep a project; 1.57.4\'s project is a
   expect(projectArgs(V2_PROFILE, undefined)).toEqual([])
 })
 
-test('TASK-24 AC 1: the pin and the last active task select by (project, id)', () => {
+testV2('TASK-24 AC 1: the pin and the last active task select by (project, id)', () => {
   const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
   expect(selectActiveTask(root, 'shop/BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: 'shop', projectName: 'Shop' })
   expect(selectActiveTask(root, './BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: '.', projectName: 'Root' })
@@ -84,7 +84,7 @@ test('TASK-24 AC 1: the pin and the last active task select by (project, id)', (
   expect(selectActiveTask(none, 'nope/BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: 'nope', unlisted: true })
 })
 
-test('TASK-24 AC 1: the collapse map is keyed by (project, id), so a move in one project leaves the same id elsewhere alone', () => {
+testV2('TASK-24 AC 1: the collapse map is keyed by (project, id), so a move in one project leaves the same id elsewhere alone', () => {
   const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
   const first = statusMoves({}, root, 'In Progress')
   expect(first.next).toEqual({ './BACK-1': 'In Progress', 'shop/BACK-1': 'In Progress' })
@@ -106,8 +106,8 @@ test('TASK-24 AC 2 and AC 6: edit arguments put --project before task on 2.x onl
   expect(buildEditArgs({ ...report, project: '.' }, AT, V2_PROFILE).slice(0, 5)).toEqual(['--project', '.', 'task', 'edit', 'BACK-1'])
 })
 
-test('TASK-24 AC 1 and AC 2: the collapse edit carries the project on 2.x only', () => {
-  const done = JSON.parse(jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json')) as { task: Record<string, unknown> & { dependencyGraph: { nodes: Record<string, unknown>[] } } }
+testV2('TASK-24 AC 1 and AC 2: the collapse edit carries the project on 2.x only', () => {
+  const done = JSON.parse(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json')) as { task: Record<string, unknown> & { dependencyGraph: { nodes: Record<string, unknown>[] } } }
   done.task.status = 'Done'
   done.task.implementationNotes = '- [2026-12-20 14:05] working · Starting'
   done.task.dependencyGraph.nodes[0]!.completed = true
@@ -117,8 +117,8 @@ test('TASK-24 AC 1 and AC 2: the collapse edit carries the project on 2.x only',
   expect(planCollapse(v1, V1_PROFILE, 'shop')?.args.slice(0, 3)).toEqual(['task', 'edit', 'BACK-1'])
 })
 
-test('TASK-24 AC 5: the status line starts with the project name at a workspace root', () => {
-  const vm = toViewModel(JSON.parse(jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json')), V2_PROFILE) as TaskView
+testV2('TASK-24 AC 5: the status line starts with the project name at a workspace root', () => {
+  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json')), V2_PROFILE) as TaskView
   expect(statusLine({ kind: 'task', vm })).toBe('BACK-1 · 0/1 AC')
   expect(statusLine({ kind: 'task', vm: { ...vm, header: { ...vm.header, project: { id: 'shop', name: 'Shop' } } } })).toBe('Shop · BACK-1 · 0/1 AC')
 })
@@ -137,8 +137,8 @@ test('TASK-24 AC 6: on 1.57.4 nothing sends --project, even when report_progress
   expect(fake.edits().map(argv => argv.slice(1, 4))).toEqual([['task', 'edit', 'BACK-1']])
 })
 
-test('TASK-24 AC 6: on a 2.0 single project nothing sends --project', async ($, on) => {
-  const { fake } = world(on, undefined, { cli: '2.0.0' })
+testV2('TASK-24 AC 6: on a 2.0 single project nothing sends --project', async ($, on) => {
+  const { fake } = world(on, undefined, { cli: v2Cli() })
   fake.liveTask('BACK-1', 'task.BACK-1.json')
   await startSession($)
   const answer = await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Starting', state: 'working', checkAc: [3] } as never)
@@ -148,8 +148,8 @@ test('TASK-24 AC 6: on a 2.0 single project nothing sends --project', async ($, 
   expect(fake.edits().map(argv => argv.slice(1, 4))).toEqual([['task', 'edit', 'BACK-1']])
 })
 
-test('TASK-24 AC 2, AC 5 and AC 6: at a 2.0 workspace root the pane reads with --project before task and shows the project name', async ($, on) => {
-  const { fake, seen } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 2, AC 5 and AC 6: at a 2.0 workspace root the pane reads with --project before task and shows the project name', async ($, on) => {
+  const { fake, seen } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   await startSession($)
 
@@ -167,8 +167,8 @@ test('TASK-24 AC 2, AC 5 and AC 6: at a 2.0 workspace root the pane reads with -
   expect(seen.statuses.at(-1)).toBe('Shop · BACK-1 · 0/1 AC')
 })
 
-test('TASK-24 AC 4: /report ./BACK-1 and /report shop/BACK-1 select BACK-1 in the named project', async ($, on) => {
-  const { fake, seen } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 4: /report ./BACK-1 and /report shop/BACK-1 select BACK-1 in the named project', async ($, on) => {
+  const { fake, seen } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   await startSession($)
   const reads = () => sent(fake).filter(args => args.includes('--json') && !args.includes('list'))
@@ -187,14 +187,14 @@ test('TASK-24 AC 4: /report ./BACK-1 and /report shop/BACK-1 select BACK-1 in th
   expect(reads().at(-1)).toEqual(['--project', 'shop', 'task', 'BACK-1', '--json'])
 
   // A project the workspace does not have: the CLI's refusal, and the pane stays on shop's BACK-1.
-  fake.route('--project nope task BACK-1 --json', recorded('workspace.unknown-project', '2.0.0'))
+  fake.route('--project nope task BACK-1 --json', recorded('workspace.unknown-project', v2Cli()))
   const missing = await $.command.run({ command: 'report', args: 'nope/BACK-1' } as never)
   expect(JSON.stringify(missing)).toContain('backlog could not read nope/BACK-1: Unknown project')
   expect(JSON.stringify(missing)).toContain('Task Report: Shop · BACK-1 Shop task')
 })
 
-test('TASK-24 AC 3 and AC 6: report_progress with a project edits that project at a 2.0 workspace root', async ($, on) => {
-  const { fake } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 3 and AC 6: report_progress with a project edits that project at a 2.0 workspace root', async ($, on) => {
+  const { fake } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   fake.liveTask('BACK-1', 'workspace.shop.task.BACK-1.json', 'shop')
   await startSession($)
@@ -207,25 +207,25 @@ test('TASK-24 AC 3 and AC 6: report_progress with a project edits that project a
   expect(view?.kind === 'task' && view.vm.header).toMatchObject({ id: 'BACK-1', title: 'Shop task', project: { id: 'shop', name: 'Shop' } })
 })
 
-test('TASK-24 AC 3: at a 2.0 workspace root, an id in two projects with no project input is a deny that tells Claude to pass one', async ($, on) => {
-  const { fake } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 3: at a 2.0 workspace root, an id in two projects with no project input is a deny that tells Claude to pass one', async ($, on) => {
+  const { fake } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   await startSession($)
   const answer = JSON.stringify(await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Starting', state: 'working' } as never))
 
   expect(answer).toContain('BACK-1 is in more than one project (., shop)')
   expect(answer).toContain('Call report_progress again with project set to the project the task is in')
-  expect(answer).toContain(recorded('workspace.root.edit', '2.0.0').stderr.trim().split('.')[0]!)
+  expect(answer).toContain(recorded('workspace.root.edit', v2Cli()).stderr.trim().split('.')[0]!)
   // The one edit was refused by the CLI, which applied nothing.
   expect(fake.edits().length).toBe(1)
   expect(fake.applied()).toEqual([])
 })
 
-test('TASK-24 AC 3: at a 2.0 workspace root, an id in one project only is edited in that project without a project input', async ($, on) => {
+testV2('TASK-24 AC 3: at a 2.0 workspace root, an id in one project only is edited in that project without a project input', async ($, on) => {
   // The root's list without shop's BACK-1: BACK-1 is in the root project only.
-  const list = JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json')) as { tasks: { project: string }[] }
+  const list = JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json')) as { tasks: { project: string }[] }
   list.tasks = list.tasks.filter(task => task.project !== 'shop')
-  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))]], { cli: '2.0.0' })
+  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))]], { cli: v2Cli() })
   fake.workspaceRoot()
   fake.liveTask('BACK-1', 'workspace.dot.task.BACK-1.json', '.')
   await startSession($)
@@ -237,8 +237,8 @@ test('TASK-24 AC 3: at a 2.0 workspace root, an id in one project only is edited
   expect(fake.applied().map(argv => argv.slice(1, 6))).toEqual([['--project', '.', 'task', 'edit', 'BACK-1']])
 })
 
-test('TASK-24 AC 2 and AC 6: the 2.0 accidental workspace root (B3) reads and edits with --project ., and its warning is not toasted', async ($, on) => {
-  const { fake, seen } = world(on, accidentalWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 2 and AC 6: the 2.0 accidental workspace root (B3) reads and edits with --project ., and its warning is not toasted', async ($, on) => {
+  const { fake, seen } = world(on, accidentalWorld, { cli: v2Cli() })
   fake.workspaceRoot('accidental')
   fake.liveTask('BACK-1', 'accidental.dot.task.BACK-1.json', '.')
   await startSession($)
@@ -250,11 +250,11 @@ test('TASK-24 AC 2 and AC 6: the 2.0 accidental workspace root (B3) reads and ed
   expect(answer).toContain('Reported on BACK-1 (project .). 1 / 1 AC.')
   expect(fake.applied().map(argv => argv.slice(1, 6))).toEqual([['--project', '.', 'task', 'edit', 'BACK-1']])
   expect(seen.toasts.filter(toast => /Cannot read project/.test(toast))).toEqual([])
-  expect(fixture('accidental.watch.stderr', '2.0.0')).toContain('Cannot read project src')
+  expect(fixture('accidental.watch.stderr', v2Cli())).toContain('Cannot read project src')
 })
 
-test('TASK-24 AC 1: the collapse on Done reads and edits the task in its own project at a 2.0 workspace root', async ($, on) => {
-  const { fake, seen } = world(on, rootWorld, { cli: '2.0.0' })
+testV2('TASK-24 AC 1: the collapse on Done reads and edits the task in its own project at a 2.0 workspace root', async ($, on) => {
+  const { fake, seen } = world(on, rootWorld, { cli: v2Cli() })
   fake.workspaceRoot()
   fake.liveTask('BACK-1', 'workspace.shop.task.BACK-1.json', 'shop')
   await $.session.start({ cwd: '/project', surface: 'terminal', isInteractive: true } as never)
@@ -262,7 +262,7 @@ test('TASK-24 AC 1: the collapse on Done reads and edits the task in its own pro
   await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Wiring the cart', state: 'working', checkAc: [1], project: 'shop' } as never)
   // Shop's BACK-1 moves to Done (as Claude would with the CLI); the watch shows the move.
   fake.run(['backlog', '--project', 'shop', 'task', 'edit', 'BACK-1', '-s', 'Done'])
-  const list = JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json')) as { tasks: { project: string; status: string }[] }
+  const list = JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json')) as { tasks: { project: string; status: string }[] }
   list.tasks.forEach(task => {
     if (task.project === 'shop') task.status = 'Done'
   })
@@ -278,13 +278,13 @@ test('TASK-24 AC 1: the collapse on Done reads and edits the task in its own pro
   expect(fake.applied().filter(argv => argv.includes('.'))).toEqual([])
 })
 
-test('TASK-24 AC 5: at a root, /report on a To Do task in another project names the shown task with its project', async ($, on) => {
-  const list = JSON.parse(jsonOf('2.0.0', 'workspace.root.task-list.json')) as { tasks: { project: string; status: string }[] }
+testV2('TASK-24 AC 5: at a root, /report on a To Do task in another project names the shown task with its project', async ($, on) => {
+  const list = JSON.parse(jsonOf(v2Cli(), 'workspace.root.task-list.json')) as { tasks: { project: string; status: string }[] }
   list.tasks.forEach(task => {
     if (task.project === 'shop') task.status = 'To Do'
   })
-  const shopTask = jsonOf('2.0.0', 'workspace.shop.task.BACK-1.json').replaceAll('"In Progress"', '"To Do"')
-  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))], rootWorld[1]!, ['--project shop task BACK-1 --json', ok(shopTask)]], { cli: '2.0.0' })
+  const shopTask = jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json').replaceAll('"In Progress"', '"To Do"')
+  const { fake } = world(on, [['task list --json', ok(JSON.stringify(list))], rootWorld[1]!, ['--project shop task BACK-1 --json', ok(shopTask)]], { cli: v2Cli() })
   fake.workspaceRoot()
   await startSession($)
   const text = ((await $.command.run({ command: 'report', args: 'shop/BACK-1' } as never)) as { text: string }).text

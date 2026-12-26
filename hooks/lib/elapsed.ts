@@ -1,6 +1,7 @@
 // FR-11: how long the task has been worked on. backlog.md 1.57.4 has no
 // workflowHistory, so the start is the first log entry of the current spell:
-// the earliest entry after the newest `done` entry (decision-4). On
+// the first entry appended after the last `done` entry (decision-4; file
+// order since TASK-39). On
 // backlog.md 2.x the start is the newest move into In Progress that its
 // workflowHistory records, in UTC to the second (TASK-35); a task with no
 // such entry (one migrated from 1.x) keeps the decision-4 rule. Pure: the
@@ -13,7 +14,7 @@ const MINUTE = 60_000
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** The timestamp of the current spell's first entry; undefined when the spell has none (or the newest entry is `done`). */
+/** The timestamp of the current spell's first entry, in file order; undefined when the spell has none (or the last appended entry is `done`). */
 export const spellStart = (notes: string | null | undefined): string | undefined => {
   const newestFirst = allLogEntries(notes)
   const lastDone = newestFirst.findIndex(entry => entry.state === 'done')

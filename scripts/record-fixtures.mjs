@@ -10,7 +10,7 @@
 // ones the tests need into tests/fixtures/backlog-<version>/ and run
 // `npm run fixtures`.
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -96,6 +96,8 @@ const watch = async (cwd, name, during, extra = []) => {
 const version = must(dir, ['--version']).stdout.trim()
 log(`backlog.md ${version}, recorded ${new Date().toISOString()}`)
 const major = Number.parseInt(version, 10)
+/** Rounds of parallel edits before the recorder gives up on a lock refusal. */
+const LOCK_ROUNDS = 10
 
 const NOTES = [
   '- [2026-12-18 09:12] working · Reading the auth module',
@@ -140,21 +142,24 @@ triple(sample, 'edit.unknown-flag', ['task', 'edit', 'BACK-1', '--no-such-flag',
 triple(sample, 'global.unknown-option', ['--project', 'shop', 'task', 'list', '--json'])
 triple(sample, 'edit.done-with-open-ac', ['task', 'edit', 'BACK-1', '-s', 'Done'])
 if (major >= 2) {
-  // The file lock (B4): several edits at once; at least one is refused.
-  const children = Array.from({ length: 6 }, (_, n) =>
-    new Promise(done => {
-      const child = spawn(process.execPath, [cli, 'task', 'edit', 'BACK-2', '--append-notes', `parallel ${n}`], { cwd: sample })
-      let stderr = ''
-      child.stderr.on('data', chunk => (stderr += chunk))
-      child.on('close', code => done({ code, stderr }))
-    }))
-  const results = await Promise.all(children)
-  const lost = results.find(one => one.code !== 0 && /being modified by another process/.test(one.stderr))
-  log(`lock race: ${results.map(one => one.code).join(' ')}`)
-  if (lost) {
-    save('edit.locked.stderr', lost.stderr)
-    save('edit.locked.exitcode', `${lost.code}\n`)
+  // The file lock (B4): several edits at once, until one is refused. 2.0.4 and
+  // later lock and recheck, so more parallel edits land and one round may refuse none (TASK-51).
+  let lost
+  for (let round = 1; round <= LOCK_ROUNDS && !lost; round++) {
+    const children = Array.from({ length: 8 }, (_, n) =>
+      new Promise(done => {
+        const child = spawn(process.execPath, [cli, 'task', 'edit', 'BACK-2', '--append-notes', `parallel ${round}.${n}`], { cwd: sample })
+        let stderr = ''
+        child.stderr.on('data', chunk => (stderr += chunk))
+        child.on('close', code => done({ code, stderr }))
+      }))
+    const results = await Promise.all(children)
+    lost = results.find(one => one.code !== 0 && /being modified by another process/.test(one.stderr))
+    log(`lock race, round ${round}: ${results.map(one => one.code).join(' ')}`)
   }
+  if (!lost) throw new Error(`no lock refusal in ${LOCK_ROUNDS} rounds of parallel edits: check how backlog.md ${version} locks a task`)
+  save('edit.locked.stderr', lost.stderr)
+  save('edit.locked.exitcode', `${lost.code}\n`)
   must(sample, ['task', 'edit', 'BACK-2', '--notes', ''])
 }
 
@@ -211,6 +216,8 @@ if (major >= 2) {
   const shop = join(ws, 'shop')
   mkdirSync(shop)
   must(shop, ['init', 'Shop', '--defaults', '--task-prefix', 'back'])
+  // createdAt has whole seconds, and the tests rely on shop's BACK-1 being the newer one (TASK-51).
+  await sleep(1100)
   must(shop, ['task', 'create', 'Shop task', '--ac', 'Shop AC', '-s', 'In Progress'])
   must(ws, ['workspace', 'add', 'shop'])
   json(ws, 'workspace.root.task-list.json', ['task', 'list', '--json'])
@@ -256,4 +263,3 @@ triple(none, 'no-project.task-list', ['task', 'list', '--json'])
 triple(none, 'no-project.task', ['task', 'BACK-1', '--json'])
 
 console.log(`recorded backlog.md ${version} into ${out}`)
-if (!existsSync(join(out, 'edit.locked.stderr')) && major >= 2) console.log('note: no lock refusal was caught this run')
