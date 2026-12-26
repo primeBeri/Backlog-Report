@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-26T10:33:44Z'
 id: decision-14
 title: >-
   Re-read the shown task after each watch value and when a stat shows its file
   changed (TASK-40)
 date: '2026-12-20T22:46:15Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

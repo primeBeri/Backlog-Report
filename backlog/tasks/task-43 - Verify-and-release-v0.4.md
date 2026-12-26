@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:36:27Z'
-updated_date: '2026-12-21T16:38:44Z'
+updated_date: '2026-12-26T11:59:33Z'
 field_updated_at:
   status: '2026-12-20T23:00:10.752Z'
   assignee: '2026-12-20T23:00:10.752Z'
-  content: '2026-12-21T16:38:44.678Z'
+  content: '2026-12-26T11:59:33.244Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -62,4 +62,6 @@ Headless live checks (claude -p --plugin-dir <repo> --strict-mcp-config, install
 Manual-Checks.md overwritten for the v0.4 smoke test: A (terminal, 1.57.4 via env.PATH), B (terminal, 2.0.3), C (desktop, 2.0.3, with the compact error line), D (TASK-44 demo project and screenshot to C:\temp\v04-shots\task-report-pane.png), known behaviour, failure capture, release steps (accept decisions 13-17, merge PR #12, start the second goal) and cleanup. Left for the user: AC #2 (the manual smoke test) and #5 (the tag, in the second goal).
 
 - [2026-12-20 23:13] awaiting-approval · Release prepared; manual smoke test handed over — AC #2 (Manual-Checks.md A-D) and #5 (tag) left for the user and the second goal
+
+2026-12-26: the user reports the manual smoke test passed: Manual-Checks.md sections A (terminal, 1.57.4), B (terminal, 2.0.3), C (desktop, 2.0.3) and D (README screenshot at C:\temp\v04-shots\task-report-pane.png, checked: no private details). The user accepted decision-13 to decision-17. AC #2 and #5 are left for the release goal.
 <!-- SECTION:NOTES:END -->

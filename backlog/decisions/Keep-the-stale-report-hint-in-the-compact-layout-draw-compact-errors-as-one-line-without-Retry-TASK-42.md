@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-26T10:32:50Z'
 id: decision-16
 title: >-
   Keep the stale-report hint in the compact layout; draw compact errors as one
   line without Retry (TASK-42)
 date: '2026-12-20T22:53:53Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

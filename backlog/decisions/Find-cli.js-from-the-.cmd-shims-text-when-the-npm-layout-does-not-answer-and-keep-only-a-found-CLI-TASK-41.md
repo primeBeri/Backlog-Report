@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-26T10:33:25Z'
 id: decision-15
 title: >-
   Find cli.js from the .cmd shim's text when the npm layout does not answer, and
   keep only a found CLI (TASK-41)
 date: '2026-12-20T22:50:36Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

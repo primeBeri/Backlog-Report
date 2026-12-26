@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-26T10:31:54Z'
 id: decision-17
 title: >-
   Keep one focused task and add a line for each other reported task that needs
   the user (TASK-25)
 date: '2026-12-20T22:55:22Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

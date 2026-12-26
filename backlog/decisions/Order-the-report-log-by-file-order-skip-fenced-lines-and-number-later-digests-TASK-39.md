@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-26T10:34:08Z'
 id: decision-13
 title: >-
   Order the report log by file order, skip fenced lines and number later digests
   (TASK-39)
 date: '2026-12-20T22:33:55Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
