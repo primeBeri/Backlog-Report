@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:08Z'
-updated_date: '2026-12-26T12:27:12Z'
+updated_date: '2026-12-26T13:56:40Z'
 field_updated_at:
   status: '2026-12-26T12:27:12.254Z'
   assignee: '2026-12-26T12:27:12.254Z'
-  content: '2026-12-26T12:27:12.254Z'
+  content: '2026-12-26T13:56:40.243Z'
 labels:
   - outreach
 milestone: m-3
@@ -21,6 +21,8 @@ references:
 modified_files:
   - README.md
   - .claude-plugin/plugin.json
+  - .claude-plugin/icon.png
+  - .claude-plugin/icon.svg
 priority: low
 type: task
 ordinal: 46000
@@ -57,4 +59,6 @@ The Claude Code mods documentation names Anthropic's plugin directory as the way
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26: requirements reread at https://claude.com/docs/plugins/submit and the pre-submission checklist. Met: name, description, author, version, licence, a README over 40 words, under 512 files, every non-image file under 256 KiB. The README now says everything the mod runs and reads, as the checklist asks. Two things to know: (1) tests/fixtures/fixtures.generated.ts is 217 KiB, so one more recorded backlog.md version would pass the 256 KiB limit; (2) there is no icon, only a warning, but the listing takes an icon only at the first save or submission. Submit from main, not the v0.4.0 tag, which lacks the README image. Not read: the Software Directory Policy and the portal's own rules for hooks modules.
+
+2026-12-26: icon added at the user's choice (version C: a window with a teal report pane): .claude-plugin/icon.png, 1024 px, with icon.svg as its source. It must be on main before the first save or submission.
 <!-- SECTION:NOTES:END -->
