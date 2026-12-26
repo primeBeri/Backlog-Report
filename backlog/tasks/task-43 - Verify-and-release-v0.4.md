@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:36:27Z'
-updated_date: '2026-12-26T11:59:33Z'
+updated_date: '2026-12-26T12:08:42Z'
 field_updated_at:
   status: '2026-12-20T23:00:10.752Z'
   assignee: '2026-12-20T23:00:10.752Z'
-  content: '2026-12-26T11:59:33.244Z'
+  content: '2026-12-26T12:08:42.666Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -64,4 +64,6 @@ Manual-Checks.md overwritten for the v0.4 smoke test: A (terminal, 1.57.4 via en
 - [2026-12-20 23:13] awaiting-approval · Release prepared; manual smoke test handed over — AC #2 (Manual-Checks.md A-D) and #5 (tag) left for the user and the second goal
 
 2026-12-26: the user reports the manual smoke test passed: Manual-Checks.md sections A (terminal, 1.57.4), B (terminal, 2.0.3), C (desktop, 2.0.3) and D (README screenshot at C:\temp\v04-shots\task-report-pane.png, checked: no private details). The user accepted decision-13 to decision-17. AC #2 and #5 are left for the release goal.
+
+2026-12-26: TASK-51 is Done, so every dependency is. npm test is now 641 pass / 0 fail on 1.57.4, 2.0.0 and 2.0.6; npm run build exits 0; a headless live check on 2.0.6 passed.
 <!-- SECTION:NOTES:END -->

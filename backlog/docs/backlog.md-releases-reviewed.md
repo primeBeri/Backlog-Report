@@ -2,6 +2,7 @@
 id: doc-2
 title: backlog.md releases reviewed
 created_date: '2026-12-21T21:38:11Z'
+updated_date: '2026-12-26T12:08:59Z'
 ---
 Each backlog.md release reviewed for breaking changes or features that affect backlog-report. The weekly scheduled review (Sundays, Europe/London) reads the last row to decide whether a newer npm release needs reviewing, and adds a row per version it reviews.
 
@@ -15,3 +16,4 @@ Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the 
 | 2.0.3 | 2026-12-20 | 2026-12-21 | Testing and packaging only | – |
 | 2.0.4 | 2026-12-21 | 2026-12-21 | Not breaking. Adds isBlocked; upgrade notice reworded; lock rechecks let more parallel edits land | TASK-51, TASK-52 |
 | 2.0.5 | 2026-12-21 | 2026-12-21 | Not breaking. Adds openQuestionCount (#1354) and milestone list --json progress (#1355); the mod needs neither | TASK-51 (retargeted to 2.0.5) |
+| 2.0.6 | 2026-12-23 | 2026-12-26 | Not breaking. Adds a read-only workspace Kanban board (terminal and browser) and Shift+Y copy; recorded CLI output is identical to 2.0.5. The mod needs neither | TASK-51 (done with 2.0.6) |
