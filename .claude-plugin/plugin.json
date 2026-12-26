@@ -1,7 +1,7 @@
 {
   "name": "backlog-report",
   "version": "0.4.0",
-  "description": "A docked Task Report pane for the Backlog.md task Claude is working on: AC progress, current step, a Needs-you banner and a running log, all kept in the task file.",
+  "description": "See what Claude is doing on your Backlog.md task: a docked pane with acceptance criteria progress, the current step, a Needs you banner and a running log, all kept in the task file. Needs the backlog CLI (backlog.md 1.57.4 or 2.x).",
   "author": {
     "name": "primeBeri"
   },
@@ -9,9 +9,12 @@
   "license": "MIT",
   "keywords": [
     "backlog.md",
-    "tasks",
+    "backlog-md",
+    "task-management",
+    "acceptance-criteria",
     "progress",
-    "pane"
+    "pane",
+    "claude-code-mod"
   ],
   "types": "./types/index.d.ts",
   "engines": {

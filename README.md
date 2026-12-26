@@ -98,6 +98,15 @@ The format is `- [YYYY-MM-DD HH:MM] <state> · <step> — <note>`, where the sta
 
 If the `backlog` command is not on PATH, the folder has no Backlog.md project, the watch stops, the CLI does not answer within 10 seconds, or it is a version the mod does not support (or answers with a `schemaVersion` its version does not emit), the pane shows a plain message and a **Retry** button. Retry asks the CLI for its version again and recovers without reloading the mod once the cause is fixed. In the compact layout the message is one line, and `/report` retries.
 
+## What it can access
+
+A mod is code that runs with your permissions, so this is everything backlog-report does outside its own pane:
+
+- It **runs the `backlog` CLI** in your project: `--version`, `task list` (once and with `--watch`) and `task <id>` to read, and `task edit` to write a report or to collapse the log. On Windows, the collapse may use `where.exe` to find the `backlog` shim, then run the same CLI through `node`.
+- It **reads** the shown task file's size and modification time, never its text. On Windows it may also read the text of the `backlog.cmd` shim to find the CLI's `cli.js`.
+- It **adds** the `report_progress` tool, the `/report` command and a short system-prompt section that tells Claude when to report. It does not read or change your prompts, and it approves no tool calls.
+- It makes **no network requests** and no model calls, and handles no credentials. What it writes goes into your own task files; the pane's state lasts for the session.
+
 ## Configure
 
 | Option | Default | Meaning |
