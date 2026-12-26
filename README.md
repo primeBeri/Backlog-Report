@@ -1,8 +1,32 @@
-# backlog-report
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/lockup-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/lockup-light.svg">
+    <img src="docs/lockup-light.svg" alt="backlog-report" width="380">
+  </picture>
+</p>
+
+<p align="center">
+  <strong>See what Claude is doing on your Backlog.md task.</strong><br>
+  A Claude Code mod: progress, current step and "Needs you", in a pane beside the chat.
+</p>
+
+<p align="center">
+  <a href="https://github.com/primeBeri/Backlog-Report/releases/latest"><img src="https://img.shields.io/github/v/release/primeBeri/Backlog-Report?color=008A93&label=release" alt="Latest release"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/Claude_Code-2.1.353%2B-008A93" alt="Claude Code 2.1.353 or later"></a>
+  <a href="#tested-backlogmd-versions"><img src="https://img.shields.io/badge/backlog.md-1.57.4_%7C_2.0.x-008A93" alt="backlog.md 1.57.4 and 2.0.x"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-008A93" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <code>/plugin install backlog-report --marketplace primeBeri/Backlog-Report</code>
+</p>
+
+<p align="center">
+  <img src="docs/task-report-pane.png" alt="The Task Report pane beside a Claude Code chat in the desktop app: TASK-1 Add search to the product list, 2 of 3 acceptance criteria checked, the current step, a Definition of Done item and four log entries">
+</p>
 
 A Claude Code mod that docks a **Task Report** pane beside the chat, showing the [Backlog.md](https://github.com/MrLesk/Backlog.md) task Claude is working on right now: acceptance criteria ticking off, the current step, a **Needs you** banner when Claude is blocked or waiting for your approval, and a running log. A status-line entry carries the same at a glance, and a finished task leaves a **Done** card with its final summary.
-
-![The Task Report pane beside a Claude Code chat in the desktop app: TASK-1 Add search to the product list, 2 of 3 acceptance criteria checked, the current step, a Definition of Done item and four log entries](docs/task-report-pane.png)
 
 Everything the pane shows is read from, and written to, the Backlog.md task file through the `backlog` CLI. The report outlives the session, sits in git, and reads the same tomorrow as it did today. Drawing the pane makes no model calls.
 

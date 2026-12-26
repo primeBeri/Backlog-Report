@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-label="backlog-report">
+  <g transform="translate(10,12) scale(4)">
+    <rect x="2.6" y="4" width="18.8" height="16" rx="1.6" fill="none" stroke="#0E3149" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M6 8.6h2.8M6 12h2.8" fill="none" stroke="#0E3149" stroke-width="1.8" stroke-linecap="round"/>
+    <path fill="#00C0C9" fill-rule="evenodd" d="M12.9 6.6h5.2a.7.7 0 0 1 .7.7v9.4a.7.7 0 0 1-.7.7h-5.2a.7.7 0 0 1-.7-.7V7.3a.7.7 0 0 1 .7-.7zM13.7 8.5v1.3h3.6V8.5zM13.7 11.35v1.3h3.6v-1.3zM13.7 14.2v1.3h2v-1.3z"/>
+  </g>
+  <text x="112" y="79" fill="#0E3149" font-family="system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif" font-size="56" font-weight="600" textLength="394" lengthAdjust="spacingAndGlyphs">backlog<tspan fill="#008A93">-report</tspan></text>
+</svg>
