@@ -4,12 +4,16 @@ title: Split register.tsx into small services behind the adapter
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:37Z'
+updated_date: '2026-12-27T19:05:02Z'
+field_updated_at:
+  content: '2026-12-27T19:05:02.863Z'
 labels: []
 milestone: m-6
 dependencies:
   - TASK-69
   - TASK-65
   - TASK-66
+  - TASK-84
 references:
   - Review-2026-12-27-v0.4.md
 priority: medium

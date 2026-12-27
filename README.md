@@ -160,6 +160,8 @@ Each backlog.md release is checked for changes that affect this mod. A release t
 
 backlog.md 2.1.0 is not supported yet: its JSON changed to `schemaVersion: 3`, so the pane shows a version error (reviewed 2026-12-27; TASK-53, planned for v0.4.1). Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
+**Support policy:** from v0.4.1 the mod supports the current `schemaVersion` of Backlog.md's JSON and the one before it. It drops an older one only in a minor release such as v0.5, never in a patch. **v0.4.1 will be the last release for backlog.md 1.x;** from v0.5 you will need 2.x.
+
 ## Differences between backlog.md versions
 
 The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md), [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md) and [tests/fixtures/backlog-2.0.6/README.md](tests/fixtures/backlog-2.0.6/README.md).

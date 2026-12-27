@@ -4,11 +4,11 @@ title: Harden the Windows lookup of the backlog CLI
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:36Z'
-updated_date: '2026-12-27T18:37:37Z'
+updated_date: '2026-12-27T19:07:56Z'
 field_updated_at:
-  content: '2026-12-27T18:37:37.696Z'
+  content: '2026-12-27T19:07:56.496Z'
 labels: []
-milestone: m-6
+milestone: m-4
 dependencies: []
 references:
   - Review-2026-12-27-v0.4.md
@@ -33,5 +33,11 @@ Review S2 (security, low severity, not proven on Windows). The lookup in findDir
 - [ ] #1 The lookup follows the rule given in the full review
 - [ ] #2 A test covers the case described in the full review
 - [ ] #3 npm, pnpm and Volta installs still work, checked on Windows
-- [ ] #4 The CLI lookup decisions (decision-8 and TASK-41) record the rule once the fix is released
+- [ ] #4 The change that contains the fix also records the rule in the CLI lookup decisions (decision-8 and decision-15)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: moved from v0.5 into v0.4.1 at the user's decision, to release both security fixes together with TASK-61.
+<!-- SECTION:NOTES:END -->
