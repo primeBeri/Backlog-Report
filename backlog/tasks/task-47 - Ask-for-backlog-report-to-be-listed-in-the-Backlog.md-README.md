@@ -1,20 +1,21 @@
 ---
 id: TASK-47
 title: Ask for backlog-report to be listed in the Backlog.md README
-status: In Progress
+status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:23Z'
-updated_date: '2026-12-26T12:27:13Z'
+updated_date: '2026-12-27T18:25:44Z'
 field_updated_at:
-  status: '2026-12-26T12:27:13.330Z'
+  status: '2026-12-27T18:25:44.438Z'
   assignee: '2026-12-26T12:27:13.330Z'
-  content: '2026-12-26T12:27:13.330Z'
+  content: '2026-12-27T18:25:44.438Z'
 labels:
   - outreach
-milestone: m-3
+milestone: m-5
 dependencies:
   - TASK-44
+  - TASK-62
 references:
   - https://github.com/MrLesk/Backlog.md
   - https://github.com/MrLesk/Backlog.md/issues/1187
@@ -28,6 +29,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2]}
+  - at: '2026-12-27T18:25:44Z'
+    from: In Progress
+    status: To Do
 ---
 
 ## Description
@@ -56,4 +60,6 @@ Backlog.md has no Discord, forum or GitHub Discussions: the maintainer declined 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26: the Backlog.md README's Talks & Community section lists two talks, the slides and one tool (the VS Code extension), each as a bold label, a colon and a link. #1187 (Notewell, 2026-11-06) and #1210 (Orca, 2026-11-15) are both open with no reply, so no listing practice has been set: each asks for one line, discloses authorship and offers a PR after agreement. The draft does the same in the section's current format, and a slow or missing answer is likely. Decision on a joint entry with backlog-pane: no. It would need the other author's agreement first, the open requests are one tool each, and the maintainer can judge one line more easily. The draft names backlog-pane as a separate mod so the maintainer can list both.
+
+2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The drafted text is in Manual-Checks.md at commit 95a9f68, in case the file is replaced by the v0.4.1 smoke test. Update its backlog.md versions before posting.
 <!-- SECTION:NOTES:END -->

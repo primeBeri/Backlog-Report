@@ -5,15 +5,17 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:08Z'
-updated_date: '2026-12-26T14:48:00Z'
+updated_date: '2026-12-27T18:25:44Z'
 field_updated_at:
   status: '2026-12-26T14:48:00.349Z'
   assignee: '2026-12-26T12:27:12.254Z'
-  content: '2026-12-26T14:48:00.349Z'
+  content: '2026-12-27T18:25:44.673Z'
 labels:
   - outreach
+milestone: m-5
 dependencies:
   - TASK-44
+  - TASK-62
 references:
   - https://claude.com/docs/plugins/submit
   - https://code.claude.com/docs/en/plugins/mods
@@ -65,4 +67,6 @@ The Claude Code mods documentation names Anthropic's plugin directory as the way
 2026-12-26: icon added at the user's choice (version C: a window with a teal report pane): .claude-plugin/icon.png, 1024 px, with icon.svg as its source. It must be on main before the first save or submission.
 
 2026-12-26: parked and moved out of m-3 at the user's decision. The portal's validation of main at 615d3b9 gave 7 blocking issues, 12 'will be refused' and 4 warnings; nothing was submitted for review as far as this task records. The deciding one: 'The directory accepts mods only from Verified organizations', and the user's is not one; its suggested fix (remove the modules entry) would remove the mod. The public docs read that day do not mention this rule. Verified status is requested in the developer portal (Submissions, Help and appeals, Request verified): it needs a paid plan and a proven domain, and Anthropic decides; cost, timescale and whether an individual qualifies are not stated. If it is granted, the work is: move the plugin into its own subfolder (tests, package.json, lockfile, scripts and CLAUDE.md are refused beside it); say in the README which exact commands run and what each hook does; and deal with the findings on commands not written as fixed text and on how the code passes $. Leave plugin.json's engines: the portal calls it unknown, but the plugins reference documents it. The mod still installs from its own marketplace.
+
+2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The earlier reason for parking it still stands.
 <!-- SECTION:NOTES:END -->
