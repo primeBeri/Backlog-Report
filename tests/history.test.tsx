@@ -4,11 +4,11 @@
 // current spell (local minute).
 import { expect, test } from 'claude-code/testing'
 
-import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
+import { V1_PROFILE } from '../hooks/lib/cli-version.ts'
 import { elapsedFor, historyStart, startMs } from '../hooks/lib/elapsed.ts'
 import { localMinuteMs } from '../hooks/lib/local-time.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { jsonOf, ok, v2Cli } from './support/fake-backlog.ts'
+import { jsonOf, ok, v2Cli, v2Profile } from './support/fake-backlog.ts'
 import { paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
 
 type Entry = { at: string; from: string | null; status: string | null }
@@ -41,9 +41,9 @@ testV2('TASK-35 AC 1: the spell starts at the newest move into In Progress in wo
     return last.at
   }
   // Recorded: BACK-1 was created To Do, then moved to In Progress.
-  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-1.json')), V2_PROFILE) as TaskView).spellStart).toBe(recordedMove('task.BACK-1.json'))
+  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-1.json')), v2Profile()) as TaskView).spellStart).toBe(recordedMove('task.BACK-1.json'))
   // Recorded: BACK-4 was created straight into In Progress (from null).
-  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-4.json')), V2_PROFILE) as TaskView).spellStart).toBe(recordedMove('task.BACK-4.json'))
+  expect((toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-4.json')), v2Profile()) as TaskView).spellStart).toBe(recordedMove('task.BACK-4.json'))
 
   const history = [
     entry('2026-12-20T09:00:00Z', null, 'To Do'),
@@ -56,7 +56,7 @@ testV2('TASK-35 AC 1: the spell starts at the newest move into In Progress in wo
   ]
   expect(historyStart(history, 'In Progress')).toBe('2026-12-20T12:00:00Z')
   // Over the log rule, which would say 08:00.
-  expect((toViewModel(back1(history, '- [2026-12-20 08:00] working · Early'), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-20T12:00:00Z')
+  expect((toViewModel(back1(history, '- [2026-12-20 08:00] working · Early'), v2Profile()) as TaskView).spellStart).toBe('2026-12-20T12:00:00Z')
   // The configured status name counts.
   expect(historyStart([entry('2026-12-20T10:00:00Z', 'Ready', 'Doing')], 'Doing')).toBe('2026-12-20T10:00:00Z')
   expect(historyStart([entry('2026-12-20T10:00:00Z', 'Ready', 'Doing')], 'In Progress')).toBeUndefined()
@@ -65,10 +65,10 @@ testV2('TASK-35 AC 1: the spell starts at the newest move into In Progress in wo
 testV2('TASK-35 AC 2: with no move into In Progress, elapsed time falls back to the decision-4 rule', () => {
   const notes = '- [2026-12-18 09:12] working · Starting\n- [2026-12-18 10:00] working · Next'
   // A task migrated from 1.x: empty history.
-  expect((toViewModel(back1([], notes), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-18 09:12')
+  expect((toViewModel(back1([], notes), v2Profile()) as TaskView).spellStart).toBe('2026-12-18 09:12')
   // No history field at all, or only moves into other statuses.
-  expect((toViewModel(back1(undefined, notes), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-18 09:12')
-  expect((toViewModel(back1([entry('2026-12-18T08:00:00Z', null, 'To Do')], notes), V2_PROFILE) as TaskView).spellStart).toBe('2026-12-18 09:12')
+  expect((toViewModel(back1(undefined, notes), v2Profile()) as TaskView).spellStart).toBe('2026-12-18 09:12')
+  expect((toViewModel(back1([entry('2026-12-18T08:00:00Z', null, 'To Do')], notes), v2Profile()) as TaskView).spellStart).toBe('2026-12-18 09:12')
   // An unreadable time does not count.
   expect(historyStart([{ at: 'yesterday', from: 'To Do', status: 'In Progress' }], 'In Progress')).toBeUndefined()
   // schemaVersion 1 never reads a history.
@@ -89,12 +89,12 @@ testV2('TASK-35 AC 3: UTC history and local log times are compared on one clock,
   expect((startMs('2026-12-20 23:30') ?? 0) - (startMs(moved) ?? 0)).toBe(offsetMs)
   // The same instant, written each way, gives the same elapsed time.
   const now = instant + 95 * 60_000
-  const fromHistory = toViewModel(back1([entry(moved, 'To Do', 'In Progress')]), V2_PROFILE) as TaskView
-  const fromLog = toViewModel(back1([], `- [${localStamp(instant)}] working · Starting`), V2_PROFILE) as TaskView
+  const fromHistory = toViewModel(back1([entry(moved, 'To Do', 'In Progress')]), v2Profile()) as TaskView
+  const fromLog = toViewModel(back1([], `- [${localStamp(instant)}] working · Starting`), v2Profile()) as TaskView
   expect(elapsedFor(fromHistory, now, 'In Progress')).toBe('In progress for 1h 35m')
   expect(elapsedFor(fromLog, now, 'In Progress')).toBe('In progress for 1h 35m')
   // A move after midnight UTC on the next calendar day still counts from its instant.
-  expect(elapsedFor(toViewModel(back1([entry('2026-12-21T00:10:00Z', 'To Do', 'In Progress')]), V2_PROFILE) as TaskView, Date.parse('2026-12-21T02:10:00Z'), 'In Progress')).toBe(
+  expect(elapsedFor(toViewModel(back1([entry('2026-12-21T00:10:00Z', 'To Do', 'In Progress')]), v2Profile()) as TaskView, Date.parse('2026-12-21T02:10:00Z'), 'In Progress')).toBe(
     'In progress for 2h 00m',
   )
 })

@@ -4,17 +4,17 @@
 import { expect, test as plainTest } from 'claude-code/testing'
 
 import { createBacklogClient } from '../hooks/lib/backlog-client.ts'
-import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
+import { V1_PROFILE } from '../hooks/lib/cli-version.ts'
 import { ELSEWHERE_MAX, elsewhereCandidates, elsewhereLine, readElsewhere, type Elsewhere } from '../hooks/lib/elsewhere.ts'
 import { buildPaneTree, type PaneNode } from '../hooks/lib/pane-tree.ts'
 import { summariesOf } from '../hooks/lib/task-ref.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { json, jsonOf, liveTaskJson, ok, type Route, v2Cli, type CliVersion } from './support/fake-backlog.ts'
+import { json, jsonOf, liveTaskJson, ok, type Route, v2Cli, type CliVersion, v2Profile } from './support/fake-backlog.ts'
 import { endSession, forEachCli, paneTarget, sleep, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const report = (input: Record<string, unknown>) => ({ tool: TOOL, ...input }) as never
-const listOf = (cli: CliVersion, name: 'task-list.several-in-progress.json' | 'workspace.root.task-list.json') => summariesOf((JSON.parse(jsonOf(cli, name as never)) as { tasks: never[] }).tasks, cli === '1.57.4' ? V1_PROFILE : V2_PROFILE)
+const listOf = (cli: CliVersion, name: 'task-list.several-in-progress.json' | 'workspace.root.task-list.json') => summariesOf((JSON.parse(jsonOf(cli, name as never)) as { tasks: never[] }).tasks, cli === '1.57.4' ? V1_PROFILE : v2Profile())
 const textsIn = (node: PaneNode): string[] => (node.type === 'Text' ? [node.text] : node.type === 'Box' ? node.children.flatMap(textsIn) : [])
 
 // ---- pure parts -------------------------------------------------------------
@@ -60,7 +60,7 @@ plainTest('TASK-50 AC 1, AC 3: readElsewhere reads each candidate once and keeps
   await readElsewhere({ client, candidates: [{ id: 'BACK-3', project: 'shop' }], cli: V1_PROFILE, inProgress: 'In Progress' })
   expect(calls).toEqual(['backlog task BACK-3 --json'])
   calls.length = 0
-  await readElsewhere({ client, candidates: [{ id: 'BACK-3', project: 'shop', projectName: 'Shop' }], cli: V2_PROFILE, inProgress: 'In Progress' })
+  await readElsewhere({ client, candidates: [{ id: 'BACK-3', project: 'shop', projectName: 'Shop' }], cli: v2Profile(), inProgress: 'In Progress' })
   expect(calls).toEqual(['backlog --project shop task BACK-3 --json'])
 })
 

@@ -50,7 +50,7 @@ test('TASK-32 AC 2: a CLI major other than 1 or 2 shows the version error, draws
   expect(fake.calls.filter(argv => argv[1] === 'task').length).toBe(0)
 })
 
-testV2('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from 3.0.0 to 2.0.0)', async ($, on) => {
+testV2('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from 3.0.0 to 2.x)', async ($, on) => {
   const { fake } = world(on, undefined, { cli: v2Cli() })
   let version = '3.0.0\n'
   fake.route('--version', () => ok(version))
@@ -58,7 +58,7 @@ testV2('TASK-32 AC 2: Retry asks for the version again (backlog.md switched from
   const ui = await $.ui.mount(paneTarget('terminal'))
   expect((await textsOf(ui))[0]).toBe('Unsupported backlog version')
 
-  version = '2.0.0\n'
+  version = `${v2Cli()}\n`
   await ui.press({ key: 'retry' })
   expect(await ui.find({ type: 'Text', text: 'Add login form' })).toBeDefined()
   await ui.unmount()

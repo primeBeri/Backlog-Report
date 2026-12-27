@@ -4,13 +4,13 @@
 import { expect, test } from 'claude-code/testing'
 
 import { buildEditArgs } from '../hooks/lib/build-edit-args.ts'
-import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
+import { V1_PROFILE } from '../hooks/lib/cli-version.ts'
 import { planCollapse, statusMoves } from '../hooks/lib/collapse.ts'
 import { selectActiveTask } from '../hooks/lib/select-active-task.ts'
 import { statusLine } from '../hooks/lib/status-line.ts'
 import { isRef, parseRef, projectArgs, projectsWith, refKey, summariesOf } from '../hooks/lib/task-ref.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { fixture, jsonOf, ok, recorded, type FakeBacklog, type Route, v2Cli } from './support/fake-backlog.ts'
+import { fixture, jsonOf, ok, recorded, type FakeBacklog, type Route, v2Cli, v2Profile } from './support/fake-backlog.ts'
 import { endSession, paneTarget, passCollapseWait, settleStartup, sleep, startSession, textsOf, viewOf, waitFor, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
@@ -56,10 +56,10 @@ testV2('TASK-24 AC 2: only 2.x list entries keep a project; 1.57.4\'s project is
   // Even a 1.57.4 entry with a project value set keeps none.
   expect(summariesOf([{ id: 'BACK-1', status: 'To Do', project: 'shop' }], V1_PROFILE)[0]).toEqual({ id: 'BACK-1', status: 'To Do', updatedAt: null, createdAt: null })
 
-  const single = summariesOf(JSON.parse(jsonOf(v2Cli(), 'task-list.one-in-progress.json')).tasks, V2_PROFILE)
+  const single = summariesOf(JSON.parse(jsonOf(v2Cli(), 'task-list.one-in-progress.json')).tasks, v2Profile())
   expect(single.every(task => !('project' in task))).toBe(true)
 
-  const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
+  const root = summariesOf(listOf('workspace.root.task-list.json') as never, v2Profile())
   expect(root.map(task => [task.project, task.id, task.projectName])).toEqual([
     ['.', 'BACK-1', 'Root'],
     ['.', 'BACK-2', 'Root'],
@@ -67,13 +67,13 @@ testV2('TASK-24 AC 2: only 2.x list entries keep a project; 1.57.4\'s project is
   ])
   expect(projectsWith(root, 'back-1')).toEqual(['.', 'shop'])
   expect(projectsWith(root, 'BACK-2')).toEqual(['.'])
-  expect(projectArgs(V2_PROFILE, 'shop')).toEqual(['--project', 'shop'])
+  expect(projectArgs(v2Profile(), 'shop')).toEqual(['--project', 'shop'])
   expect(projectArgs(V1_PROFILE, 'shop')).toEqual([])
-  expect(projectArgs(V2_PROFILE, undefined)).toEqual([])
+  expect(projectArgs(v2Profile(), undefined)).toEqual([])
 })
 
 testV2('TASK-24 AC 1: the pin and the last active task select by (project, id)', () => {
-  const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
+  const root = summariesOf(listOf('workspace.root.task-list.json') as never, v2Profile())
   expect(selectActiveTask(root, 'shop/BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: 'shop', projectName: 'Shop' })
   expect(selectActiveTask(root, './BACK-1')).toEqual({ kind: 'task', taskId: 'BACK-1', project: '.', projectName: 'Root' })
   // A pinned To Do task in one project is not mistaken for the same id elsewhere.
@@ -85,7 +85,7 @@ testV2('TASK-24 AC 1: the pin and the last active task select by (project, id)',
 })
 
 testV2('TASK-24 AC 1: the collapse map is keyed by (project, id), so a move in one project leaves the same id elsewhere alone', () => {
-  const root = summariesOf(listOf('workspace.root.task-list.json') as never, V2_PROFILE)
+  const root = summariesOf(listOf('workspace.root.task-list.json') as never, v2Profile())
   const first = statusMoves({}, root, 'In Progress')
   expect(first.next).toEqual({ './BACK-1': 'In Progress', 'shop/BACK-1': 'In Progress' })
   const moved = statusMoves(first.next, root.map(task => (task.project === 'shop' ? { ...task, status: 'Done' } : task)), 'In Progress')
@@ -100,10 +100,10 @@ test('TASK-24 AC 2 and AC 6: edit arguments put --project before task on 2.x onl
   expect(buildEditArgs(report, AT)).toEqual(['task', 'edit', 'BACK-1', '--check-ac', '1', '--append-notes', line])
   // 2.0, a single project: no project, no --project.
   const { project: _p, ...single } = report
-  expect(buildEditArgs(single, AT, V2_PROFILE)).toEqual(['task', 'edit', 'BACK-1', '--check-ac', '1', '--append-notes', line])
+  expect(buildEditArgs(single, AT, v2Profile())).toEqual(['task', 'edit', 'BACK-1', '--check-ac', '1', '--append-notes', line])
   // 2.0, a workspace root and the accidental root (`.`).
-  expect(buildEditArgs(report, AT, V2_PROFILE)).toEqual(['--project', 'shop', 'task', 'edit', 'BACK-1', '--check-ac', '1', '--append-notes', line])
-  expect(buildEditArgs({ ...report, project: '.' }, AT, V2_PROFILE).slice(0, 5)).toEqual(['--project', '.', 'task', 'edit', 'BACK-1'])
+  expect(buildEditArgs(report, AT, v2Profile())).toEqual(['--project', 'shop', 'task', 'edit', 'BACK-1', '--check-ac', '1', '--append-notes', line])
+  expect(buildEditArgs({ ...report, project: '.' }, AT, v2Profile()).slice(0, 5)).toEqual(['--project', '.', 'task', 'edit', 'BACK-1'])
 })
 
 testV2('TASK-24 AC 1 and AC 2: the collapse edit carries the project on 2.x only', () => {
@@ -111,14 +111,14 @@ testV2('TASK-24 AC 1 and AC 2: the collapse edit carries the project on 2.x only
   done.task.status = 'Done'
   done.task.implementationNotes = '- [2026-12-20 14:05] working · Starting'
   done.task.dependencyGraph.nodes[0]!.completed = true
-  expect(planCollapse(done, V2_PROFILE, 'shop')?.args.slice(0, 5)).toEqual(['--project', 'shop', 'task', 'edit', 'BACK-1'])
-  expect(planCollapse(done, V2_PROFILE)?.args.slice(0, 3)).toEqual(['task', 'edit', 'BACK-1'])
+  expect(planCollapse(done, v2Profile(), 'shop')?.args.slice(0, 5)).toEqual(['--project', 'shop', 'task', 'edit', 'BACK-1'])
+  expect(planCollapse(done, v2Profile())?.args.slice(0, 3)).toEqual(['task', 'edit', 'BACK-1'])
   const v1 = JSON.parse(jsonOf('1.57.4', 'task.BACK-1.done.json'))
   expect(planCollapse(v1, V1_PROFILE, 'shop')?.args.slice(0, 3)).toEqual(['task', 'edit', 'BACK-1'])
 })
 
 testV2('TASK-24 AC 5: the status line starts with the project name at a workspace root', () => {
-  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json')), V2_PROFILE) as TaskView
+  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'workspace.shop.task.BACK-1.json')), v2Profile()) as TaskView
   expect(statusLine({ kind: 'task', vm })).toBe('BACK-1 · 0/1 AC')
   expect(statusLine({ kind: 'task', vm: { ...vm, header: { ...vm.header, project: { id: 'shop', name: 'Shop' } } } })).toBe('Shop · BACK-1 · 0/1 AC')
 })

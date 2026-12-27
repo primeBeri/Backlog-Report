@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 3,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-1",
+    "title": "Shop task",
+    "status": "In Progress",
+    "archived": false,
+    "type": null,
+    "priority": null,
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 0,
+    "acceptanceCriteriaCount": 1,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 1000,
+    "createdAt": "2026-12-27T19:13:08Z",
+    "updatedAt": null,
+    "dueDate": null,
+    "isReady": false,
+    "isBlocked": false,
+    "needsFeedback": false,
+    "openQuestionCount": 0,
+    "path": "backlog/tasks/back-1 - Shop-task.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-1",
+      "nodes": [
+        {
+          "id": "BACK-1",
+          "title": "Shop task",
+          "status": "In Progress",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": false,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "decisions": [],
+    "resolvedDecisions": [],
+    "decisionNotices": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "Shop AC",
+        "checked": false
+      }
+    ],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": null,
+    "comments": [],
+    "questions": [],
+    "finalSummary": null,
+    "workflowHistory": [
+      {
+        "at": "2026-12-27T19:13:08Z",
+        "author": null,
+        "from": null,
+        "status": "In Progress",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      }
+    ]
+  }
+}

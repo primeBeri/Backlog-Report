@@ -1,0 +1,3 @@
+error: unknown option '--no-such-flag'
+No changes were applied.
+Run with --help to see arguments, options, and examples.
