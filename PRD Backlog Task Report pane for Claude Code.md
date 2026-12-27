@@ -120,7 +120,7 @@ As built (v0.4):
 - **Freshness.** The pane updates within 2 seconds of a task file changing. The watch fires on changes to `task list --json`'s output, so a task that is not in the list (2.x archives finished tasks into `completed/`) is re-read only at the next refresh (a list change, `/report`, `report_progress` or Retry). Since v0.4 the shown task is also read again about 1.2 s after each watch value, and when a stat of its file shows a change (checked once a second for five minutes after activity), so a hand edit to the notes or a second edit in the same second reaches the pane (decision-14).
 - **Surfaces.** The pane works in the terminal, the desktop app, VS Code and mobile. Mobile and the desktop widget show a compact layout: banner, header, current step and the stale-report hint; the DoD checklist and the log are left out, and the Done card still says how many DoD items are open. In the compact layout an error is one line of text with no Retry button, since clicks may not reach it there; `/report` rebuilds the pane and restarts the watch instead (v0.4, TASK-42).
 - **Coexistence.** It runs alongside backlog-pane with no shared state and no conflicting commands (`/report`, not `/backlog`).
-- **Compatibility.** It supports backlog.md 1.x (tested with 1.57.4) and 2.x (tested with 2.0.0). It asks `backlog --version` once, expects `schemaVersion` 1 from CLI major 1 and 2 from major 2, and shows a clear error on any other major or a mismatch, rather than drawing wrong data (decision-10). `--project` is sent to 2.x only (decision-11).
+- **Compatibility.** It supports backlog.md 1.x (tested with 1.57.4) and 2.x (tested with 2.0.0). It asks `backlog --version` once, expects `schemaVersion` 1 from CLI major 1 and 2 from major 2, and shows a clear error on any other major or a mismatch, rather than drawing wrong data (decision-10). `--project` is sent to 2.x only (decision-11). From v0.4.1 it supports the current and the previous `schemaVersion`, and drops an older one only in a minor release: v0.5 drops backlog.md 1.x (decision-18).
 - **Clean code.** Pure functions (a parser, a view-model builder, a command builder) are kept separate from the engine calls, so they can be tested without Claude Code.
 
 ## Architecture and data flow
@@ -179,7 +179,7 @@ Milestones:
 3. **v0.3 (milestone m-2, “Backlog.md 2.0 support, DoD, workspaces”):** backlog.md 2.0 alongside 1.57.4, FR-13 Definition of Done, FR-14 2.0 workspaces, FR-15 questions, elapsed time from `workflowHistory`, and the hardening the 2.0 review asked for (decision-9).
 4. **v0.4 (milestone m-3, “several tasks and polish”):** the several-tasks spike (TASK-25) and the low-severity polish from the review. Released.
 5. **v0.4.1 (milestone m-4):** backlog.md 2.1.0 and the urgent fixes from `Review-2026-12-27-v0.4.md`.
-6. **v0.5 (milestone m-6, “collapsible sections and task details”):** the remaining review fixes, then expand and collapse, a task detail view and a picker. Each feature adds its own requirement row when it is built.
+6. **v0.5 (milestone m-6, “collapsible sections and task details”):** the end of backlog.md 1.x support (decision-18), the remaining review fixes, then expand and collapse, a task detail view and a picker. Each feature adds its own requirement row when it is built.
 7. **v0.6 (milestone m-7, “notifications and task context”):** opt-in notifications, ready tasks, subtasks and dependencies.
 
 ## Sources

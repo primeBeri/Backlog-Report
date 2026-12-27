@@ -4,9 +4,9 @@ title: Give install advice that works with the released mod
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:31Z'
-updated_date: '2026-12-27T18:35:25Z'
+updated_date: '2026-12-27T19:07:55Z'
 field_updated_at:
-  content: '2026-12-27T18:35:25.721Z'
+  content: '2026-12-27T19:07:55.693Z'
 labels: []
 milestone: m-4
 dependencies: []
@@ -14,6 +14,7 @@ references:
   - Review-2026-12-27-v0.4.md
 decisions:
   - decision-10
+  - decision-18
 modified_files:
   - README.md
 priority: high
@@ -38,7 +39,7 @@ The README part needs no release: it can go to main first, pinned to 2.0.6, and 
 - [ ] #2 The README, plugin.json and the supported-versions text name the 2.x versions that work, not 2.x in general
 - [ ] #3 When a newer 2.x answers with an unknown schemaVersion, the message says so and names the version to install, in place of the advice to check PATH
 - [ ] #4 Advice to go back from 2.1.0 to 2.0.6 mentions the second-answer caveat
-- [ ] #5 The outreach texts name the same versions
+- [ ] #5 The outreach texts name the same 2.x versions, and leave out 1.57.4 (decision-18)
 <!-- AC:END -->
 
 ## Implementation Notes

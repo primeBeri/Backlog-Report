@@ -1,6 +1,6 @@
 # Manual steps: putting backlog-report forward (after v0.4.0)
 
-> **On hold (2026-12-27): do not post any of this until v0.4.1 is released (TASK-62).** npm now installs backlog.md 2.1.0, which v0.4.0 refuses, so new users would get a pane that does not work. Before posting, update the backlog.md versions in both texts. The tasks are now in milestone m-5.
+> **On hold (2026-12-27): do not post any of this until v0.4.1 is released (TASK-62).** npm now installs backlog.md 2.1.0, which v0.4.0 refuses, so new users would get a pane that does not work. Before posting, update the backlog.md versions in both texts, and leave out 1.57.4: v0.4.1 is the last release that supports it (decision-18). The tasks are now in milestone m-5.
 
 v0.4.0 is released. What is left of the outreach needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, with section 4 after any of the others.
 

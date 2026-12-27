@@ -4,9 +4,9 @@ title: Show when the shown task is blocked by dependencies (isBlocked)
 status: To Do
 assignee: []
 created_date: '2026-12-21T11:58:36Z'
-updated_date: '2026-12-27T18:25:43Z'
+updated_date: '2026-12-27T19:07:57Z'
 field_updated_at:
-  content: '2026-12-27T18:25:43.752Z'
+  content: '2026-12-27T19:07:57.655Z'
 labels: []
 milestone: m-7
 dependencies:
@@ -32,13 +32,14 @@ backlog.md 2.0.4 adds isBlocked to task list, search and view JSON: an unfinishe
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A decision or PRD row records whether isBlocked is shown and where, and that it does not raise Needs you
-- [ ] #2 With isBlocked true the pane shows a blocked-by line naming the open dependency IDs; with false or absent nothing changes
-- [ ] #3 The line also works on 1.57.4 and 2.0.0, which have no top-level isBlocked, from readiness.blockingDependencies in the task JSON
-- [ ] #4 Drawing it makes no extra CLI or model calls
+- [ ] #2 With readiness.isBlocked true the pane shows a blocked-by line naming the IDs in readiness.blockingDependencies; with false or absent nothing changes
+- [ ] #3 Drawing it makes no extra CLI or model calls
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-27: moved into v0.6 and AC #3 changed after the v0.4.0 review. It said that 1.57.4 and 2.0.0 draw exactly as before, but the review found readiness.isBlocked and readiness.blockingDependencies in 1.57.4 task JSON, and the 2.0.0 fixture README lists readiness, so the line can work on every version.
+
+2026-12-27: AC #3 (1.57.4 and 2.0.0) removed, because v0.5 drops 1.x (decision-18). AC #2 now names the readiness fields instead of the top-level isBlocked: 2.0.0, 2.0.6 and 2.1.0 all have them in the task JSON, so no version needs an exception.
 <!-- SECTION:NOTES:END -->

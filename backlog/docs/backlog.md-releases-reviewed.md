@@ -2,11 +2,11 @@
 id: doc-2
 title: backlog.md releases reviewed
 created_date: '2026-12-21T21:38:11Z'
-updated_date: '2026-12-27T08:44:19Z'
+updated_date: '2026-12-27T19:05:28Z'
 ---
 Each backlog.md release reviewed for breaking changes or features that affect backlog-report. The weekly scheduled review (Sundays, Europe/London) reads the last row to decide whether a newer npm release needs reviewing, and adds a row per version it reviews.
 
-Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the new CLI and the previous one in scratch folders (never in this repository); compare the normalised output; run npm test with the new recordings swapped into tests/fixtures/backlog-2.0.0/ in a scratch copy of main and of any open feature branch; create Backlog tasks for what needs doing.
+Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the new CLI and the previous one in scratch folders (never in this repository); compare the normalised output; run npm test with the new recordings swapped into tests/fixtures/backlog-2.0.0/ in a scratch copy of main and of any open feature branch; create Backlog tasks for what needs doing. If a release changes the JSON schemaVersion, apply the support policy in decision-18: add a task to support the new one, and a task in the next minor release to drop the oldest, so that two remain.
 
 | Version | Released | Reviewed | Outcome | Tasks |
 | --- | --- | --- | --- | --- |

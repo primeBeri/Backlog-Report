@@ -4,14 +4,16 @@ title: 'Support backlog.md 2.1.0: schemaVersion 3 and answered questions as answ
 status: To Do
 assignee: []
 created_date: '2026-12-27T08:44:09Z'
-updated_date: '2026-12-27T18:25:34Z'
+updated_date: '2026-12-27T19:05:02Z'
 field_updated_at:
-  content: '2026-12-27T18:25:34.417Z'
+  content: '2026-12-27T19:05:02.983Z'
 labels: []
 milestone: m-4
 dependencies: []
 references:
   - Review-2026-12-27-v0.4.md
+decisions:
+  - decision-18
 priority: high
 type: bug
 ordinal: 52000
@@ -49,4 +51,6 @@ Also in the release notes, not used by the mod: --comment-author is replaced by 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-27: moved into v0.4.1 at the user's decision, since npm now installs 2.1.0 by default. From the v0.4.0 review: hooks/lib/view-model.ts tests cli.schema === 2 in two places (questions and workflowHistory), so accepting schemaVersion 3 without changing both would drop them silently. tests/fixtures/fixtures.generated.ts is 217 KiB, so another recorded version may pass the plugin directory's 256 KiB limit (TASK-46). The install advice is a separate task.
+
+2026-12-27: decision-18 sets the support policy. v0.4.1 keeps schemaVersions 1 and 2 beside 3; 1 goes in v0.5 (TASK-84). AC #1 therefore amends decision-10 on how the schemaVersion is matched to the CLI, not on which ones are supported.
 <!-- SECTION:NOTES:END -->
