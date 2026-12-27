@@ -12,7 +12,7 @@ No existing mod does this. [backlog-pane](https://github.com/ezmg/backlog-pane) 
 
 During long runs, the only way to know where Claude is up to is to scroll the conversation, which mixes tool output, reasoning and replies. The user already plans work in [Backlog.md](https://github.com/MrLesk/Backlog.md), where each task has a description, acceptance criteria (AC), an implementation plan, implementation notes and a final summary. Those fields already hold most of a good progress report, but nothing shows them live beside the chat while Claude works.
 
-Useful facts from Backlog.md. v0.3 supports two CLI lines side by side (decision-9 D1): 1.57.4, and 2.0.x (npm's `latest` since 2026-12-19; tested with 2.0.0). Recorded in `tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`. v0.4.1 adds 2.1.0, which differs from 2.0 in three ways: `schemaVersion` 3, `answers[]` in place of `answer` on a question, and Done with DoD items open refused (`tests/fixtures/backlog-2.1.0/`):
+Useful facts from Backlog.md. v0.3 supports two CLI lines side by side (decision-9 D1): 1.57.4, and 2.0.x (npm's `latest` since 2026-12-19; tested with 2.0.0). Recorded in `tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`. v0.4.1 adds 2.1.0, which differs from 2.0 in three ways: `schemaVersion` 3, `answers[]` in place of `answer` on a question, and Done with DoD items open refused unless `--force` (`tests/fixtures/backlog-2.1.0/`):
 
 | | backlog.md 1.57.4 | backlog.md 2.0.0 |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ The Must rows make up the first release (v0.1); Should and Could rows follow in 
 | FR-10 | **Status line.** Show one entry such as `BACK-12 · 3/5 AC · Running tests`. | Should |
 | FR-11 | **Elapsed time.** Show the time since the task entered In Progress, from `workflowHistory`. | Should |
 | FR-12 | **Done card.** When the task reaches the final status, show its final summary and keep it until the next task starts. | Should |
-| FR-13 | **Definition of Done.** Show the task’s Definition of Done items as a second checklist, hidden when there are none. `report_progress` takes `checkDod` (one `--check-dod` per item in the same edit), and the Done card says how many DoD items were left open. | Should |
+| FR-13 | **Definition of Done.** Show the task’s Definition of Done items as a second checklist, hidden when there are none. `report_progress` takes `checkDod` (one `--check-dod` per item in the same edit), and the Done card says how many DoD items were left open (possible on 1.57.4 and 2.0.x, and with `--force` on 2.1.0). | Should |
 | FR-14 | **Workspaces.** Support backlog.md 2.x workspaces: a task is named by (project, id); reads and edits of a task in a project pass the global `--project <id>` before `task`, on 2.x only; `report_progress` takes `project`; `/report <project>/<id>` names a task in a project; the header and status line show the project name at a root. | Should |
 | FR-15 | **Questions.** On backlog.md 2.x, an unanswered task question (`backlog task ask`) or `needsFeedback` raises Needs you, with the oldest unanswered question as the reason, one toast per question and the status marker. Answering clears it. Read-only: no extra CLI calls and no writes. | Should |
 
@@ -115,7 +115,7 @@ As built (v0.4):
 ## Non-functional requirements
 
 - **Single source of truth.** Backlog.md task files hold all report data. The mod’s own state is only a cache, and rebuilding the pane from the CLI must give the same view.
-- **CLI only.** All writes go through `backlog task edit`, as backlog-pane does, so Backlog.md’s own validation still applies (for example, an out-of-range AC number is refused; backlog.md 2.0 also refuses Done while AC are open, 1.57.4 does not). The mod never sets a task's status and never passes `--force`.
+- **CLI only.** All writes go through `backlog task edit`, as backlog-pane does, so Backlog.md’s own validation still applies (for example, an out-of-range AC number is refused; backlog.md 2.0 also refuses Done while AC are open, and 2.1.0 while DoD items are; 1.57.4 refuses neither). The mod never sets a task's status and never passes `--force`.
 - **No token cost.** Drawing the pane makes no model calls. The only cost is the short prompt section and the tool calls Claude makes.
 - **Freshness.** The pane updates within 2 seconds of a task file changing. The watch fires on changes to `task list --json`'s output, so a task that is not in the list (2.x archives finished tasks into `completed/`) is re-read only at the next refresh (a list change, `/report`, `report_progress` or Retry). Since v0.4 the shown task is also read again about 1.2 s after each watch value, and when a stat of its file shows a change (checked once a second for five minutes after activity), so a hand edit to the notes or a second edit in the same second reaches the pane (decision-14).
 - **Surfaces.** The pane works in the terminal, the desktop app, VS Code and mobile. Mobile and the desktop widget show a compact layout: banner, header, current step and the stale-report hint; the DoD checklist and the log are left out, and the Done card still says how many DoD items are open. In the compact layout an error is one line of text with no Retry button, since clicks may not reach it there; `/report` rebuilds the pane and restarts the watch instead (v0.4, TASK-42).

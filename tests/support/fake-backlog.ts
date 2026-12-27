@@ -6,15 +6,14 @@
 // createFakeBacklog(version) behaves like one recorded CLI version (TASK-31):
 // 1.57.4 (no lock, one index per --check-ac, Done accepted with open AC, no
 // global --project) or a 2.x one, 2.0.0, 2.0.6 or 2.1.0 (comma lists in --check-ac, Done refused with
-// open AC, the file-lock refusal, a global --project before `task`). Both
+// open AC and, on 2.1.0, open DoD items, the file-lock refusal, a global --project before `task`). Both
 // refuse flags their `task edit` does not know. See the fixture READMEs.
-// Not modelled yet: 2.1.0 also refuses Done with DoD items open (TASK-54).
 import type { On } from 'claude-code'
 
 import { V1_PROFILE, type CliProfile } from '../../hooks/lib/cli-version.ts'
 import { CLI_VERSIONS, FIXTURES, type CliVersion, type FixtureKey, type FixtureName } from '../fixtures/fixtures.generated.ts'
 
-/** The recorded 2.x versions: they behave alike but for their JSON, so the fake treats them as one (TASK-51, TASK-53). */
+/** The recorded 2.x versions: they behave alike but for their JSON and `refusesOpenDod`, so the fake treats them as one (TASK-51, TASK-53). */
 export type V2Version = Exclude<CliVersion, '1.57.4'>
 export const isV2 = (version: CliVersion): version is V2Version => version !== '1.57.4'
 export const V2_VERSIONS: readonly V2Version[] = CLI_VERSIONS.filter(isV2)
@@ -127,6 +126,9 @@ export const unknownEditFlag = (version: CliVersion, args: readonly string[]): s
 
   return undefined
 }
+
+/** Whether a move to Done is refused while DoD items are open, as recorded: from 2.1.0 on (TASK-54). */
+const refusesOpenDod = (version: V2Version): boolean => recorded('edit.done-with-open-dod', version).exitCode !== 0
 
 /** The AC indexes one `--check-ac` value checks: its leading integer on 1.57.4, a comma list on 2.0. */
 const checkedBy = (version: CliVersion, value: string): number[] =>
@@ -439,18 +441,25 @@ export const createFakeBacklog =
     /** B3: the accidental workspace root's warning, before every call's own stderr. */
     const warned = (reply: CliReply): CliReply => (warning ? { ...reply, stderr: warning + reply.stderr } : reply)
 
-    /** 2.x refuses a move to Done while AC are open, unless --force (B7); 1.57.4 accepts it. */
+    /** 2.x refuses a move to Done while AC are open, and 2.1.0 while DoD items are, unless --force (B7, TASK-54); 1.57.4 accepts it. */
     const doneRefusal = (rest: readonly string[], project: string | undefined): CliReply | undefined => {
-      if (version === '1.57.4' || rest.includes('--force')) return undefined
+      if (!isV2(version) || rest.includes('--force')) return undefined
       const status = rest.findIndex(flag => flag === '-s' || flag === '--status')
       if (status === -1 || (rest[status + 1] ?? '').toLowerCase() !== 'done') return undefined
       const live = lives.get(`${project ?? ''}/${rest[2]}`)
       if (!live) return undefined
       const task = (JSON.parse(liveTaskJson(live.base, [...fake.applied(), ['backlog', ...(project ? ['--project', project] : []), ...rest]], live.id, version, project)) as { task: TaskShape }).task
-      const open = task.acceptanceCriteria.filter(ac => !ac.checked).map(ac => ac.index)
-      if (open.length === 0) return undefined
+      const unchecked = [
+        { label: 'acceptance criteria', flag: '--check-ac', items: task.acceptanceCriteria },
+        { label: 'Definition of Done items', flag: '--check-dod', items: refusesOpenDod(version) ? (task.definitionOfDone ?? []) : [] },
+      ]
+        .map(({ label, flag, items }) => ({ label, flag, open: items.filter(item => !item.checked).map(item => item.index) }))
+        .filter(({ open }) => open.length > 0)
+      if (unchecked.length === 0) return undefined
+      const named = unchecked.map(({ label, open }) => `Unchecked ${label}: ${open.join(', ')}.`).join(' ')
+      const flags = unchecked.map(({ flag, open }) => `${flag} ${open.join(',')}`).join(' ')
 
-      return refusal(`Unchecked acceptance criteria: ${open.join(', ')}. Check them with --check-ac ${open.join(',')} or use --force to finish anyway.\nNo changes were applied.\n`)
+      return refusal(`${named} Check them with ${flags} or use --force to finish anyway.\nNo changes were applied.\n`)
     }
 
     const answer = (argv: readonly string[]): CliReply => {

@@ -85,6 +85,34 @@ testV2('TASK-31 AC 4: 2.0 refuses Done while AC are open, with its recorded word
   expect(v1.run(['backlog', 'task', 'edit', 'BACK-1', '-s', 'Done']).exitCode).toBe(0)
 })
 
+testV2('TASK-54: Done with DoD items open is refused from 2.1.0 on, with its recorded words, unless --force is given; 2.0.x accepts it', async (_, on) => {
+  const v2 = createFakeBacklog(v2Cli())(on)
+  v2.liveTask('BACK-4', 'task.BACK-4.json')
+  const edit = (...flags: string[]) => v2.run(['backlog', 'task', 'edit', 'BACK-4', ...flags])
+  const status = () => view(v2.run(['backlog', 'task', 'BACK-4', '--json']).stdout).status
+  edit('--check-ac', '1', '--check-ac', '2', '--check-dod', '1')
+
+  const plain = edit('-s', 'Done')
+  expect(plain).toEqual(recorded('edit.done-with-open-dod', v2Cli()))
+  expect(plain.exitCode).toBe(v2Cli() === '2.1.0' ? 1 : 0)
+  expect(status()).toBe(v2Cli() === '2.1.0' ? 'In Progress' : 'Done')
+
+  expect(edit('-s', 'Done', '--force').exitCode).toBe(0)
+  expect(status()).toBe('Done')
+})
+
+test('TASK-54: 2.1.0 names the open AC and the open DoD items in one refusal, and takes a Done that checks them all', async (_, on) => {
+  const v2 = createFakeBacklog('2.1.0')(on)
+  v2.liveTask('BACK-4', 'task.BACK-4.json')
+  const refused = v2.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done'])
+  // Not in the recordings: seen on 2.1.0 in a scratch project, 2026-12-27.
+  expect(refused.stderr).toBe(
+    'Unchecked acceptance criteria: 1, 2. Unchecked Definition of Done items: 1, 2. Check them with --check-ac 1,2 --check-dod 1,2 or use --force to finish anyway.\nNo changes were applied.\n',
+  )
+  const all = ['--check-ac', '1', '--check-ac', '2', '--check-dod', '1', '--check-dod', '2']
+  expect(v2.run(['backlog', 'task', 'edit', 'BACK-4', ...all, '-s', 'Done']).exitCode).toBe(0)
+})
+
 testV2('TASK-31 AC 4: the 2.0 lock refusal, and lock() is refused on the 1.57.4 fake', async (_, on) => {
   const v2 = createFakeBacklog(v2Cli())(on)
   v2.lock(1)

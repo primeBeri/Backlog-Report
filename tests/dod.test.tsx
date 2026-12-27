@@ -7,8 +7,8 @@ import { buildEditArgs, reportProblem } from '../hooks/lib/build-edit-args.ts'
 import { V1_PROFILE } from '../hooks/lib/cli-version.ts'
 import { buildPaneTree, dodLeftOpen } from '../hooks/lib/pane-tree.ts'
 import { compactViewModel, openDod, toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { cliProfileOf, jsonOf, ok, recorded, v2Cli, v2Profile } from './support/fake-backlog.ts'
-import { paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
+import { cliProfileOf, jsonOf, liveTaskJson, ok, recorded, v2Cli, v2Profile } from './support/fake-backlog.ts'
+import { passCollapseWait, paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const AT = () => new Date(2026, 11, 20, 14, 5)
@@ -107,10 +107,8 @@ testV2('TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited from con
   expect(fake.applied().map(argv => argv.slice(1))).toEqual([
     ['task', 'edit', 'BACK-4', '--check-ac', '1', '--check-ac', '2', '--check-dod', '1', '--append-notes', '- [2026-12-18 15:00] working · Tests pass'],
   ])
-  // 2.0.x accepts Done with a DoD item open (B7, recorded): the card is the reminder. 2.1.0 needs the person's --force.
-  const plainDone = recorded('edit.done-with-open-dod', v2Cli())
-  expect(plainDone.exitCode).toBe(v2Profile().schema === 2 ? 0 : 1)
-  fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done', ...(plainDone.exitCode === 0 ? [] : ['--force'])])
+  // The card is the reminder of an item left open: 2.0.x accepts this Done as it is (B7), 2.1.0 only with the person's --force.
+  expect(fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done', '--force']).exitCode).toBe(0)
   list.tasks = list.tasks.map(task => (task.id === 'BACK-4' ? { ...task, status: 'Done' } : task))
   fake.route('task list --json', ok(JSON.stringify(list)))
   await $.command.run({ command: 'report', args: '' } as never)
@@ -119,4 +117,40 @@ testV2('TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited from con
   await ui.unmount()
   expect(texts).toContain('Done')
   expect(texts).toContain('1 DoD item left open')
+})
+
+test('TASK-54 AC 3: on 2.1.0, after Done is refused with a DoD item open, the pane keeps the task In Progress, with no Done card and no collapse', async ($, on) => {
+  const list = JSON.parse(jsonOf('2.1.0', 'task-list.needs-feedback.json')) as { tasks: Record<string, unknown>[] }
+  const { fake, seen } = world(on, [], { cli: '2.1.0' })
+  // The list always shows BACK-4 as the accepted edits left it.
+  const statusNow = () => (JSON.parse(liveTaskJson('task.BACK-4.json', fake.applied(), 'BACK-4', '2.1.0')) as { task: { status: string } }).task.status
+  fake.route('task list --json', () => ok(JSON.stringify({ ...list, tasks: list.tasks.map(task => (task.id === 'BACK-4' ? { ...task, status: statusNow() } : task)) })))
+  fake.liveTask('BACK-4', 'task.BACK-4.json')
+  await startSession($)
+  await $.tool.call({ tool: TOOL, taskId: 'BACK-4', step: 'Tests pass', state: 'working', checkAc: [1, 2], checkDod: [1] } as never)
+  const collapses = () => fake.edits().filter(argv => argv.includes('--notes')).length
+  const drawn = async () => {
+    await $.command.run({ command: 'report', args: '' } as never)
+    await passCollapseWait(seen)
+    const ui = await $.ui.mount(paneTarget('terminal'))
+    const texts = await textsOf(ui)
+    await ui.unmount()
+
+    return texts
+  }
+
+  expect(fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done'])).toEqual(recorded('edit.done-with-open-dod', '2.1.0'))
+  const refused = await drawn()
+  expect(refused).toContain('Definition of Done 1 / 2')
+  expect(refused.some(line => line.includes('Tests pass'))).toBe(true)
+  expect(refused).not.toContain('Done')
+  expect(refused.join('\n')).not.toContain('left open')
+  expect(collapses()).toBe(0)
+
+  // The same world does draw the card and collapse the log once the move lands.
+  fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done', '--force'])
+  const done = await drawn()
+  expect(done).toContain('Done')
+  expect(done).toContain('1 DoD item left open')
+  expect(collapses()).toBe(1)
 })

@@ -96,7 +96,7 @@ At a backlog.md 2.x workspace root, a task is named by its project and id, since
 
 ### When a task is done
 
-When the task the pane shows reaches its final status (Backlog.md marks it completed, whatever the status is called), the pane shows a **Done** card with the task's final summary, or "No final summary was written." If Definition of Done items were left open, it says how many: neither backlog.md version refuses Done with them open. It stays until another task becomes active, for the rest of the session: a new session starts from the In Progress tasks again. If other tasks are already In Progress, the pane moves on to one of them straight away. backlog.md 2.x moves a task it archives into `completed/` and out of the task list. The pane then reads the task directly and marks the card **Archived: read-only**, and the mod writes nothing to it.
+When the task the pane shows reaches its final status (Backlog.md marks it completed, whatever the status is called), the pane shows a **Done** card with the task's final summary, or "No final summary was written." If Definition of Done items were left open, it says how many. backlog.md 1.57.4 and 2.0.x accept Done with them open; 2.1.0 refuses it unless `--force` is passed, which the mod never does. It stays until another task becomes active, for the rest of the session: a new session starts from the In Progress tasks again. If other tasks are already In Progress, the pane moves on to one of them straight away. backlog.md 2.x moves a task it archives into `completed/` and out of the task list. The pane then reads the task directly and marks the card **Archived: read-only**, and the mod writes nothing to it.
 
 When a task that was In Progress during the session reaches its final status, the mod also tidies its notes. It moves the log lines out of the implementation notes into a short digest appended to the final summary, in one `backlog task edit` call, and keeps every hand-written line (runs of blank lines left behind are squeezed to one):
 
@@ -189,7 +189,7 @@ The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/
 As 2.0, except:
 
 - Its JSON is at `schemaVersion: 3`, and a question can have several answers. The first answer clears Needs you.
-- It also refuses moving a task to Done while Definition of Done items are open, unless `--force` is passed.
+- It also refuses moving a task to Done while Definition of Done items are open, unless `--force` is passed. The mod never passes it. The Done card still counts items left open, for a task finished with `--force`.
 
 ### Every version on Windows
 
