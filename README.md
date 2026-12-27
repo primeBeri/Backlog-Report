@@ -108,7 +108,7 @@ Report log, collapsed by backlog-report: 5 reports from 2026-12-18 09:12 to 2026
 - Needed you (blocked, 2026-12-18 14:05): CI needs a TEST_DB_URL secret
 ```
 
-It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. The mod waits about 3 seconds after it sees the move, reads the task again, and writes nothing if the notes changed meanwhile (a toast says so). Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history. Log-format lines inside a fenced code block (` ``` ` or `~~~`) are not reports, so they stay where they are. If the task is reopened and finished again, the next digest is titled "Report log 2 (after the task was reopened)", and so on.
+It happens once per move to Done, only after the CLI shows the task completed (the mod never moves a task itself), and a toast says so. The mod waits about 3 seconds after it sees the move, reads the task again, and writes nothing if the notes changed meanwhile (a toast says so). From v0.4.1, if several sessions are open on the project, one of them does it and the others leave the task alone. An edit that another program makes in the fraction of a second between that last read and the write can still be lost. Turn it off with the `collapseLogOnDone` option. A report sent after the move stays in the notes. If you later replace the final summary with `--final-summary`, the digest goes with it; the original lines remain in git history. Log-format lines inside a fenced code block (` ``` ` or `~~~`) are not reports, so they stay where they are. If the task is reopened and finished again, the next digest is titled "Report log 2 (after the task was reopened)", and so on.
 
 The pane redraws whenever the task list changes (it keeps `backlog task list --json --watch` running), whether the change came from the tool, from Claude running the CLI itself, or from you editing the file. The watch does not see every change: an edit to the notes alone, or a second edit within the same second, can leave it silent. So the mod also reads the shown task again about a second after each watch value, and checks the task file's modification time once a second for 5 minutes after each refresh or prompt; a change found that way redraws the pane within about 2 seconds. That check only reads the file's timestamp, never its contents. An archived task is not in the list, so a change to it shows at the next refresh.
 
@@ -133,7 +133,7 @@ A mod is code that runs with your permissions, so this is everything backlog-rep
 - It **runs the `backlog` CLI** in your project: `--version`, `task list` (once and with `--watch`) and `task <id>` to read, and `task edit` to write a report or to collapse the log. On Windows, the collapse may use `where.exe` to find the `backlog` shim, then run the same CLI through `node`.
 - It **reads** the shown task file's size and modification time, never its text. On Windows it may also read the text of the `backlog.cmd` shim to find the CLI's `cli.js`.
 - It **adds** the `report_progress` tool, the `/report` command and a short system-prompt section that tells Claude when to report. It does not read or change your prompts, and it approves no tool calls.
-- It makes **no network requests** and no model calls, and handles no credentials. What it writes goes into your own task files; the pane's state lasts for the session.
+- It makes **no network requests** and no model calls, and handles no credentials. What it writes goes into your own task files; the pane's state lasts for the session. From v0.4.1, while it collapses a log it also keeps one small entry in Claude Code's own storage for this mod (the task's id and an expiry time), so that two sessions do not collapse the same log. It removes the entry afterwards.
 
 ## Configure
 
@@ -180,7 +180,7 @@ The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/
 
 - Its JSON is at `schemaVersion: 2`, with task questions, `needsFeedback` and `workflowHistory`, which the pane uses (Needs you, elapsed time from the real move into In Progress).
 - It refuses moving a task to Done while acceptance criteria are open, unless `--force` is passed. The mod never passes `--force`, and the prompt tells Claude not to unless you ask. It does **not** refuse Done with Definition of Done items open, which is why the Done card counts them.
-- It locks a task file while editing it: an edit made while another runs is refused with "being modified by another process" and changes nothing. The mod retries its own edits a few times; if Claude's own move to Done is refused while a collapse runs, Claude should simply run it again.
+- It locks a task file while editing it: an edit made while another runs is refused with "being modified by another process" and changes nothing. The mod retries its own edits a few times (from v0.4.1, a collapse reads the task again before each retry); if Claude's own move to Done is refused while a collapse runs, Claude should simply run it again.
 - Its first command in a 1.x project upgrades the project's files. Commit first.
 - Archived tasks leave the task list (see "When a task is done").
 

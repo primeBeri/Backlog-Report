@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:48Z'
-updated_date: '2026-12-20T22:54:08Z'
+updated_date: '2026-12-27T20:26:17Z'
 field_updated_at:
   status: '2026-12-20T22:54:02.508Z'
   assignee: '2026-12-20T22:51:02.602Z'
-  content: '2026-12-20T22:54:08.368Z'
+  content: '2026-12-27T20:26:17.450Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -76,11 +76,6 @@ The compact layout (mobile and the desktop widget) no longer draws a Retry butto
 - AC 2: the PRD Surfaces NFR already listed the stale hint in the compact set (amended in v0.3), so the hint stays; the PRD's "planned for v0.4" sentence, doc-1, CLAUDE.md and error-copy.ts now describe the one-line error.
 
 Evidence: tests/compact.test.tsx (every error code compact vs full; compact task view is banner, header, current step and hint only; mobile and widget mounts on both fakes show one line and no Button, docked desktop keeps Retry); npm test 425 pass / 0 fail; npm run build exits 0. Decision-16 (proposed). Note: /report does not re-ask backlog --version as Retry does.
-
-Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:51 to 2026-12-20 22:54.
-- Reading the compact layout in pane-tree
-- Compact errors one line, no Retry; docs updated — 425 pass / 0 fail; PRD already listed the stale hint, decision-16 proposed
-- Done; committing
 
 Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:51 to 2026-12-20 22:54.
 - Reading the compact layout in pane-tree

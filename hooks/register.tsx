@@ -8,8 +8,10 @@ import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { profileOf, type CliProfile } from './lib/cli-version.ts'
-import { planCollapse, statusMoves } from './lib/collapse.ts'
+import { statusMoves } from './lib/collapse.ts'
 import { createDirectCliCache, findDirectCli } from './lib/direct-cli.ts'
+import { createLease, type WithLease } from './lib/lease.ts'
+import { runCollapse, type CollapseOutcome } from './lib/run-collapse.ts'
 import { elsewhereCandidates, elsewhereToast, readElsewhere, type Elsewhere } from './lib/elsewhere.ts'
 import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
@@ -84,8 +86,6 @@ const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADIN
 let directCli: (() => Promise<string[] | undefined>) | undefined
 /** One queue for every edit the mod sends (TASK-30). */
 const writes = createWriteQueue()
-/** How long the collapse waits after the move before it reads the task again (TASK-30). */
-const COLLAPSE_WAIT_MS = 3_000
 
 const clientFor = ($: $): BacklogClient =>
   createBacklogClient((argv, init) => $.process.run(argv, init), {
@@ -100,6 +100,17 @@ const clientFor = ($: $): BacklogClient =>
     wait: ms => $.clock.sleep(ms),
     onNotice: line => void noticeOnce($, line).catch(() => {}),
   })
+
+/** TASK-56: one collapse of a task at a time, across this user's sessions. */
+const leaseFor = ($: $): WithLease =>
+  createLease(
+    {
+      get: key => $.store.get(key, { isVersioned: true }),
+      set: (key, value, ifVersion) => $.store.set(key, value, { ifVersion }),
+      delete: (key, ifVersion) => $.store.delete(key, { ifVersion }),
+    },
+    { now: () => $.clock.now(), sleep: ms => $.clock.sleep(ms) },
+  )
 
 /** B5 (decision-9 D3): the upgrade notice of backlog.md 2.x, as one toast per notice per session. */
 async function noticeOnce($: $, line: string): Promise<void> {
@@ -382,42 +393,41 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
   return state
 }
 
+/** What the collapse of `id` says in a toast; undefined when there was nothing to do. */
+const collapseToast = (id: string, outcome: CollapseOutcome): string | undefined => {
+  switch (outcome.kind) {
+    case 'nothing':
+      return undefined
+    case 'changed':
+      return `backlog-report left the report log of ${id} as it is: its notes changed while the collapse waited.`
+    case 'busy':
+      return `backlog-report left the report log of ${id} as it is: another session was still writing to it.`
+    case 'failed':
+      return `backlog-report could not collapse the report log of ${id}: ${outcome.message}`
+    case 'collapsed':
+      return `backlog-report collapsed ${outcome.entries} report log ${outcome.entries === 1 ? 'entry' : 'entries'} of ${id} into its final summary.`
+  }
+}
+
 /**
  * TASK-21 (decision-7): moves the report log of a task just seen leaving In
- * Progress into its final summary, if the CLI shows it in its final status.
- * Plans from a fresh read, waits about 3 s for the edits around the move to
- * settle, reads again and writes only if the plan is unchanged (TASK-30), with
- * one `backlog task edit`, all or nothing, through the write queue. Each move
- * is handled once (statusMoves), so a refusal is not retried.
+ * Progress into its final summary, if the CLI shows it in its final status
+ * (runCollapse). Each move is handled once (statusMoves), so a refusal is not
+ * tried again later.
  */
 async function collapseOnce($: $, key: string): Promise<void> {
-  const client = clientFor($)
   const found = await detect($)
   if (!found.ok) return
   // TASK-24: the key is `project/id` at a 2.x workspace root.
-  const ref = parseRef(key)
-  const id = ref.id
-  const project = projectFor(found.cli, ref.project)
-  const first = await client.getTask(id, project)
-  const planned = first.ok ? planCollapse(first.value, found.cli, project) : undefined
-  if (!planned) return
-  await $.clock.sleep(COLLAPSE_WAIT_MS)
-  const fresh = await client.getTask(id, project)
-  const plan = fresh.ok ? planCollapse(fresh.value, found.cli, project) : undefined
-  if (!plan) return
-  if (JSON.stringify(plan.args) !== JSON.stringify(planned.args)) {
-    $.ui.toast(`backlog-report left the report log of ${id} as it is: its notes changed while the collapse waited.`)
-
-    return
-  }
-  const edited = await client.edit(plan.args)
-  if (!edited.ok) {
-    $.ui.toast(`backlog-report could not collapse the report log of ${id}: ${edited.error.message}`)
-
-    return
-  }
-  $.ui.toast(`backlog-report collapsed ${plan.entries} report log ${plan.entries === 1 ? 'entry' : 'entries'} of ${id} into its final summary.`)
-  await refresh($)
+  const { id, project: named } = parseRef(key)
+  const project = projectFor(found.cli, named)
+  const outcome = await runCollapse(
+    { client: clientFor($), cli: found.cli, withLease: leaseFor($), sleep: ms => $.clock.sleep(ms) },
+    { id, ...(project === undefined ? {} : { project }) },
+  )
+  const toast = collapseToast(id, outcome)
+  if (toast) $.ui.toast(toast)
+  if (outcome.kind === 'collapsed') await refresh($)
 }
 
 /**

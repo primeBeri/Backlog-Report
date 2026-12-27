@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:47Z'
-updated_date: '2026-12-20T22:50:51Z'
+updated_date: '2026-12-27T20:26:16Z'
 field_updated_at:
   status: '2026-12-20T22:50:45.733Z'
   assignee: '2026-12-20T22:46:51.560Z'
-  content: '2026-12-20T22:50:51.688Z'
+  content: '2026-12-27T20:26:16.915Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -74,11 +74,6 @@ Multi-line edits (the collapse) now reach the CLI through node behind non-npm Wi
 - A found CLI is kept for the module's life; a failed lookup is not kept.
 
 Evidence: tests/shim-texts.test.ts (12 tests: npm text from this machine, pnpm template and a real pnpm 10.29.1 local-install shim, Volta, folding, version mismatch, unreadable shim, the cache); the existing direct-cli tests are unchanged and pass; npm test 419 pass / 0 fail; npm run build exits 0. Decision-15 (proposed) amends decision-8. Risk: the Volta layout is not verified live (Volta is not installed here); a wrong guess fails the version check and writes nothing.
-
-Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:46 to 2026-12-20 22:50.
-- Reading direct-cli lookup
-- Shim text lookup and no-cache rule pass tests — 419 pass / 0 fail; real pnpm shim checked; Volta layout unverified live; decision-15 proposed
-- Done; committing
 
 Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:46 to 2026-12-20 22:50.
 - Reading direct-cli lookup

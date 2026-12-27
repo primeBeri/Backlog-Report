@@ -23,8 +23,14 @@ export type BacklogClient = {
   getTask: (id: string, project?: string) => Promise<CliResult<unknown>>
   /** `backlog task list --json`, parsed. */
   listTasks: () => Promise<CliResult<unknown>>
-  /** `backlog <args>` (a `task edit ...` array); the CLI's stdout. */
+  /** `backlog <args>` (a `task edit ...` array that only adds or checks); the CLI's stdout. Refused by the file lock, it is sent again as it is. */
   edit: (args: readonly string[]) => Promise<CliResult<string>>
+  /**
+   * An edit that replaces text, so what it sends must come from the task as it
+   * stands (TASK-56): `plan` reads it and gives the args, or undefined to
+   * write nothing. Refused by the file lock, it is planned again.
+   */
+  editPlanned: (plan: () => Promise<readonly string[] | undefined>) => Promise<CliResult<string>>
 }
 
 export const BACKLOG = 'backlog'
@@ -123,20 +129,30 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
     }
   }
 
-  const editOnce = async (args: readonly string[]): Promise<CliResult<string>> => {
-    let got = await call(args)
+  /** One attempt, and up to LOCK_RETRIES more while the file lock refuses it. */
+  const untilUnlocked = async (attempt: () => Promise<CliResult<string>>): Promise<CliResult<string>> => {
+    let got = await attempt()
     for (let tries = 0; options.wait && tries < LOCK_RETRIES && !got.ok && LOCKED.test(got.error.message); tries++) {
       await options.wait(LOCK_WAIT_MS * (tries + 1))
-      got = await call(args)
+      got = await attempt()
     }
 
     return got
   }
+  /** The whole of `attempt`, its reads and retries included, in one slot of the write queue. */
+  const queued = (attempt: () => Promise<CliResult<string>>): Promise<CliResult<string>> =>
+    options.queue ? options.queue(() => untilUnlocked(attempt)) : untilUnlocked(attempt)
 
   return {
     version: () => call(['--version'], { timeoutMs: READ_TIMEOUT_MS }),
     getTask: (id, project) => callJson([...(project === undefined ? [] : ['--project', project]), 'task', id, '--json']),
     listTasks: () => callJson(['task', 'list', '--json']),
-    edit: args => (options.queue ? options.queue(() => editOnce(args)) : editOnce(args)),
+    edit: args => queued(() => call(args)),
+    editPlanned: plan =>
+      queued(async () => {
+        const args = await plan()
+
+        return args ? call(args) : { ok: true, value: '' }
+      }),
   }
 }
