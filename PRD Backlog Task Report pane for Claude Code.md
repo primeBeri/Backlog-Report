@@ -177,7 +177,10 @@ Milestones:
 1. **v0.1 (Must rows):** pane, the tool, the log, the Needs-you banner and errors. Built test-first. Released.
 2. **v0.2 (Should rows FR-10 to FR-12):** status line, elapsed time, Done card, the stale-report hint and the log collapse, for backlog.md 1.57.4. Released.
 3. **v0.3 (milestone m-2, “Backlog.md 2.0 support, DoD, workspaces”):** backlog.md 2.0 alongside 1.57.4, FR-13 Definition of Done, FR-14 2.0 workspaces, FR-15 questions, elapsed time from `workflowHistory`, and the hardening the 2.0 review asked for (decision-9).
-4. **v0.4 (milestone m-3, “several tasks and polish”):** the several-tasks spike (TASK-25) and the low-severity polish from the review. Not started until v0.3 is released.
+4. **v0.4 (milestone m-3, “several tasks and polish”):** the several-tasks spike (TASK-25) and the low-severity polish from the review. Released.
+5. **v0.4.1 (milestone m-4):** backlog.md 2.1.0 and the urgent fixes from `Review-2026-12-27-v0.4.md`.
+6. **v0.5 (milestone m-6, “collapsible sections and task details”):** the remaining review fixes, then expand and collapse, a task detail view and a picker. Each feature adds its own requirement row when it is built.
+7. **v0.6 (milestone m-7, “notifications and task context”):** opt-in notifications, ready tasks, subtasks and dependencies.
 
 ## Sources
 

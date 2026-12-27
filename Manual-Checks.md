@@ -1,6 +1,8 @@
 # Manual steps: putting backlog-report forward (after v0.4.0)
 
-v0.4.0 is released. What is left in milestone m-3 needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, with section 4 after any of the others.
+> **On hold (2026-12-27): do not post any of this until v0.4.1 is released (TASK-62).** npm now installs backlog.md 2.1.0, which v0.4.0 refuses, so new users would get a pane that does not work. Before posting, update the backlog.md versions in both texts. The tasks are now in milestone m-5.
+
+v0.4.0 is released. What is left of the outreach needs your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, with section 4 after any of the others.
 
 - **Written:** 2026-12-26. Replaces the v0.4 manual smoke test, which passed; it is still in the `v0.4.0` tag.
 - **Terminal:** every command block is for PowerShell, in a terminal opened in this repository's folder.
