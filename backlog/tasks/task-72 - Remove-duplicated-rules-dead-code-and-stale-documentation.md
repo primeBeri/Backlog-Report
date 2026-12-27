@@ -4,6 +4,9 @@ title: Remove duplicated rules, dead code and stale documentation
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:38Z'
+updated_date: '2026-12-27T18:37:37Z'
+field_updated_at:
+  content: '2026-12-27T18:37:37.784Z'
 labels: []
 milestone: m-6
 dependencies:
@@ -31,4 +34,5 @@ Review Q3. The rule for comparing status names is written seven times, the state
 - [ ] #3 The misplaced doc comments sit on their own declarations, and resolve() and the local read have names that do not mislead
 - [ ] #4 The PRD names the tested backlog.md versions and npm latest correctly
 - [ ] #5 Behaviour is unchanged
+- [ ] #6 Comments in hooks/ keep the reason for a rule and drop the task history
 <!-- AC:END -->

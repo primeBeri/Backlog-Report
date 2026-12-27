@@ -35,14 +35,18 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
 ## Requirements
 
 - **Claude Code 2.1.353 or later.** The mods API is in early access; v0.4 was built and tested on 2.1.353, and `plugin.json` pins that as the minimum (`engines`).
-- **backlog.md 1.x or 2.x.** Tested with **1.57.4**, **2.0.0** and **2.0.6**, and checked against each 2.0.x release between them (see [Tested backlog.md versions](#tested-backlogmd-versions)):
+- **backlog.md 2.0.x or 1.57.4, not 2.1.0 yet.** Tested with **1.57.4**, **2.0.0** and **2.0.6**, and checked against each 2.0.x release between them (see [Tested backlog.md versions](#tested-backlogmd-versions)). Name the version when you install:
 
   ```sh
-  npm install -g backlog.md          # 2.x, npm's latest
+  npm install -g backlog.md@2.0.6    # the newest version this mod supports
   npm install -g backlog.md@1.57.4   # or the last 1.x
   ```
 
-  The mod asks `backlog --version` once and expects the JSON `schemaVersion` that line emits: 1 from backlog.md 1.x, 2 from 2.x. Any other major version, or a mismatch, shows a version error instead of drawing wrong data.
+  **Without a version, npm installs backlog.md 2.1.0, which this mod does not support yet:** the pane shows "Unsupported backlog version" and no task. In v0.4.0 the pane's own install advice also leaves the version out, so use the commands above. Support for 2.1.0 is planned for v0.4.1.
+
+  If you already have 2.1.0, the first command above replaces it; then press **Retry** in the pane. One exception: if a question on a task was given a second answer on 2.1.0, backlog.md 2.0.6 cannot read that task and leaves it out of its task list.
+
+  The mod asks `backlog --version` once and expects the JSON `schemaVersion` that line emits: 1 from backlog.md 1.x, 2 from 2.0.x. Any other major version, or a mismatch (2.1.0 emits 3), shows a version error instead of drawing wrong data.
 
   **Commit your Backlog.md projects before you first run backlog.md 2.x in them.** Its first command in a 1.x project, any `backlog` command, upgrades that project's files in place. When the mod's own call is the one that upgrades, a toast quotes backlog.md's notice and asks you to review the change with `git status`.
 - A Backlog.md project (`backlog init`) in the folder where you run Claude Code.
@@ -154,7 +158,7 @@ Each backlog.md release is checked for changes that affect this mod. A release t
 | 2.0.5 | As 2.0.4 (2026-12-21) | No change needed: it adds `openQuestionCount`, which the mod does not need |
 | 2.0.6 | As 1.57.4, from v0.4.0; its recorded output is the same as 2.0.5's (2026-12-26). The v0.4 manual smoke test ran on 2.0.3, with a headless check on 2.0.6 | Supported |
 
-Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
+backlog.md 2.1.0 is not supported yet: its JSON changed to `schemaVersion: 3`, so the pane shows a version error (reviewed 2026-12-27; TASK-53, planned for v0.4.1). Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
 ## Differences between backlog.md versions
 

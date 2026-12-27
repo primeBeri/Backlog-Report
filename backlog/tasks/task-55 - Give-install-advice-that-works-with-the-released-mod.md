@@ -4,6 +4,9 @@ title: Give install advice that works with the released mod
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:31Z'
+updated_date: '2026-12-27T18:35:25Z'
+field_updated_at:
+  content: '2026-12-27T18:35:25.721Z'
 labels: []
 milestone: m-4
 dependencies: []
@@ -11,6 +14,8 @@ references:
   - Review-2026-12-27-v0.4.md
 decisions:
   - decision-10
+modified_files:
+  - README.md
 priority: high
 type: bug
 ordinal: 54000
@@ -35,3 +40,9 @@ The README part needs no release: it can go to main first, pinned to 2.0.6, and 
 - [ ] #4 Advice to go back from 2.1.0 to 2.0.6 mentions the second-answer caveat
 - [ ] #5 The outreach texts name the same versions
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-27: the README part is done ahead of the release: both install commands name a version (2.0.6 and 1.57.4), and Requirements says that 2.1.0 does not work yet, how to go back to 2.0.6 and the second-answer exception. Checked on the real CLIs: npm install -g backlog.md@2.0.6 replaces a global 2.1.0; 2.0.6 reads a project made by 2.1.0; and 2.0.6 leaves out a task once a question on it has two answers. Still open: the copy in the pane, plugin.json, the supported-versions text, the test that keeps the versions in step, and the outreach texts. TASK-53 must change the README to 2.1.0.
+<!-- SECTION:NOTES:END -->

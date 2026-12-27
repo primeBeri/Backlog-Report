@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T08:44:10Z'
-updated_date: '2026-12-27T18:25:34Z'
+updated_date: '2026-12-27T18:37:38Z'
 field_updated_at:
-  content: '2026-12-27T18:25:34.543Z'
+  content: '2026-12-27T18:37:38.027Z'
 labels: []
 milestone: m-4
 dependencies:
@@ -35,11 +35,13 @@ What changes for the mod: CLAUDE.md's hard constraint says neither 1.57.4 nor 2.
 <!-- AC:BEGIN -->
 - [ ] #1 CLAUDE.md's hard constraint and the PRD or README wherever they say Done with DoD items open is allowed say which versions refuse it (2.1.0 onward without --force), and that the mod never passes --force
 - [ ] #2 The 2.1.0 fixture set records task edit -s Done with --force on a task with DoD items open, and the TASK-23 Done-card count test reads it on 2.1.0
-- [ ] #3 On 2.1.0 with DoD items open and no --force, the refused edit draws no Done card and shows the CLI's refusal as a plain message, tested against the recorded refusal
+- [ ] #3 On 2.1.0, after a refused move to Done with DoD items open (tested against the recorded refusal), the pane still draws the task as In Progress, with no Done card and no collapse
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-27: moved into v0.4.1 with TASK-53, because it uses the same recordings and corrects a CLAUDE.md rule that 2.1.0 makes untrue.
+
+2026-12-27: AC #3 reworded. It asked the mod to show the CLI's refusal, but the mod never moves a task to Done, so it never receives that refusal; it goes to whoever ran the command.
 <!-- SECTION:NOTES:END -->

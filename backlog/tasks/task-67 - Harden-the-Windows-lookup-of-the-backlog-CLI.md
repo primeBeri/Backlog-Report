@@ -4,6 +4,9 @@ title: Harden the Windows lookup of the backlog CLI
 status: To Do
 assignee: []
 created_date: '2026-12-27T18:25:36Z'
+updated_date: '2026-12-27T18:37:37Z'
+field_updated_at:
+  content: '2026-12-27T18:37:37.696Z'
 labels: []
 milestone: m-6
 dependencies: []
@@ -27,8 +30,8 @@ Review S2 (security, low severity, not proven on Windows). The lookup in findDir
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Only a backlog CLI found through PATH is ever run by the lookup
+- [ ] #1 The lookup follows the rule given in the full review
 - [ ] #2 A test covers the case described in the full review
 - [ ] #3 npm, pnpm and Volta installs still work, checked on Windows
-- [ ] #4 The CLI lookup decisions (decision-8 and TASK-41) record the rule
+- [ ] #4 The CLI lookup decisions (decision-8 and TASK-41) record the rule once the fix is released
 <!-- AC:END -->
