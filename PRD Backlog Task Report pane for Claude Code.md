@@ -12,7 +12,7 @@ No existing mod does this. [backlog-pane](https://github.com/ezmg/backlog-pane) 
 
 During long runs, the only way to know where Claude is up to is to scroll the conversation, which mixes tool output, reasoning and replies. The user already plans work in [Backlog.md](https://github.com/MrLesk/Backlog.md), where each task has a description, acceptance criteria (AC), an implementation plan, implementation notes and a final summary. Those fields already hold most of a good progress report, but nothing shows them live beside the chat while Claude works.
 
-Useful facts from Backlog.md. v0.3 supports two CLI lines side by side (decision-9 D1): 1.57.4, and 2.0.x (npm's `latest` since 2026-12-19; tested with 2.0.0). Recorded in `tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`:
+Useful facts from Backlog.md. v0.3 supports two CLI lines side by side (decision-9 D1): 1.57.4, and 2.0.x (npm's `latest` since 2026-12-19; tested with 2.0.0). Recorded in `tests/fixtures/backlog-1.57.4/` and `tests/fixtures/backlog-2.0.0/`. v0.4.1 adds 2.1.0, which differs from 2.0 in three ways: `schemaVersion` 3, `answers[]` in place of `answer` on a question, and Done with DoD items open refused (`tests/fixtures/backlog-2.1.0/`):
 
 | | backlog.md 1.57.4 | backlog.md 2.0.0 |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ As built (v0.4):
 - **Freshness.** The pane updates within 2 seconds of a task file changing. The watch fires on changes to `task list --json`'s output, so a task that is not in the list (2.x archives finished tasks into `completed/`) is re-read only at the next refresh (a list change, `/report`, `report_progress` or Retry). Since v0.4 the shown task is also read again about 1.2 s after each watch value, and when a stat of its file shows a change (checked once a second for five minutes after activity), so a hand edit to the notes or a second edit in the same second reaches the pane (decision-14).
 - **Surfaces.** The pane works in the terminal, the desktop app, VS Code and mobile. Mobile and the desktop widget show a compact layout: banner, header, current step and the stale-report hint; the DoD checklist and the log are left out, and the Done card still says how many DoD items are open. In the compact layout an error is one line of text with no Retry button, since clicks may not reach it there; `/report` rebuilds the pane and restarts the watch instead (v0.4, TASK-42).
 - **Coexistence.** It runs alongside backlog-pane with no shared state and no conflicting commands (`/report`, not `/backlog`).
-- **Compatibility.** It supports backlog.md 1.x (tested with 1.57.4) and 2.x (tested with 2.0.0). It asks `backlog --version` once, expects `schemaVersion` 1 from CLI major 1 and 2 from major 2, and shows a clear error on any other major or a mismatch, rather than drawing wrong data (decision-10). `--project` is sent to 2.x only (decision-11). From v0.4.1 it supports the current and the previous `schemaVersion`, and drops an older one only in a minor release: v0.5 drops backlog.md 1.x (decision-18).
+- **Compatibility.** It supports backlog.md 1.x (tested with 1.57.4), 2.0.x (tested with 2.0.0 and 2.0.6) and, from v0.4.1, 2.1.0. It asks `backlog --version` once, expects `schemaVersion` 1 from 1.x, 2 from 2.0.x and 3 from 2.1.0 onward, and shows a clear error on any other major or a mismatch, rather than drawing wrong data (decision-10). `--project` is sent to 2.x only (decision-11). From v0.4.1 it supports the current and the previous `schemaVersion`, and drops an older one only in a minor release: v0.5 drops backlog.md 1.x (decision-18).
 - **Clean code.** Pure functions (a parser, a view-model builder, a command builder) are kept separate from the engine calls, so they can be tested without Claude Code.
 
 ## Architecture and data flow
@@ -133,7 +133,7 @@ The mod has three parts: a tool that turns reports into `backlog task edit` call
 
 ## Acceptance criteria and test strategy
 
-Development is test-first: write a failing test for each acceptance criterion, make it pass, then refactor. Tests run with `claude plugin test` against a fake CLI that returns recorded JSON, so no real Backlog.md project is needed. Since v0.3 the main suites run twice, once against the 1.57.4 recordings and once against the 2.0.0 ones.
+Development is test-first: write a failing test for each acceptance criterion, make it pass, then refactor. Tests run with `claude plugin test` against a fake CLI that returns recorded JSON, so no real Backlog.md project is needed. The main suites run once against the recordings of each tested CLI version.
 
 Release acceptance criteria (v0.1; criterion 7 as amended for v0.3):
 
@@ -143,7 +143,7 @@ Release acceptance criteria (v0.1; criterion 7 as amended for v0.3):
 - [ ] Given a hand-written line in implementation notes, it does not appear in the log.
 - [ ] Given Claude edits the task with the CLI directly (not the tool), the pane still updates through the watch.
 - [ ] Given no `backlog` on PATH, the pane shows the install hint and a Retry button.
-- [ ] Given JSON with an unknown `schemaVersion`, or one that does not match the CLI's major version (1 for 1.x, 2 for 2.x), the pane shows a version error and draws no task data.
+- [ ] Given JSON with an unknown `schemaVersion`, or one that does not match the CLI's version (1 for 1.x, 2 for 2.0.x, 3 for 2.1.0 onward), the pane shows a version error and draws no task data.
 - [ ] With the mod and backlog-pane both loaded, both commands work and neither pane changes the other.
 
 Test layers:

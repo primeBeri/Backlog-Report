@@ -2,11 +2,11 @@
 id: doc-2
 title: backlog.md releases reviewed
 created_date: '2026-12-21T21:38:11Z'
-updated_date: '2026-12-27T19:05:28Z'
+updated_date: '2026-12-27T19:17:54Z'
 ---
 Each backlog.md release reviewed for breaking changes or features that affect backlog-report. The weekly scheduled review (Sundays, Europe/London) reads the last row to decide whether a newer npm release needs reviewing, and adds a row per version it reviews.
 
-Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the new CLI and the previous one in scratch folders (never in this repository); compare the normalised output; run npm test with the new recordings swapped into tests/fixtures/backlog-2.0.0/ in a scratch copy of main and of any open feature branch; create Backlog tasks for what needs doing. If a release changes the JSON schemaVersion, apply the support policy in decision-18: add a task to support the new one, and a task in the next minor release to drop the oldest, so that two remain.
+Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the new CLI and the previous one in scratch folders (never in this repository); compare the normalised output; run npm test with the new recordings swapped into the newest 2.x set's folder in tests/fixtures/ in a scratch copy of main and of any open feature branch; create Backlog tasks for what needs doing. If a release changes the JSON schemaVersion, apply the support policy in decision-18: add a task to support the new one, and a task in the next minor release to drop the oldest, so that two remain.
 
 | Version | Released | Reviewed | Outcome | Tasks |
 | --- | --- | --- | --- | --- |
@@ -17,4 +17,4 @@ Method: read the GitHub release notes; run scripts/record-fixtures.mjs with the 
 | 2.0.4 | 2026-12-21 | 2026-12-21 | Not breaking. Adds isBlocked; upgrade notice reworded; lock rechecks let more parallel edits land | TASK-51, TASK-52 |
 | 2.0.5 | 2026-12-21 | 2026-12-21 | Not breaking. Adds openQuestionCount (#1354) and milestone list --json progress (#1355); the mod needs neither | TASK-51 (retargeted to 2.0.5) |
 | 2.0.6 | 2026-12-23 | 2026-12-26 | Not breaking. Adds a read-only workspace Kanban board (terminal and browser) and Shift+Y copy; recorded CLI output is identical to 2.0.5. The mod needs neither | TASK-51 (done with 2.0.6) |
-| 2.1.0 | 2026-12-26 | 2026-12-27 | Breaking. schemaVersion 3 in all JSON (the mod accepts 1 and 2); questions move from answer to answers[] (an answered question reads as open); Done with DoD items open is refused without --force. Recorded and tested: 122 failures on 2.0.0 recordings, 7 with schemaVersion held at 2 | TASK-53, TASK-54 |
+| 2.1.0 | 2026-12-26 | 2026-12-27 | Breaking. schemaVersion 3 in all JSON (v0.4.0 accepts 1 and 2); questions move from answer to answers[] (an answered question reads as open); Done with DoD items open is refused without --force. Recorded and tested: 122 failures on 2.0.0 recordings, 7 with schemaVersion held at 2 | TASK-53 (done for v0.4.1), TASK-54 |

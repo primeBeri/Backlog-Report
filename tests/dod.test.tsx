@@ -1,23 +1,23 @@
 // TASK-23 (FR-13, decision-9 D6): the Definition of Done as a second
-// checklist, a checkDod input, and the open count on the Done card. Neither
-// CLI refuses Done while DoD items are open (B7), so the pane is the reminder.
+// checklist, a checkDod input, and the open count on the Done card. 1.57.4
+// and 2.0.x accept Done while DoD items are open (B7), so the pane is the reminder.
 import { expect, test } from 'claude-code/testing'
 
 import { buildEditArgs, reportProblem } from '../hooks/lib/build-edit-args.ts'
-import { V1_PROFILE, V2_PROFILE } from '../hooks/lib/cli-version.ts'
+import { V1_PROFILE } from '../hooks/lib/cli-version.ts'
 import { buildPaneTree, dodLeftOpen } from '../hooks/lib/pane-tree.ts'
 import { compactViewModel, openDod, toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { jsonOf, ok, recorded, v2Cli } from './support/fake-backlog.ts'
+import { cliProfileOf, jsonOf, ok, recorded, v2Cli, v2Profile } from './support/fake-backlog.ts'
 import { paneTarget, startSession, textsOf, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
 const AT = () => new Date(2026, 11, 20, 14, 5)
-const vmOf = (text: string, cli = V2_PROFILE) => toViewModel(JSON.parse(text), cli) as TaskView
+const vmOf = (text: string, cli = v2Profile()) => toViewModel(JSON.parse(text), cli) as TaskView
 
 /** Both recorded tasks with DoD items: 1.57.4's own `--dod` items, and 2.0's BACK-4 with one inherited from the project default. */
 const SETS = [
   { cli: '1.57.4' as const, profile: V1_PROFILE, id: 'TASK-2', file: 'task.TASK-2.dod.json' as const, items: [['Tests pass', true], ['Docs updated', false]] },
-  { cli: '2.0.0' as const, profile: V2_PROFILE, id: 'BACK-4', file: 'task.BACK-4.json' as const, items: [['Tests pass', false], ['Docs updated', false]] },
+  ...(['2.0.0', '2.1.0'] as const).map(cli => ({ cli, profile: cliProfileOf(cli), id: 'BACK-4', file: 'task.BACK-4.json' as const, items: [['Tests pass', false], ['Docs updated', false]] })),
 ]
 
 for (const set of SETS) {
@@ -53,8 +53,8 @@ for (const set of SETS) {
 testV2('TASK-23 AC 2 and AC 3: no checklist when the task has no DoD items, on either CLI', () => {
   for (const [text, cli] of [
     [jsonOf('1.57.4', 'task.BACK-1.json'), V1_PROFILE],
-    [jsonOf(v2Cli(), 'task.BACK-1.json'), V2_PROFILE],
-    [jsonOf(v2Cli(), 'task.BACK-5.no-dod.json'), V2_PROFILE],
+    [jsonOf(v2Cli(), 'task.BACK-1.json'), v2Profile()],
+    [jsonOf(v2Cli(), 'task.BACK-5.no-dod.json'), v2Profile()],
   ] as const) {
     const vm = vmOf(text, cli)
     expect(vm.dod).toBeUndefined()
@@ -68,7 +68,7 @@ testV2('TASK-23 AC 2 and AC 3: no checklist when the task has no DoD items, on e
 
 test('TASK-23 AC 4: checkDod sends one --check-dod per item in the same edit, after the AC', () => {
   const report = { taskId: 'BACK-4', step: 'Docs written', state: 'working' as const, checkAc: [1], checkDod: [1, 2] }
-  const args = buildEditArgs(report, AT, V2_PROFILE)
+  const args = buildEditArgs(report, AT, v2Profile())
   expect(args).toEqual(['task', 'edit', 'BACK-4', '--check-ac', '1', '--check-dod', '1', '--check-dod', '2', '--append-notes', '- [2026-12-20 14:05] working · Docs written'])
   expect(buildEditArgs(report, AT, V1_PROFILE)).toEqual(args)
   expect(reportProblem({ ...report, checkDod: [0] })).toContain('checkDod')
@@ -107,9 +107,10 @@ testV2('TASK-23 AC 4, AC 5 and AC 6: on BACK-4 (a DoD default inherited from con
   expect(fake.applied().map(argv => argv.slice(1))).toEqual([
     ['task', 'edit', 'BACK-4', '--check-ac', '1', '--check-ac', '2', '--check-dod', '1', '--append-notes', '- [2026-12-18 15:00] working · Tests pass'],
   ])
-  // 2.0 accepts Done with a DoD item open (B7, recorded): the card is the reminder.
-  expect(recorded('edit.done-with-open-dod', v2Cli()).exitCode).toBe(0)
-  fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done'])
+  // 2.0.x accepts Done with a DoD item open (B7, recorded): the card is the reminder. 2.1.0 needs the person's --force.
+  const plainDone = recorded('edit.done-with-open-dod', v2Cli())
+  expect(plainDone.exitCode).toBe(v2Profile().schema === 2 ? 0 : 1)
+  fake.run(['backlog', 'task', 'edit', 'BACK-4', '-s', 'Done', ...(plainDone.exitCode === 0 ? [] : ['--force'])])
   list.tasks = list.tasks.map(task => (task.id === 'BACK-4' ? { ...task, status: 'Done' } : task))
   fake.route('task list --json', ok(JSON.stringify(list)))
   await $.command.run({ command: 'report', args: '' } as never)

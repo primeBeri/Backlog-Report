@@ -8,8 +8,7 @@ import { expect, test as plainTest } from 'claude-code/testing'
 import { createDebounce, FILE_CHECK_WINDOW_MS, REREAD_AFTER_WATCH_MS, stampChanged, taskFileOf } from '../hooks/lib/reread.ts'
 import { refreshPane } from '../hooks/lib/pane-state.ts'
 import { createBacklogClient } from '../hooks/lib/backlog-client.ts'
-import { V2_PROFILE } from '../hooks/lib/cli-version.ts'
-import { json, jsonOf, ok, v2Cli } from './support/fake-backlog.ts'
+import { json, jsonOf, ok, v2Cli, v2Profile } from './support/fake-backlog.ts'
 import { endSession, forEachCli, paneTarget, progressText, sleep, startSession, textsOf, waitFor, world, testV2 } from './support/session.ts'
 
 // Pure parts
@@ -58,7 +57,7 @@ testV2('TASK-40: refreshPane names the shown task file, under the project tree p
   }
   const run = async (argv: readonly string[]) => ({ exitCode: 0, stdout: replies[argv.join(' ')] ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false })
   const client = createBacklogClient(run)
-  const atRoot = await refreshPane({ client, pinned: 'shop/BACK-1', inProgress: 'In Progress', list: listJson, cli: V2_PROFILE })
+  const atRoot = await refreshPane({ client, pinned: 'shop/BACK-1', inProgress: 'In Progress', list: listJson, cli: v2Profile() })
   expect(atRoot.file).toBe('shop/backlog/tasks/back-1 - Shop-task.md')
   const plain = await refreshPane({ client, pinned: null, inProgress: 'In Progress', list: JSON.parse(json('task-list.one-in-progress.json')) })
   expect(plain.file).toBe('backlog/tasks/back-1 - Add-login-form.md')

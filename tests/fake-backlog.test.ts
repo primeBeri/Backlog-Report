@@ -61,7 +61,7 @@ testV2('TASK-31 AC 4: each fake answers --version with its own version', async (
 })
 
 testV2('TASK-31 AC 4: a comma list in --check-ac checks every index on 2.0 and only the first on 1.57.4', async (_, on) => {
-  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4], ['2.0.6', 4]] as const) {
+  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4], ['2.0.6', 4], ['2.1.0', 4]] as const) {
     const fake = createFakeBacklog(version)(on)
     fake.liveTask('BACK-1', 'task.BACK-1.json')
     fake.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3,4'])

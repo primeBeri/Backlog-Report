@@ -5,15 +5,16 @@
 //
 // createFakeBacklog(version) behaves like one recorded CLI version (TASK-31):
 // 1.57.4 (no lock, one index per --check-ac, Done accepted with open AC, no
-// global --project) or a 2.x one, 2.0.0 or 2.0.6 (comma lists in --check-ac, Done refused with
+// global --project) or a 2.x one, 2.0.0, 2.0.6 or 2.1.0 (comma lists in --check-ac, Done refused with
 // open AC, the file-lock refusal, a global --project before `task`). Both
 // refuse flags their `task edit` does not know. See the fixture READMEs.
+// Not modelled yet: 2.1.0 also refuses Done with DoD items open (TASK-54).
 import type { On } from 'claude-code'
 
-import { V1_PROFILE, V2_PROFILE, type CliProfile } from '../../hooks/lib/cli-version.ts'
+import { V1_PROFILE, type CliProfile } from '../../hooks/lib/cli-version.ts'
 import { CLI_VERSIONS, FIXTURES, type CliVersion, type FixtureKey, type FixtureName } from '../fixtures/fixtures.generated.ts'
 
-/** The recorded 2.x versions: they behave alike, so the fake treats them as one (TASK-51). */
+/** The recorded 2.x versions: they behave alike but for their JSON, so the fake treats them as one (TASK-51, TASK-53). */
 export type V2Version = Exclude<CliVersion, '1.57.4'>
 export const isV2 = (version: CliVersion): version is V2Version => version !== '1.57.4'
 export const V2_VERSIONS: readonly V2Version[] = CLI_VERSIONS.filter(isV2)
@@ -25,8 +26,14 @@ export const useV2 = (version: V2Version): void => {
 }
 export const v2Cli = (): V2Version => currentV2
 
+/** The schemaVersion each recorded 2.x version emits, written out here so the tests do not repeat the mod's own rule. */
+const V2_SCHEMA = { '2.0.0': 2, '2.0.6': 2, '2.1.0': 3 } as const satisfies Record<V2Version, number>
+
 /** The profile the mod detects for a recorded CLI version. */
-export const cliProfileOf = (version: CliVersion): CliProfile => (isV2(version) ? V2_PROFILE : V1_PROFILE)
+export const cliProfileOf = (version: CliVersion): CliProfile => (isV2(version) ? { version, major: 2, schema: V2_SCHEMA[version] } : V1_PROFILE)
+
+/** The profile of the 2.x version testV2 is running. */
+export const v2Profile = (): CliProfile => cliProfileOf(v2Cli())
 
 export type { CliVersion } from '../fixtures/fixtures.generated.ts'
 
@@ -104,6 +111,8 @@ const EDIT_FLAGS: Record<CliVersion, string[]> = {
   '1.57.4': ['-t', '--title', '-d', '--description', '--desc', '-a', '--assignee', '-s', '--status', '-l', '--label', '--add-label', '--priority', '--type', '--project', '--due-date', '--clear-due-date', '--ordinal', '-m', '--milestone', '--clear-milestone', '--plain', '--remove-label', '--clear-labels', '--ac', '--dod', '--remove-ac', '--remove-dod', '--check-ac', '--check-dod', '--uncheck-ac', '--uncheck-dod', '--acceptance-criteria', '--clear-ac', '--plan', '--notes', '--comment', '--comment-author', '--final-summary', '--append-plan', '--append-notes', '--append-final-summary', '--clear-final-summary', '--clear-deps', '--depends-on', '--dep', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--modified-file', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '-h', '--help'],
   '2.0.0': V2_EDIT_FLAGS,
   '2.0.6': V2_EDIT_FLAGS,
+  // 2.1.0 renames --comment-author to --author (`task edit --help`, 2026-12-27).
+  '2.1.0': V2_EDIT_FLAGS.map(flag => (flag === '--comment-author' ? '--author' : flag)),
 }
 const NO_VALUE = /^(--plain|--force|--take-over|-h|--help|--clear-.*)$/
 

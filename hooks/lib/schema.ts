@@ -1,7 +1,7 @@
 // The compatibility check (PRD NFR, release AC 7; decision-10): JSON whose
-// schemaVersion is not the one the detected CLI major version emits is
+// schemaVersion is not the one the detected CLI version emits is
 // refused rather than drawn wrongly.
-import { SUPPORTED_TEXT, V1_PROFILE, type CliProfile } from './cli-version.ts'
+import { lineOf, SUPPORTED_TEXT, V1_PROFILE, type CliProfile } from './cli-version.ts'
 
 export type SchemaProblem = { code: 'schema' | 'bad-json'; message: string }
 
@@ -15,7 +15,7 @@ export const schemaProblem = (value: unknown, kind: 'task-view' | 'task-list', c
 
     return {
       code: 'schema',
-      message: `The backlog CLI (backlog.md ${cli.version}) answered with schemaVersion ${found}, but backlog.md ${cli.major}.x answers with schemaVersion ${cli.schema}: ${SUPPORTED_TEXT}. Check that only one backlog is on PATH (backlog --version) and that the project's files match it; backlog.md 2.x upgrades a project's files on its first command, so check git status before going back.`,
+      message: `The backlog CLI (backlog.md ${cli.version}) answered with schemaVersion ${found}, but backlog.md ${lineOf(cli.schema)} answers with schemaVersion ${cli.schema}: ${SUPPORTED_TEXT}. Check that only one backlog is on PATH (backlog --version) and that the project's files match it; backlog.md 2.x upgrades a project's files on its first command, so check git status before going back.`,
     }
   }
   if (value.kind !== kind) return { code: 'bad-json', message: `The backlog CLI answered with "${String(value.kind)}" where "${kind}" was expected.` }

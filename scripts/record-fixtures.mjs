@@ -203,7 +203,9 @@ if (major >= 2) {
   json(sample, 'task.BACK-4.answered.json', ['task', 'BACK-4', '--json'])
   json(sample, 'task-list.questions-answered.json', ['task', 'list', '--json'])
   must(sample, ['task', 'edit', 'BACK-4', '--check-ac', '1', '--check-ac', '2', '--check-dod', '1'])
-  triple(sample, 'edit.done-with-open-dod', ['task', 'edit', 'BACK-4', '-s', 'Done'])
+  // 2.1.0 refuses Done with DoD items open (2.0.x accepts it): keep the refusal, then finish anyway, so the next file is always a Done task (TASK-53).
+  const finished = triple(sample, 'edit.done-with-open-dod', ['task', 'edit', 'BACK-4', '-s', 'Done'])
+  if (finished.exitCode !== 0) must(sample, ['task', 'edit', 'BACK-4', '-s', 'Done', '--force'])
   json(sample, 'task.BACK-4.done-open-dod.json', ['task', 'BACK-4', '--json'])
   must(sample, ['task', 'create', 'No defaults', '--no-dod-defaults'])
   json(sample, 'task.BACK-5.no-dod.json', ['task', 'BACK-5', '--json'])

@@ -5,12 +5,11 @@
 // `task <id> --json`, and an archived Done task draws a read-only Done card.
 import { expect, test as plain } from 'claude-code/testing'
 
-import { V2_PROFILE } from '../hooks/lib/cli-version.ts'
 import { planCollapse } from '../hooks/lib/collapse.ts'
 import { buildPaneTree, ARCHIVED_NOTE } from '../hooks/lib/pane-tree.ts'
 import { selectActiveTask, type TaskSummary } from '../hooks/lib/select-active-task.ts'
 import { toViewModel, type TaskView } from '../hooks/lib/view-model.ts'
-import { json, jsonOf, liveTaskJson, ok, recorded, type FakeBacklog, v2Cli } from './support/fake-backlog.ts'
+import { json, jsonOf, liveTaskJson, ok, recorded, type FakeBacklog, v2Cli, v2Profile } from './support/fake-backlog.ts'
 import { forEachCli, paneTarget, startSession, textsOf, viewOf, world, testV2 } from './support/session.ts'
 
 const TOOL = 'mcp__backlog-report__report_progress'
@@ -182,7 +181,7 @@ forEachCli((cli, test) => {
 })
 
 testV2('TASK-33 AC 4: an archived Done task draws a read-only Done card, and the collapse leaves it alone', () => {
-  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')), V2_PROFILE) as TaskView
+  const vm = toViewModel(JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')), v2Profile()) as TaskView
   expect(vm.done).toEqual({ summary: null, archived: true })
   const tree = JSON.stringify(buildPaneTree({ kind: 'task', vm }, 'full'))
   expect(tree).toContain('"Done"')
@@ -190,7 +189,7 @@ testV2('TASK-33 AC 4: an archived Done task draws a read-only Done card, and the
   // Even with a log line left in its notes, no collapse is planned for an archived task.
   const json2 = JSON.parse(jsonOf(v2Cli(), 'task.BACK-3.completed-archived.json')) as { task: { implementationNotes: string | null } }
   json2.task.implementationNotes = '- [2026-12-20 14:05] done · Finished'
-  expect(planCollapse(json2, V2_PROFILE)).toBeUndefined()
+  expect(planCollapse(json2, v2Profile())).toBeUndefined()
   // A 1.57.4 Done task is not archived.
   expect((toViewModel(JSON.parse(jsonOf('1.57.4', 'task.BACK-1.done.json'))) as TaskView).done?.archived).toBeUndefined()
 })

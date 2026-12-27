@@ -37,7 +37,7 @@ export type TaskView = {
   /** Present only when the CLI shows the task completed (decision-6): the pane draws the Done card. */
   done?: Done
   /**
-   * FR-11: when the current spell started: on schemaVersion 2 the newest move
+   * FR-11: when the current spell started: on backlog.md 2.x the newest move
    * into In Progress in workflowHistory (UTC ISO, TASK-35), else the spell's
    * first log entry (local minute, decision-4).
    */
@@ -59,7 +59,7 @@ type TaskJson = {
   acceptanceCriteria?: { checked: boolean }[]
   definitionOfDone?: { index?: unknown; text?: unknown; checked?: unknown }[]
   needsFeedback?: boolean
-  questions?: { index?: unknown; body?: unknown; createdAt?: unknown; answer?: unknown }[]
+  questions?: { index?: unknown; body?: unknown; createdAt?: unknown; answer?: unknown; answers?: unknown }[]
   workflowHistory?: unknown
   implementationNotes?: string | null
   finalSummary?: string | null
@@ -107,10 +107,14 @@ export const FEEDBACK_REASON = 'backlog.md marks this task as needing your feedb
 
 type Question = { needs: NeedsYou; at: number }
 
-/** FR-15: the oldest unanswered question, or needsFeedback alone; schemaVersion 2 only. */
+/** True once a question has an answer: `answer` in schemaVersion 2, the list `answers` in 3 (TASK-53). */
+const isAnswered = ({ answer, answers }: { answer?: unknown; answers?: unknown }): boolean =>
+  Array.isArray(answers) ? answers.length > 0 : answer !== null && answer !== undefined
+
+/** FR-15: the oldest unanswered question, or needsFeedback alone; backlog.md 2.x only. */
 const fromQuestions = (task: TaskJson): Question | null => {
   const open = (Array.isArray(task.questions) ? task.questions : [])
-    .filter(question => question && typeof question.body === 'string' && question.body.trim() !== '' && (question.answer === null || question.answer === undefined))
+    .filter(question => question && typeof question.body === 'string' && question.body.trim() !== '' && !isAnswered(question))
     .map((question, at) => ({
       index: typeof question.index === 'number' ? question.index : at + 1,
       body: (question.body as string).trim(),
@@ -129,7 +133,7 @@ const fromQuestions = (task: TaskJson): Question | null => {
  */
 const needsYouOf = (current: LogEntry | undefined, task: TaskJson, cli: CliProfile): NeedsYou | null => {
   const logged = fromLog(current)
-  const asked = cli.schema === 2 ? fromQuestions(task) : null
+  const asked = cli.major === 2 ? fromQuestions(task) : null
   if (!asked) return logged
   if (!logged) return asked.needs
   const loggedAt = current ? (localMinuteMs(current.timestamp) ?? Number.NaN) : Number.NaN
@@ -146,7 +150,7 @@ export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE, inProgr
   const task = (json as { task: TaskJson }).task
   const log = parseLog(task.implementationNotes)
   const done = doneOf(task)
-  const start = (cli.schema === 2 ? historyStart(task.workflowHistory, inProgress) : undefined) ?? spellStart(task.implementationNotes)
+  const start = (cli.major === 2 ? historyStart(task.workflowHistory, inProgress) : undefined) ?? spellStart(task.implementationNotes)
   const dod = dodOf(task)
 
   return {

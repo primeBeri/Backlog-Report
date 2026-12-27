@@ -42,11 +42,11 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
   npm install -g backlog.md@1.57.4   # or the last 1.x
   ```
 
-  **Without a version, npm installs backlog.md 2.1.0, which this mod does not support yet:** the pane shows "Unsupported backlog version" and no task. In v0.4.0 the pane's own install advice also leaves the version out, so use the commands above. Support for 2.1.0 is planned for v0.4.1.
+  **Without a version, npm installs backlog.md 2.1.0, which this mod does not support yet:** the pane shows "Unsupported backlog version" and no task. In v0.4.0 the pane's own install advice also leaves the version out, so use the commands above. Support for 2.1.0 comes with v0.4.1, which is not released yet.
 
   If you already have 2.1.0, the first command above replaces it; then press **Retry** in the pane. One exception: if a question on a task was given a second answer on 2.1.0, backlog.md 2.0.6 cannot read that task and leaves it out of its task list.
 
-  The mod asks `backlog --version` once and expects the JSON `schemaVersion` that line emits: 1 from backlog.md 1.x, 2 from 2.0.x. Any other major version, or a mismatch (2.1.0 emits 3), shows a version error instead of drawing wrong data.
+  The mod asks `backlog --version` once and expects the JSON `schemaVersion` that line emits: 1 from backlog.md 1.x, 2 from 2.0.x. From v0.4.1 it also expects 3 from 2.1.0 onward. Any other major version, or a mismatch, shows a version error instead of drawing wrong data.
 
   **Commit your Backlog.md projects before you first run backlog.md 2.x in them.** Its first command in a 1.x project, any `backlog` command, upgrades that project's files in place. When the mod's own call is the one that upgrades, a toast quotes backlog.md's notice and asks you to review the change with `git status`.
 - A Backlog.md project (`backlog init`) in the folder where you run Claude Code.
@@ -157,14 +157,15 @@ Each backlog.md release is checked for changes that affect this mod. A release t
 | 2.0.4 | Release notes reviewed; the fixture scenario recorded and compared with 2.0.0; the test suite run on the new recording (2026-12-21) | No change needed: it adds `isBlocked`, which the mod does not use yet |
 | 2.0.5 | As 2.0.4 (2026-12-21) | No change needed: it adds `openQuestionCount`, which the mod does not need |
 | 2.0.6 | As 1.57.4, from v0.4.0; its recorded output is the same as 2.0.5's (2026-12-26). The v0.4 manual smoke test ran on 2.0.3, with a headless check on 2.0.6 | Supported |
+| 2.1.0 | As 1.57.4, from v0.4.1 (2026-12-27), with a headless check | Supported from v0.4.1, which is not released yet |
 
-backlog.md 2.1.0 is not supported yet: its JSON changed to `schemaVersion: 3`, so the pane shows a version error (reviewed 2026-12-27; TASK-53, planned for v0.4.1). Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
+In v0.4.0 the pane shows a version error on backlog.md 2.1.0, because its JSON changed to `schemaVersion: 3`. Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
 **Support policy:** from v0.4.1 the mod supports the current `schemaVersion` of Backlog.md's JSON and the one before it. It drops an older one only in a minor release such as v0.5, never in a patch. **v0.4.1 will be the last release for backlog.md 1.x;** from v0.5 you will need 2.x.
 
 ## Differences between backlog.md versions
 
-The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md), [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md) and [tests/fixtures/backlog-2.0.6/README.md](tests/fixtures/backlog-2.0.6/README.md).
+The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/README.md](tests/fixtures/backlog-1.57.4/README.md), [tests/fixtures/backlog-2.0.0/README.md](tests/fixtures/backlog-2.0.0/README.md), [tests/fixtures/backlog-2.0.6/README.md](tests/fixtures/backlog-2.0.6/README.md) and [tests/fixtures/backlog-2.1.0/README.md](tests/fixtures/backlog-2.1.0/README.md).
 
 ### backlog.md 1.57.4
 
@@ -183,7 +184,14 @@ The full lists, with the recorded output, are in [tests/fixtures/backlog-1.57.4/
 - Its first command in a 1.x project upgrades the project's files. Commit first.
 - Archived tasks leave the task list (see "When a task is done").
 
-### Both versions on Windows
+### backlog.md 2.1 (from v0.4.1 of this mod)
+
+As 2.0, except:
+
+- Its JSON is at `schemaVersion: 3`, and a question can have several answers. The first answer clears Needs you.
+- It also refuses moving a task to Done while Definition of Done items are open, unless `--force` is passed.
+
+### Every version on Windows
 
 - npm installs `backlog` as a `.cmd` shim, which cannot take an argument with a line break. The collapse edit needs one, so when Claude Code refuses it the mod sends the same edit to the same CLI through `node` and the shim's own `cli.js`, after checking that both report the same version. Checked on 1.57.4 and 2.0.0. For a shim that another installer wrote (pnpm, Yarn, Volta and the like), the mod finds `cli.js` from the paths written in the shim itself; if none answers, the collapse edit fails with a message rather than guessing, and the next collapse looks again.
 
@@ -198,7 +206,7 @@ claude --plugin-dir .   # try it live in a Backlog.md project
 
 The type check reads the Claude Code API declarations that Claude Code writes into `.claude-plugin/types/` when it loads the mod. They are not in this repository, so run `claude --plugin-dir .` here once before the first build; until then `npm run build` skips the type check with a warning.
 
-The tests run with `claude plugin test` against recorded backlog.md output (`tests/fixtures/backlog-1.57.4/`, `backlog-2.0.0/` and `backlog-2.0.6/`), so no real Backlog.md project is needed; the main suites run once per version. `scripts/record-fixtures.mjs` records a 2.x set in scratch projects (never in this repository). `hooks/register.tsx` is the only module that touches the Claude Code mods API; everything under `hooks/lib/` is plain TypeScript.
+The tests run with `claude plugin test` against recorded backlog.md output (`tests/fixtures/backlog-1.57.4/`, `backlog-2.0.0/`, `backlog-2.0.6/` and `backlog-2.1.0/`), so no real Backlog.md project is needed; the main suites run once per version. `scripts/record-fixtures.mjs` records a 2.x set in scratch projects (never in this repository). `hooks/register.tsx` is the only module that touches the Claude Code mods API; everything under `hooks/lib/` is plain TypeScript.
 
 ## Licence
 
