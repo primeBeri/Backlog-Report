@@ -270,8 +270,12 @@ export type FakeBacklog = {
   hold: (match: Route[0]) => (() => void) & { waiting: () => number }
   /** Runs matching `match` never answer: they reject as the engine does at the run's timeout. */
   hang: (match: Route[0]) => void
-  /** 2.x only: the next `times` task edits are refused because another process holds the task (B4). */
-  lock: (times?: number) => void
+  /**
+   * 2.x only: the next `times` task edits are refused because another process
+   * holds the task (B4). `during` is what that process does meanwhile, run
+   * once, at the first refusal (TASK-56).
+   */
+  lock: (times?: number, during?: () => void) => void
   /**
    * 2.x only: the project is a workspace root (B2) or an accidental one (B3,
    * `accidental`): a `task edit` with no `--project` is refused with the
@@ -294,6 +298,7 @@ export const createFakeBacklog =
     const lives = new Map<string, { id: string; base: string; project?: string }>()
     const rejected = new Set<string[]>()
     let locks = 0
+    let otherWriter: (() => void) | undefined
     let rootRefusal: CliReply | undefined
     let warning = ''
 
@@ -388,9 +393,10 @@ export const createFakeBacklog =
         rootRefusal = recorded(kind === 'root' ? 'workspace.root.edit' : 'accidental.edit', version)
         warning = kind === 'accidental' ? fixture('accidental.watch.stderr', version).split('\n')[0]!.trimEnd() + '\n' : ''
       },
-      lock: (times = 1) => {
+      lock: (times = 1, during) => {
         if (version === '1.57.4') throw new Error('backlog.md 1.57.4 has no file lock: lock() models 2.x only')
         locks += times
+        otherWriter = during
       },
       run: (argv, timeoutMs) => {
         const call = [...argv]
@@ -473,7 +479,13 @@ export const createFakeBacklog =
         const unknown = unknownEditFlag(version, rest)
         if (unknown) return refusal(fixture('edit.unknown-flag.stderr', version).replace('--no-such-flag', unknown))
         if (locks > 0) {
-          locks -= 1
+          // The other process holds the lock: its own edit lands, this one is refused.
+          const left = locks - 1
+          const write = otherWriter
+          locks = 0
+          otherWriter = undefined
+          write?.()
+          locks = left
 
           return refusal(fixture('edit.locked.stderr', version).replace('BACK-2', rest[2] ?? ''))
         }

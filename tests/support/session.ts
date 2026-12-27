@@ -27,6 +27,62 @@ export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'wid
 /** The mocked clock's time in every mod test: 18 Dec 2026, 15:00 local time (after every recorded log entry). */
 export const NOW = new Date(2026, 11, 18, 15, 0).getTime()
 
+export type FakeStore = {
+  get: (key: string) => { value: unknown; version: number }
+  set: (key: string, value: unknown, ifVersion?: number) => { isSet: boolean; version: number }
+  delete: (key: string, ifVersion?: number) => { isDeleted: boolean; version: number }
+  /** When set, every call is refused with this text, as when the store's own lock is not free in time. */
+  refusal: string | undefined
+}
+
+/** `$.store` in memory, with the engine's versions (TASK-56): 0 while unset, a new one on every write, and a conditional write that lands only on its version. */
+export const createFakeStore = (): FakeStore => {
+  const held = new Map<string, { value: unknown; version: number }>()
+  let last = 0
+  const get = (key: string) => held.get(key) ?? { value: undefined, version: 0 }
+  const misses = (key: string, ifVersion?: number) => ifVersion !== undefined && get(key).version !== ifVersion
+
+  return {
+    refusal: undefined,
+    get,
+    set: (key, value, ifVersion) => {
+      if (misses(key, ifVersion)) return { isSet: false, version: get(key).version }
+      held.set(key, { value: JSON.parse(JSON.stringify(value)), version: ++last })
+
+      return { isSet: true, version: last }
+    },
+    delete: (key, ifVersion) => {
+      if (misses(key, ifVersion)) return { isDeleted: false, version: get(key).version }
+
+      return { isDeleted: held.delete(key), version: 0 }
+    },
+  }
+}
+
+const serveStore = (on: On): FakeStore => {
+  const store = createFakeStore()
+  on('store.get', (_, e) => {
+    if (store.refusal) return { deny: store.refusal }
+    const { value, version } = store.get(e.key)
+
+    return e.isVersioned ? { value, version } : { value }
+  })
+  on('store.set', (_, e) => {
+    if (store.refusal) return { deny: store.refusal }
+    const got = store.set(e.key, e.value, e.ifVersion)
+
+    return { value: e.ifVersion === undefined ? undefined : got }
+  })
+  on('store.delete', (_, e) => {
+    if (store.refusal) return { deny: store.refusal }
+    const got = store.delete(e.key, e.ifVersion)
+
+    return { value: e.ifVersion === undefined ? undefined : got }
+  })
+
+  return store
+}
+
 /** Records what the mod asks of the engine's UI and registries; answers $.clock from NOW. */
 /** Stand-in options: `openThrows` makes `$.ui.open` reject, as when no surface can place a pane. */
 export type StandInOptions = { openThrows?: boolean; cli?: CliVersion }
@@ -41,6 +97,7 @@ export const standIns = (on: On, options: StandInOptions = {}) => {
     toolSpecs: [] as Record<string, unknown>[],
     modelCalls: 0,
     clock: mock.clock(on, { now: NOW }),
+    store: serveStore(on),
   }
   lastView = undefined
   const watchViews = async (_: unknown, e: { plugin?: string; key?: string; value?: unknown }, next: (e: never) => Promise<unknown>) => {

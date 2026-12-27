@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:30:46Z'
-updated_date: '2026-12-20T22:46:41Z'
+updated_date: '2026-12-27T20:26:16Z'
 field_updated_at:
   status: '2026-12-20T22:46:35.059Z'
   assignee: '2026-12-20T22:35:03.753Z'
-  content: '2026-12-20T22:46:41.145Z'
+  content: '2026-12-27T20:26:16.388Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -75,10 +75,6 @@ The pane now sees changes the watch cannot: a hand edit to a task's notes (no wa
 - Checks and re-reads run only while the watch runs and stop at session end; the minute tick still makes no CLI calls.
 
 Evidence: tests/reread.test.tsx (10 tests, both fakes: debounce, same-second edit, hand edit within 2 s, quiet-spell stop and catch-up on a prompt, no CLI calls on ticks); npm test 409 pass / 0 fail (three runs); npm run build exits 0 with the type check. Decision-14 (proposed) asks you to confirm that a stat is within the CLI-only constraint. Risk: after a quiet spell over 5 minutes, a hand edit shows at the next prompt or watch value.
-
-Report log, collapsed by backlog-report: 2 reports at 2026-12-20 22:46.
-- Re-read after watch values and on file stat change; tests pass — 409 pass / 0 fail on both fakes; decision-14 proposed (stat vs CLI-only flagged)
-- Done; committing
 
 Report log, collapsed by backlog-report: 2 reports at 2026-12-20 22:46.
 - Re-read after watch values and on file stat change; tests pass — 409 pass / 0 fail on both fakes; decision-14 proposed (stat vs CLI-only flagged)

@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:55:22Z'
-updated_date: '2026-12-20T22:59:57Z'
+updated_date: '2026-12-27T20:26:17Z'
 field_updated_at:
   status: '2026-12-20T22:59:51.677Z'
   assignee: '2026-12-20T22:56:10.485Z'
-  content: '2026-12-20T22:59:57.373Z'
+  content: '2026-12-27T20:26:17.999Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -78,11 +78,6 @@ The pane keeps one focused task (FR-1) and now shows an "Also needs you · [Proj
 - PRD: open question 3 settled; As built (v0.4) notes for FR-5, FR-7, FR-9 and the Freshness NFR.
 
 Evidence: tests/elsewhere.test.tsx (14 tests: candidates, reads, line text, layouts, the subagent case, a new reason and its removal, single-task and tick cases on both fakes, and a 2.0 workspace root); npm test 439 pass / 0 fail; npm run build exits 0 with the type check. Decision-17 (proposed).
-
-Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:56 to 2026-12-20 22:59.
-- Writing failing tests for Also needs you lines
-- Also needs you lines built; tests and build green — 439 pass / 0 fail on both fakes and a 2.0 root
-- Done; committing
 
 Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:56 to 2026-12-20 22:59.
 - Writing failing tests for Also needs you lines

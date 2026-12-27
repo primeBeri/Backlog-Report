@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T21:28:58Z'
-updated_date: '2026-12-20T22:55:43Z'
+updated_date: '2026-12-27T20:26:14Z'
 field_updated_at:
   status: '2026-12-20T22:55:37.368Z'
   assignee: '2026-12-20T22:54:48.868Z'
-  content: '2026-12-20T22:55:43.263Z'
+  content: '2026-12-27T20:26:14.917Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -84,11 +84,6 @@ Spike done; no code. The notes weigh seven options for several In Progress tasks
 Recommendation (decision-17, proposed): keep one focused task (FR-1 unchanged) and add an "Also needs you" line, with one toast per new reason, for each other task report_progress named this session that is still In Progress and needs the user; at most 5 such tasks are read, so a single-task session makes no extra CLI call. It fits the CLAUDE.md hard constraints, so it is built in this release as TASK-50 (m-3), now a dependency of TASK-43.
 
 Risks: the pane still flips to the task reported on last; parallel agents on one task can still lose a line on 1.57.4 (TASK-30 detects it).
-
-Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:54 to 2026-12-20 22:55.
-- Weighing the several-tasks options
-- Options recorded; decision-17 proposed; TASK-50 created — Recommend option 7: one focused task plus Also needs you lines; TASK-50 added to TASK-43 deps
-- Done; building TASK-50
 
 Report log, collapsed by backlog-report: 3 reports from 2026-12-20 22:54 to 2026-12-20 22:55.
 - Weighing the several-tasks options
