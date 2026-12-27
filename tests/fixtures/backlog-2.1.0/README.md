@@ -21,6 +21,8 @@ Compared file by file with 2.0.6 recorded the same day on the same machine, afte
 
 `task edit --help` renames `--comment-author` to `--author`. Everything else is the same: the other refusals, the lock message, workspaces, the upgrade notice, the watch framing and exit codes.
 
-## Change to the recorder (TASK-53)
+With AC and DoD items open together, 2.1.0 names both in one refusal. No file holds that text: it was seen in a scratch project (2026-12-27) and the fake CLI repeats it.
 
-`task.BACK-4.done-open-dod.json` is a Done task with one DoD item open. 2.1.0 refuses that move, so the recorder keeps the refusal and then repeats the edit with `--force`, as a person would. Only the recorder does this: the mod never passes `--force` and never sets a status.
+## Change to the recorder (TASK-53, TASK-54)
+
+`task.BACK-4.done-open-dod.json` is a Done task with one DoD item open. 2.1.0 refuses that move, so the recorder keeps the refusal and then repeats the edit with `--force`, as a person would (`edit.done-with-open-dod-forced.*`, in this set only). Only the recorder does this: the mod never passes `--force` and never sets a status.

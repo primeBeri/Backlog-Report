@@ -85,7 +85,7 @@ export const DONE_PLACEHOLDER = 'No final summary was written.'
 export const ARCHIVED_NOTE = 'Archived: read-only. backlog-report writes nothing to an archived task.'
 
 /** FR-12: in place of the step and log once the task is in its final status. */
-/** FR-13: on the Done card, since neither CLI refuses Done while DoD items are open (B7). */
+/** FR-13: on the Done card, since a task can be Done with DoD items open: 1.57.4 and 2.0.x accept it, 2.1.0 only with --force (B7, TASK-54). */
 export const dodLeftOpen = (open: number): string => `${open} DoD ${open === 1 ? 'item' : 'items'} left open`
 
 const doneCard = (vm: TaskView): PaneNode =>
