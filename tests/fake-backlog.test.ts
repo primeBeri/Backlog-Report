@@ -61,7 +61,7 @@ testV2('TASK-31 AC 4: each fake answers --version with its own version', async (
 })
 
 testV2('TASK-31 AC 4: a comma list in --check-ac checks every index on 2.0 and only the first on 1.57.4', async (_, on) => {
-  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4], ['2.0.6', 4], ['2.1.0', 4]] as const) {
+  for (const [version, checked] of [['1.57.4', 3], ['2.0.0', 4], ['2.0.6', 4], ['2.1.0', 4], ['2.1.1', 4]] as const) {
     const fake = createFakeBacklog(version)(on)
     fake.liveTask('BACK-1', 'task.BACK-1.json')
     fake.run(['backlog', 'task', 'edit', 'BACK-1', '--check-ac', '3,4'])
@@ -94,8 +94,9 @@ testV2('TASK-54: Done with DoD items open is refused from 2.1.0 on, with its rec
 
   const plain = edit('-s', 'Done')
   expect(plain).toEqual(recorded('edit.done-with-open-dod', v2Cli()))
-  expect(plain.exitCode).toBe(v2Cli() === '2.1.0' ? 1 : 0)
-  expect(status()).toBe(v2Cli() === '2.1.0' ? 'In Progress' : 'Done')
+  const isRefused = !v2Cli().startsWith('2.0.')
+  expect(plain.exitCode).toBe(isRefused ? 1 : 0)
+  expect(status()).toBe(isRefused ? 'In Progress' : 'Done')
 
   expect(edit('-s', 'Done', '--force').exitCode).toBe(0)
   expect(status()).toBe('Done')

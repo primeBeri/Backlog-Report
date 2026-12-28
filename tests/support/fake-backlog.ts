@@ -5,8 +5,8 @@
 //
 // createFakeBacklog(version) behaves like one recorded CLI version (TASK-31):
 // 1.57.4 (no lock, one index per --check-ac, Done accepted with open AC, no
-// global --project) or a 2.x one, 2.0.0, 2.0.6 or 2.1.0 (comma lists in --check-ac, Done refused with
-// open AC and, on 2.1.0, open DoD items, the file-lock refusal, a global --project before `task`). Both
+// global --project) or a 2.x one, 2.0.0, 2.0.6, 2.1.0 or 2.1.1 (comma lists in --check-ac, Done refused with
+// open AC and, from 2.1.0, open DoD items, the file-lock refusal, a global --project before `task`). Both
 // refuse flags their `task edit` does not know. See the fixture READMEs.
 import type { On } from 'claude-code'
 
@@ -26,7 +26,7 @@ export const useV2 = (version: V2Version): void => {
 export const v2Cli = (): V2Version => currentV2
 
 /** The schemaVersion each recorded 2.x version emits, written out here so the tests do not repeat the mod's own rule. */
-const V2_SCHEMA = { '2.0.0': 2, '2.0.6': 2, '2.1.0': 3 } as const satisfies Record<V2Version, number>
+const V2_SCHEMA = { '2.0.0': 2, '2.0.6': 2, '2.1.0': 3, '2.1.1': 3 } as const satisfies Record<V2Version, number>
 
 /** The profile the mod detects for a recorded CLI version. */
 export const cliProfileOf = (version: CliVersion): CliProfile => (isV2(version) ? { version, major: 2, schema: V2_SCHEMA[version] } : V1_PROFILE)
@@ -105,13 +105,17 @@ const matches = (match: Route[0], args: readonly string[]) => (typeof match === 
 /** The same on 2.0.0 and 2.0.6 (their `task edit --help` is identical, 2026-12-26). */
 const V2_EDIT_FLAGS = ['--force', '--take-over', '-h', '--help', '-t', '--title', '-d', '--description', '--desc', '-s', '--status', '--priority', '--type', '-a', '--assignee', '--clear-assignees', '-m', '--milestone', '--clear-milestone', '--due-date', '--clear-due-date', '--ordinal', '--ac', '--acceptance-criteria', '--check-ac', '--uncheck-ac', '--remove-ac', '--clear-ac', '--dod', '--check-dod', '--uncheck-dod', '--remove-dod', '--plan', '--append-plan', '--notes', '--append-notes', '--final-summary', '--append-final-summary', '--clear-final-summary', '--comment', '--comment-author', '--modified-file', '--add-modified-file', '--remove-modified-file', '--clear-modified-files', '-l', '--label', '--add-label', '--remove-label', '--clear-labels', '--dep', '--depends-on', '--add-dep', '--remove-dep', '--clear-deps', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '--decision', '--add-decision', '--remove-decision', '--clear-decisions', '--plain']
 
+/** 2.1.0 renames --comment-author to --author (`task edit --help`, 2026-12-27). */
+const V2_1_EDIT_FLAGS = V2_EDIT_FLAGS.map(flag => (flag === '--comment-author' ? '--author' : flag))
+
 /** `task edit` flags each version knows (`backlog task edit --help`, 2026-12-20), and those that take no value. */
 const EDIT_FLAGS: Record<CliVersion, string[]> = {
   '1.57.4': ['-t', '--title', '-d', '--description', '--desc', '-a', '--assignee', '-s', '--status', '-l', '--label', '--add-label', '--priority', '--type', '--project', '--due-date', '--clear-due-date', '--ordinal', '-m', '--milestone', '--clear-milestone', '--plain', '--remove-label', '--clear-labels', '--ac', '--dod', '--remove-ac', '--remove-dod', '--check-ac', '--check-dod', '--uncheck-ac', '--uncheck-dod', '--acceptance-criteria', '--clear-ac', '--plan', '--notes', '--comment', '--comment-author', '--final-summary', '--append-plan', '--append-notes', '--append-final-summary', '--clear-final-summary', '--clear-deps', '--depends-on', '--dep', '--ref', '--add-ref', '--remove-ref', '--clear-refs', '--modified-file', '--doc', '--add-doc', '--remove-doc', '--clear-docs', '-h', '--help'],
   '2.0.0': V2_EDIT_FLAGS,
   '2.0.6': V2_EDIT_FLAGS,
-  // 2.1.0 renames --comment-author to --author (`task edit --help`, 2026-12-27).
-  '2.1.0': V2_EDIT_FLAGS.map(flag => (flag === '--comment-author' ? '--author' : flag)),
+  '2.1.0': V2_1_EDIT_FLAGS,
+  // 2.1.1 adds --revision (`task edit --help`, 2026-12-28).
+  '2.1.1': [...V2_1_EDIT_FLAGS, '--revision'],
 }
 const NO_VALUE = /^(--plain|--force|--take-over|-h|--help|--clear-.*)$/
 

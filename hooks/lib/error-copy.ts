@@ -2,13 +2,12 @@
 // every error offers Retry, which rebuilds the pane and restarts the watch; the
 // compact layout draws one line from the title instead (TASK-42).
 import type { PaneErrorCode } from './pane-state.ts'
-import { BACKLOG_CLI_VERSION } from './version.ts'
+import { INSTALL_2_COMMAND } from './cli-version.ts'
+import { BACKLOG_CLI_2_VERSION, BACKLOG_CLI_VERSION } from './version.ts'
 
 export type ErrorCopy = { title: string; lines: string[] }
 
 export const INSTALL_COMMAND = `npm install -g backlog.md@${BACKLOG_CLI_VERSION}`
-/** backlog.md 2.x, npm's latest. */
-export const INSTALL_2_COMMAND = 'npm install -g backlog.md'
 
 export const errorCopy = (code: PaneErrorCode, message: string): ErrorCopy => {
   switch (code) {
@@ -17,7 +16,7 @@ export const errorCopy = (code: PaneErrorCode, message: string): ErrorCopy => {
         title: 'The backlog CLI is not installed',
         lines: [
           'backlog-report reads tasks through the backlog command, which was not found on PATH.',
-          `Install backlog.md 2.x (${INSTALL_2_COMMAND}) or 1.57.4 (${INSTALL_COMMAND}). backlog.md 2.x upgrades a 1.x project's files on its first command: commit first.`,
+          `Install backlog.md ${BACKLOG_CLI_2_VERSION} (${INSTALL_2_COMMAND}), or ${BACKLOG_CLI_VERSION} (${INSTALL_COMMAND}). backlog.md 2.x upgrades a 1.x project's files on its first command: commit first.`,
           'Then press Retry.',
         ],
       }
