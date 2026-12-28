@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:25:36Z'
-updated_date: '2026-12-28T02:10:10Z'
+updated_date: '2026-12-28T02:31:58Z'
 field_updated_at:
   status: '2026-12-28T02:07:11.785Z'
   assignee: '2026-12-28T02:07:11.785Z'
-  content: '2026-12-28T02:10:10.245Z'
+  content: '2026-12-28T02:31:58.730Z'
 labels: []
 milestone: m-4
 dependencies: []
@@ -63,6 +63,8 @@ The details came from the full review (kept by the user). Checked on Windows 11:
 Red first: 6 tests failed; then npm test 996 pass, 0 fail, type check run. Taking the session folder out of the adapter makes 4 tests fail.
 Choice: only a shim directly in the session folder is passed over, not one anywhere below it, so that node_modules\.bin installs keep working (decision-15).
 AC 3 stays open for the user: npm, pnpm and Volta in a real session, with steps in Manual-Checks.md.
+
+2026-12-28, evidence for AC 3, which stays open for the check by hand: headless sessions of the mod on Windows, each with the multi-line collapse, passed on installs in an npm prefix (1.57.4, 2.0.6, 2.1.1), a pnpm 10.29.1 global install and a portable Volta 2.0.2 install (both 2.1.1). The steps for real sessions are in Manual-Checks.md, section F.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -168,7 +168,7 @@ Each backlog.md release is checked for changes that affect this mod. A release t
 | 2.0.5 | As 2.0.4 (2026-12-21) | No change needed: it adds `openQuestionCount`, which the mod does not need |
 | 2.0.6 | As 1.57.4, from v0.4.0; its recorded output is the same as 2.0.5's (2026-12-26). The v0.4 manual smoke test ran on 2.0.3, with a headless check on 2.0.6 | Supported |
 | 2.1.0 | As 1.57.4, from v0.4.1 (2026-12-27), with a headless check | Supported from v0.4.1 |
-| 2.1.1 | As 1.57.4, from v0.4.1; recorded and compared with 2.1.0 (2026-12-28) | Supported from v0.4.1: it adds a `revision` to each task, which the mod does not use yet |
+| 2.1.1 | As 1.57.4, from v0.4.1; recorded and compared with 2.1.0 (2026-12-28), with a headless check on Windows | Supported from v0.4.1: it adds a `revision` to each task, which the mod does not use yet |
 
 v0.4.0 shows a version error on backlog.md 2.1.x, because its JSON changed to `schemaVersion: 3`. Other 1.x releases are accepted but not checked. A 3.x release shows a version error until a release of this mod supports it. The details of each review are in Backlog doc-2 (`backlog/docs/backlog.md-releases-reviewed.md`).
 
