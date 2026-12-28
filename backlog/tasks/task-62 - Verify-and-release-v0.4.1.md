@@ -1,13 +1,13 @@
 ---
 id: TASK-62
 title: Verify and release v0.4.1
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-27T18:25:34Z'
-updated_date: '2026-12-28T10:40:37Z'
+updated_date: '2026-12-28T10:43:39Z'
 field_updated_at:
-  status: '2026-12-28T02:16:43.350Z'
-  content: '2026-12-28T10:40:37.388Z'
+  status: '2026-12-28T10:43:39.296Z'
+  content: '2026-12-28T10:43:39.296Z'
 labels: []
 milestone: m-4
 dependencies:
@@ -40,6 +40,10 @@ workflow_history:
     checked: {ac: [1, 3]}
   - at: '2026-12-28T10:40:37Z'
     checked: {ac: [4]}
+  - at: '2026-12-28T10:43:39Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -54,7 +58,7 @@ v0.4.1 makes the mod work with the backlog.md version that npm installs now, and
 - [x] #2 Build, with the type check actually run, and all tests pass on the current Claude Code release
 - [x] #3 A manual smoke test passes on Windows in the terminal on 1.57.4, 2.0.6 and 2.1.0, and in the desktop app on 2.x, including two sessions open on one project
 - [x] #4 npm latest for backlog.md is checked on the release day and works by following the README
-- [ ] #5 The README and CLAUDE.md describe v0.4.1, and the release is tagged v0.4.1
+- [x] #5 The README and CLAUDE.md describe v0.4.1, and the release is tagged v0.4.1
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -82,4 +86,18 @@ Left for the user: AC 1 (TASK-67 waits for its Windows check), AC 3 (the smoke t
 Left: AC 4 (npm latest on the release day) and AC 5 (the tag).
 
 npm latest is backlog.md 2.1.1 on the release day; installed by the README, the pane draws.
+
+2026-12-28: AC 5 checked. PR #25 is merged; the annotated tag v0.4.1 is on its merge commit fa14930, where package.json says 0.4.1; the GitHub release v0.4.1 is published, not a draft, and marked latest. CLAUDE.md now says that v0.4.1 is released.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+backlog-report v0.4.1 is released (2026-12-28) for backlog.md 1.57.4, 2.0.x and 2.1.x, tested with 1.57.4, 2.0.0, 2.0.6, 2.1.0 and 2.1.1. It is the last release that supports backlog.md 1.x.
+
+- All other tasks in m-4 are Done, and the build, the type check and 1234 tests passed on Claude Code 2.1.358.
+- The Windows smoke test passed in the terminal, with two sessions on one project, in the desktop app, and on npm, pnpm and Volta installs.
+- npm's latest backlog.md was 2.1.1 on the release day and works by following the README.
+
+Not checked by hand: the small widget layout in the desktop app, because the version used has no control to minimise the pane. The automated tests cover it.
+<!-- SECTION:FINAL_SUMMARY:END -->
