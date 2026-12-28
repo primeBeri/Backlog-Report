@@ -72,7 +72,15 @@ test('TASK-29 AC 3: report_progress returns its result string even when the refr
   const answer = (await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Still going', state: 'working' } as never)) as { result?: unknown; deny?: unknown }
 
   expect(answer.deny).toBeUndefined()
-  expect(answer.result).toBe('Reported on BACK-1. Logged: - [2026-12-18 15:00] working · Still going')
+  // TASK-61 AC 4: it no longer says "Reported on" when the line could not be read back.
+  expect(answer.result).toBe(
+    "backlog accepted the report on BACK-1, but the task could not be read back, so the line could not be confirmed (boom). Look at the task's implementation notes before you send this report again. Line: - [2026-12-18 15:00] working · Still going",
+  )
+
+  // With the task readable and only the list failing, the line is confirmed.
+  fake.liveTask('BACK-1', 'task.BACK-1.json')
+  const second = (await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Going on', state: 'working' } as never)) as { result?: unknown }
+  expect(second.result).toBe('Reported on BACK-1. 2 / 5 AC. Logged: - [2026-12-18 15:00] working · Going on')
 })
 
 test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($, on) => {

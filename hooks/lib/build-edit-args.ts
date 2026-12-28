@@ -4,7 +4,7 @@
 import { clean } from './clean.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { REPORT_STATES, type ReportState } from './parse-log.ts'
-import { projectArgs } from './task-ref.ts'
+import { isTaskId, projectArgs } from './task-ref.ts'
 
 /** `project`: backlog.md 2.x workspace project id (`.` is the root); never sent to 1.x (TASK-24). */
 /** `checkDod`: Definition of Done items met (TASK-23), one `--check-dod` each. */
@@ -22,6 +22,7 @@ const oneLine = (text: string): string => clean(text).replace(/\s+/g, ' ').trim(
 /** Checks a report and says what is wrong with it, or nothing. */
 export const reportProblem = (report: Partial<Report>): string | undefined => {
   if (typeof report.taskId !== 'string' || report.taskId.trim() === '') return 'taskId is required (for example "BACK-12").'
+  if (!isTaskId(report.taskId)) return `taskId "${oneLine(report.taskId).slice(0, 80)}" is not a task ID. Give the ID alone, for example "BACK-12"; in a workspace, name the project in project.`
   if (!REPORT_STATES.includes(report.state as ReportState)) return `state must be one of ${REPORT_STATES.join(', ')}.`
   if (typeof report.step !== 'string' || oneLine(report.step) === '') return 'step must not be empty.'
   if (report.note !== undefined && typeof report.note !== 'string') return 'note must be text.'

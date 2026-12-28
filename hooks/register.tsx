@@ -23,9 +23,10 @@ import { buildPaneTree, LATE_LINE, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { createDebounce, FILE_CHECK_MS, FILE_CHECK_WINDOW_MS, REREAD_AFTER_FILE_CHANGE_MS, REREAD_AFTER_WATCH_MS, stampChanged, type FileStamp } from './lib/reread.ts'
+import { schemaProblem } from './lib/schema.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 import { shouldWatch } from './lib/watch-rule.ts'
-import { NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
+import { isTaskId, NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
 
 import type { BacklogReportView } from '../types/index.d.ts'
 
@@ -201,6 +202,7 @@ type Asked =
   | { kind: 'none' }
   | { kind: 'found'; ref: TaskRef; status: string }
   | { kind: 'missing'; asked: string }
+  | { kind: 'no-id'; asked: string }
   | { kind: 'unread'; asked: string; message: string }
 
 const label = (ref: TaskRef): string => (ref.project === undefined ? ref.id : `${ref.project}/${ref.id}`)
@@ -211,6 +213,7 @@ const summary = (state: PaneState, asked: Asked): string => {
   const ref = shownRef(state)
   let before = ''
   if (asked.kind === 'missing') before = `No task ${asked.asked} was found. `
+  if (asked.kind === 'no-id') before = `"${asked.asked}" is not a task ID (for example BACK-12, or shop/BACK-12 in a workspace). `
   if (asked.kind === 'unread') before = `backlog could not read ${asked.asked}: ${asked.message.trim()} `
   // A late view (TASK-60) says nothing about which task comes first.
   if (asked.kind === 'found' && ref && header && state.kind === 'task' && !state.isLate) {
@@ -593,12 +596,16 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   } catch {
     // The check and the progress below are courtesies; the edit has landed.
   }
-  // TASK-33: the pin is the CLI's own id (it reads `1` as BACK-1).
-  const key = refKey({ id: (fresh?.ok ? idIn(fresh.value) : undefined) ?? id, ...(project === undefined ? {} : { project }) })
+  // TASK-33: the pin is the CLI's own id (it reads `1` as BACK-1). TASK-61: with no id from the CLI, nothing is pinned.
+  const readBack = fresh?.ok && !schemaProblem(fresh.value, 'task-view', found.cli) ? fresh.value : undefined
+  const pinId = idIn(readBack)
+  const key = pinId === undefined ? undefined : refKey({ id: pinId, ...(project === undefined ? {} : { project }) })
   let state: PaneState = LOADING
   try {
-    await pin($, key)
-    await update($, reportedAtom, keys => (keys.includes(key) ? keys : [...keys, key]))
+    if (key !== undefined) {
+      await pin($, key)
+      await update($, reportedAtom, keys => (keys.includes(key) ? keys : [...keys, key]))
+    }
     state = await refresh($)
     ensureWatching($, state)
   } catch {
@@ -613,17 +620,24 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   } catch {
     // No surface could place the pane: /report opens it later.
   }
+  // TASK-61: the CLI accepted the edit, so this is no refusal, but nothing shows that the line is there.
+  if (readBack === undefined || pinId === undefined) {
+    const why = fresh && !fresh.ok ? fresh.error.message.trim() : 'backlog did not answer with the task'
+
+    return {
+      result: `backlog accepted the report on ${id}, but the task could not be read back, so the line could not be confirmed (${why.replace(/\.$/, '')}). Look at the task's implementation notes before you send this report again. Line: ${line}`,
+    }
+  }
   let progress = ''
   try {
-    if (!fresh) throw new Error('no fresh read')
     // TASK-30: 1.57.4 has no file lock, so a concurrent edit can drop the line although the edit said it worked.
-    const notes = fresh.ok ? (fresh.value as { task?: { implementationNotes?: string | null } }).task?.implementationNotes : undefined
-    if (fresh.ok && notes !== undefined && !hasLine(notes, line)) {
+    const notes = (readBack as { task?: { implementationNotes?: string | null } }).task?.implementationNotes
+    if (notes !== undefined && !hasLine(notes, line)) {
       return {
         deny: `report_progress: the edit to ${id} exited without an error, but its line is not in the task's notes now: another edit to ${id} at the same moment may have overwritten it. Call report_progress again with the same input. Line: ${line}`,
       }
     }
-    progress = ` ${progressFrom(fresh.ok ? fresh.value : undefined, id, state, found.cli) ?? ''}`.trimEnd()
+    progress = ` ${progressFrom(readBack, id, state, found.cli) ?? ''}`.trimEnd()
   } catch {
     // Progress is a courtesy in the answer.
   }
@@ -647,6 +661,7 @@ function progressFrom(json: unknown, id: string, state: PaneState, cli: CliProfi
  * task that exists but is not shown. Nothing is pinned unless the read works.
  */
 async function resolve($: $, typed: string): Promise<Asked> {
+  if (!isTaskId(parseRef(typed).id)) return { kind: 'no-id', asked: typed }
   const found = await detect($)
   if (!found.ok) return { kind: 'unread', asked: typed, message: found.state.kind === 'error' ? found.state.message : '' }
   const want = parseRef(typed)

@@ -8,6 +8,15 @@ import { clean } from './clean.ts'
 import type { CliProfile } from './cli-version.ts'
 import type { TaskSummary } from './select-active-task.ts'
 
+/**
+ * TASK-61: whether text can name a task: letters, digits, `_`, `.` and `-`,
+ * starting with a letter or digit and ending with a digit. backlog init takes
+ * only letters as a prefix, and the CLIs also read `back-1`, `1` and `1.2`;
+ * the rule is a little wider, for a prefix set by hand.
+ */
+const TASK_ID = /^(?:[\p{L}\p{N}][\p{L}\p{N}_.-]*)?\d$/u
+export const isTaskId = (text: string): boolean => TASK_ID.test(text.trim())
+
 /** A task as the mod names it: its id and, at a 2.x workspace root, its project's id (`.` is the root). */
 export type TaskRef = { id: string; project?: string }
 
