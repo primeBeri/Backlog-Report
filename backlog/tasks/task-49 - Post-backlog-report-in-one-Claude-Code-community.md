@@ -1,15 +1,15 @@
 ---
 id: TASK-49
 title: Post backlog-report in one Claude Code community
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:25Z'
-updated_date: '2026-12-28T02:14:27Z'
+updated_date: '2026-12-28T10:47:52Z'
 field_updated_at:
-  status: '2026-12-27T18:25:44.555Z'
+  status: '2026-12-28T10:47:52.464Z'
   assignee: '2026-12-26T12:27:15.118Z'
-  content: '2026-12-28T02:14:27.454Z'
+  content: '2026-12-28T10:47:52.464Z'
 labels:
   - outreach
 milestone: m-5
@@ -29,6 +29,9 @@ workflow_history:
   - at: '2026-12-27T18:25:44Z'
     from: In Progress
     status: To Do
+  - at: '2026-12-28T10:47:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -61,4 +64,6 @@ Catalogue and directory listings are passive; one short post with the README ima
 2026-12-27: leave backlog.md 1.57.4 out of the text when posting, as v0.4.1 is the last release that supports it (decision-18).
 
 2026-12-28: the steps, and any text to post, are now in doc-3 (Outreach texts and steps), with the versions v0.4.1 was tested with. Manual-Checks.md holds the v0.4.1 smoke test.
+
+2026-12-28, v0.4.1 released: DEV's rules read again and unchanged. Its AI guidelines say that AI-assisted articles should not promote the author's own program, so the draft may break them if posted as it stands; doc-3 now advises the user to write the post from it. The claudecode tag is active, and the image address works.
 <!-- SECTION:NOTES:END -->

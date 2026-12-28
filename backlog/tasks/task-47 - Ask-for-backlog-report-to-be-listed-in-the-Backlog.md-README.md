@@ -1,15 +1,15 @@
 ---
 id: TASK-47
 title: Ask for backlog-report to be listed in the Backlog.md README
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:23Z'
-updated_date: '2026-12-28T02:14:27Z'
+updated_date: '2026-12-28T10:47:52Z'
 field_updated_at:
-  status: '2026-12-27T18:25:44.438Z'
+  status: '2026-12-28T10:47:52.091Z'
   assignee: '2026-12-26T12:27:13.330Z'
-  content: '2026-12-28T02:14:27.065Z'
+  content: '2026-12-28T10:47:52.091Z'
 labels:
   - outreach
 milestone: m-5
@@ -34,6 +34,9 @@ workflow_history:
   - at: '2026-12-27T18:25:44Z'
     from: In Progress
     status: To Do
+  - at: '2026-12-28T10:47:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -68,4 +71,6 @@ Backlog.md has no Discord, forum or GitHub Discussions: the maintainer declined 
 2026-12-27: leave backlog.md 1.57.4 out of the text when posting, as v0.4.1 is the last release that supports it (decision-18).
 
 2026-12-28: the steps, and any text to post, are now in doc-3 (Outreach texts and steps), with the versions v0.4.1 was tested with. Manual-Checks.md holds the v0.4.1 smoke test.
+
+2026-12-28, v0.4.1 released: rechecked before posting. The README section still lists one tool, #1187 and #1210 are open with no comments, blank issues are allowed, and CONTRIBUTING.md still wants a maintainer's agreement before a pull request. The text in doc-3 is ready; the user posts it or tells Claude to.
 <!-- SECTION:NOTES:END -->
