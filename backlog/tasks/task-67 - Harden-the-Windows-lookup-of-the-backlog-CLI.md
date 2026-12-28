@@ -1,15 +1,15 @@
 ---
 id: TASK-67
 title: Harden the Windows lookup of the backlog CLI
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:25:36Z'
-updated_date: '2026-12-28T02:31:58Z'
+updated_date: '2026-12-28T10:07:48Z'
 field_updated_at:
-  status: '2026-12-28T02:07:11.785Z'
+  status: '2026-12-28T10:07:48.024Z'
   assignee: '2026-12-28T02:07:11.785Z'
-  content: '2026-12-28T02:31:58.730Z'
+  content: '2026-12-28T10:07:48.024Z'
 labels: []
 milestone: m-4
 dependencies: []
@@ -28,6 +28,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-28T02:10:10Z'
     checked: {ac: [1, 2, 4]}
+  - at: '2026-12-28T10:07:48Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -40,7 +44,7 @@ Review S2 (security, low severity, not proven on Windows). The lookup in findDir
 <!-- AC:BEGIN -->
 - [x] #1 The lookup follows the rule given in the full review
 - [x] #2 A test covers the case described in the full review
-- [ ] #3 npm, pnpm and Volta installs still work, checked on Windows
+- [x] #3 npm, pnpm and Volta installs still work, checked on Windows
 - [x] #4 The change that contains the fix also records the rule in the CLI lookup decisions (decision-8 and decision-15)
 <!-- AC:END -->
 
@@ -65,10 +69,12 @@ Choice: only a shim directly in the session folder is passed over, not one anywh
 AC 3 stays open for the user: npm, pnpm and Volta in a real session, with steps in Manual-Checks.md.
 
 2026-12-28, evidence for AC 3, which stays open for the check by hand: headless sessions of the mod on Windows, each with the multi-line collapse, passed on installs in an npm prefix (1.57.4, 2.0.6, 2.1.1), a pnpm 10.29.1 global install and a portable Volta 2.0.2 install (both 2.1.1). The steps for real sessions are in Manual-Checks.md, section F.
+
+2026-12-28: the user reports that npm, pnpm and Volta installs work in real sessions on Windows (Manual-Checks.md, section F).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The Windows lookup of the backlog CLI takes only an install found through PATH, and passes over a shim that sits directly in the project folder. npm and pnpm installs were checked on Windows outside a session; a check of npm, pnpm and Volta in a real session (AC 3) is left for the user.
+The Windows lookup of the backlog CLI takes only an install found through PATH, and passes over a shim that sits directly in the project folder. npm, pnpm and Volta installs were checked on Windows, in headless sessions and by hand in real ones.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,10 +4,10 @@ title: Verify and release v0.4.1
 status: In Progress
 assignee: []
 created_date: '2026-12-27T18:25:34Z'
-updated_date: '2026-12-28T02:32:09Z'
+updated_date: '2026-12-28T10:07:48Z'
 field_updated_at:
   status: '2026-12-28T02:16:43.350Z'
-  content: '2026-12-28T02:32:09.029Z'
+  content: '2026-12-28T10:07:48.396Z'
 labels: []
 milestone: m-4
 dependencies:
@@ -36,6 +36,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-28T02:32:09Z'
     checked: {ac: [2]}
+  - at: '2026-12-28T10:07:48Z'
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -46,9 +48,9 @@ v0.4.1 makes the mod work with the backlog.md version that npm installs now, and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 All tasks in the v0.4.1 milestone are Done, or moved out with the reason noted
+- [x] #1 All tasks in the v0.4.1 milestone are Done, or moved out with the reason noted
 - [x] #2 Build, with the type check actually run, and all tests pass on the current Claude Code release
-- [ ] #3 A manual smoke test passes on Windows in the terminal on 1.57.4, 2.0.6 and 2.1.0, and in the desktop app on 2.x, including two sessions open on one project
+- [x] #3 A manual smoke test passes on Windows in the terminal on 1.57.4, 2.0.6 and 2.1.0, and in the desktop app on 2.x, including two sessions open on one project
 - [ ] #4 npm latest for backlog.md is checked on the release day and works by following the README
 - [ ] #5 The README and CLAUDE.md describe v0.4.1, and the release is tagged v0.4.1
 <!-- AC:END -->
@@ -73,4 +75,7 @@ AC 1, 3, 4 and 5 (the tag) stay open for the user.
 AC 2: Claude Code 2.1.358, build exit 0 with the type check run against the 2.1.358 declarations, 1234 tests pass, 0 fail.
 Checked on Windows without a pane to look at: headless sessions on 1.57.4, 2.0.6 and 2.1.1 (reports, AC checks, a refused task ID, the multi-line collapse), and two sessions on one project with 2.1.1, where three moves to Done left one digest each. Every set-up block in Manual-Checks.md was run in PowerShell and Git Bash.
 Left for the user: AC 1 (TASK-67 waits for its Windows check), AC 3 (the smoke test in Manual-Checks.md), AC 4 (npm latest on the release day; it is 2.1.1 today) and the tag in AC 5.
+
+2026-12-28: the user reports that the Windows smoke test passed (Manual-Checks.md, sections A to F): terminal on 1.57.4, 2.0.6 and 2.1.0, two sessions on 2.1.1, the desktop app on the global 2.1.0. Exception: E4, the small widget, could not be run, because this desktop version has no minimise control on the Task Report pane. The automated tests cover that layout, and AC 3 does not name it. Every other task in m-4 is Done.
+Left: AC 4 (npm latest on the release day) and AC 5 (the tag).
 <!-- SECTION:NOTES:END -->

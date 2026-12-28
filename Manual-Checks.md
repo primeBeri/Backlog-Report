@@ -3,6 +3,7 @@
 The Windows smoke test for TASK-62 AC 3 and TASK-67 AC 3. It holds only what needs Windows or a person's eyes; the test suite covers the rest. Tick each box as it passes. If one fails, go to "If a check fails" before you go on.
 
 - **Build under test:** branch `claude/admiring-rubin-hipbum`, version 0.4.1.
+- **Result (2026-12-28):** sections A to F pass, reported by the user. E4 could not be run: this desktop version has no minimise control on the Task Report pane.
 - **Written:** 2026-12-28. The outreach texts that stood here are now in Backlog doc-3, [Outreach texts and steps](backlog/docs/Outreach-texts-and-steps.md).
 
 | Section | Setup | For |
@@ -808,9 +809,9 @@ Scratch project `C:\temp\v041-s5`. Use a **CLI terminal** and the **desktop app*
 
   Expect: a "Needs you · Blocked" box with "need a test value", and **one** toast.
 
-- [ ] **E4. The small widget. Move the Task Report pane to the small widget with the app's own control**
+- [ ] **E4. The small widget: not possible in this desktop version**
 
-  Expect: the "Needs you" box, the header with the bar, and "Now: Waiting"; no Definition of Done list and no log. Move the pane back to its full place.
+  The widget is the small form of a minimised pane. On 2026-12-28 the desktop app showed only a close button, a **+** and an expand icon on the Task Report pane, with no control to minimise it. The automated tests cover the small layout; nobody has seen it in the real app. If a later version has the control, minimise the pane here and expect the "Needs you" box, the header with the bar and "Now: Waiting", with no Definition of Done list and no log.
 
 - [ ] **E5. Colour codes in a task do not blank the pane (TASK-57). CLI terminal**
 
@@ -1287,22 +1288,7 @@ Scratch project `C:\temp\v041-f3`. Use a **CLI terminal** and a **Claude termina
 
 Do these in order, in PowerShell. Merging, tagging and publishing are yours alone.
 
-1. **Record the pass on the branch.**
-
-   ```powershell
-   Set-Location C:\Users\Shady\source\repos\Shade666\Backlog-Report
-   function b { node C:\temp\backlog-206\node_modules\backlog.md\cli.js @args }
-   git checkout claude/admiring-rubin-hipbum
-   git pull
-   b --version
-   b task edit TASK-67 --check-ac 3 -s Done --append-notes "npm, pnpm and Volta installs checked by hand in real sessions on Windows (Manual-Checks.md, section F)."
-   b task edit TASK-62 --check-ac 1 --check-ac 3 --append-notes "Smoke test passed on Windows: terminal on 1.57.4, 2.0.6 and 2.1.0, two sessions on 2.1.1, desktop app on the global 2.x (Manual-Checks.md, sections A to E)."
-   git add backlog/tasks
-   git commit -m "TASK-62, TASK-67: record the Windows smoke test"
-   git push
-   ```
-
-   Expect: `2.0.6`, and both tasks updated.
+1. **Record the pass on the branch.** Done on 2026-12-28: TASK-67 is Done, and TASK-62 AC 1 and AC 3 are checked. Go on to step 2.
 
 2. **Check npm's latest backlog.md (TASK-62 AC 4).**
 
@@ -1394,6 +1380,9 @@ Do these in order, in PowerShell. Merging, tagging and publishing are yours alon
    - `report_progress` and `/report` check the form of a task ID before they call the CLI.
    - On Windows, the lookup of the backlog CLI is stricter.
    - Install advice names a tested backlog.md version.
+
+   ### Known
+   - The small layout for a minimised pane in the desktop app was tested automatically only: the desktop version used for the smoke test has no control to minimise this pane.
    '@ | Set-Content -Encoding utf8 C:\temp\v041-notes.md
    gh release create v0.4.1 --title "v0.4.1" --notes-file C:\temp\v041-notes.md --verify-tag
    ```
