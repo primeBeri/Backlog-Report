@@ -248,7 +248,7 @@ let generation = 0
 /** Bumped by session.start and session.end, so start-up work that outlives its session starts no watch. */
 let sessionCount = 0
 // TASK-40: the re-read of the shown task that the watch cannot see a reason for.
-/** The last task list a refresh used (the watch sends every change to it): a re-read reuses it, so only `task <id> --json` runs. */
+/** The newest task list: a watch value as soon as it arrives, or what a finished refresh read. A re-read reuses it, so only `task <id> --json` runs. */
 let lastList: unknown
 /** The shown task's file (relative to the session folder) and its last stat. */
 let shownFile: string | undefined
@@ -258,6 +258,9 @@ let checkingFile = false
 /** The checks run until this time (mocked in tests), FILE_CHECK_WINDOW_MS after the last activity. */
 let checkUntil = 0
 let rereadPoke: ((ms: number) => Promise<void>) | undefined
+/** TASK-58: whether the newest refresh is still running, and whether a re-read fell due meanwhile. */
+let isRefreshing = false
+let isRereadDue = false
 
 /** The time the pane's time-based parts read (decision-5): now, written to $.state. */
 async function stamp($: $): Promise<void> {
@@ -284,11 +287,24 @@ function stopTicking(): void {
 function rereadSoon($: $, ms: number): void {
   rereadPoke ??= createDebounce(
     wait => $.clock.sleep(wait),
-    async () => {
-      if (watch !== undefined) await refresh($, lastList)
-    },
+    () => reread($),
   )
   void rereadPoke(ms).catch(() => {})
+}
+
+/**
+ * TASK-58: reads the shown task again from the last list. A refresh still
+ * running may hold a newer list, so the re-read waits for it to end instead of
+ * replacing it, and then runs once.
+ */
+async function reread($: $): Promise<void> {
+  if (watch === undefined) return
+  if (isRefreshing) {
+    isRereadDue = true
+
+    return
+  }
+  await refresh($, lastList)
 }
 
 /**
@@ -336,12 +352,31 @@ function stopFileChecking(): void {
   fileStamp = undefined
   lastList = undefined
   rereadPoke = undefined
+  isRereadDue = false
 }
 
 /** Rebuilds the pane from the CLI (or from a watch value); the newest refresh wins. */
 async function refresh($: $, list?: unknown): Promise<PaneState> {
   generation += 1
   const mine = generation
+  isRefreshing = true
+  // TASK-58: a watch value's list is the newest from the moment it arrives, however long this refresh takes.
+  if (list !== undefined) lastList = list
+  try {
+    return await rebuild($, mine, list)
+  } finally {
+    if (mine === generation) {
+      isRefreshing = false
+      if (isRereadDue) {
+        isRereadDue = false
+        void reread($).catch(() => {})
+      }
+    }
+  }
+}
+
+/** The work of refresh `mine`: reads, and draws if no newer refresh has started. */
+async function rebuild($: $, mine: number, list?: unknown): Promise<PaneState> {
   const pinned = await read($, pinnedAtom)
   const lastActive = await read($, lastActiveAtom)
   const lastActiveNewer = (await read($, lastActiveAtAtom)) > (await read($, pinnedAtAtom))
@@ -476,6 +511,8 @@ async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing'
   watch = undefined
   // A refresh already in flight must not draw over the failure (TASK-29).
   generation += 1
+  isRefreshing = false
+  isRereadDue = false
   const state: PaneState = { kind: 'error', code: failure.code, message: failure.message }
   await update($, viewAtom, (): PaneState => state)
   // No live data: clear the status line entry and any Needs-you marker.
