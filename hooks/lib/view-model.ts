@@ -1,6 +1,7 @@
 // Task JSON → what the pane shows. The pane draws from this alone, so a report
 // written by the tool, by Claude using the CLI or by a person looks the same.
 import { historyStart, spellStart } from './elapsed.ts'
+import { cleanAll } from './clean.ts'
 import { parseLog, type LogEntry } from './parse-log.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem, type SchemaProblem } from './schema.ts'
@@ -147,7 +148,8 @@ const needsYouOf = (current: LogEntry | undefined, task: TaskJson, cli: CliProfi
 export const toViewModel = (json: unknown, cli: CliProfile = V1_PROFILE, inProgress = 'In Progress'): ViewModel => {
   const problem = schemaProblem(json, 'task-view', cli)
   if (problem) return { kind: 'error', ...problem }
-  const task = (json as { task: TaskJson }).task
+  // TASK-57: everything the pane draws from here on is free of control characters.
+  const task = cleanAll((json as { task: TaskJson }).task)
   const log = parseLog(task.implementationNotes)
   const done = doneOf(task)
   const start = (cli.major === 2 ? historyStart(task.workflowHistory, inProgress) : undefined) ?? spellStart(task.implementationNotes)

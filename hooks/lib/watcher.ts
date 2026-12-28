@@ -2,6 +2,7 @@
 // writes, so the pane refreshes on any change to a task file, whoever made it.
 // The process runs for the session; stop() ends it (leaving the loop kills
 // the child), and the engine kills it too when the mod unloads.
+import { clean } from './clean.ts'
 import { runFailure } from './backlog-client.ts'
 import { JsonStreamReader } from './json-stream.ts'
 
@@ -55,6 +56,7 @@ export const startWatch = (options: {
       return
     }
     if (stopped) return
+    stderr = clean(stderr)
     if (NO_PROJECT.test(stderr)) options.onFailed({ code: 'no-project', message: stderr.trim() })
     else options.onFailed({ code: 'watch-failed', message: `The backlog watch stopped (exit code ${code ?? 'none'}).${stderr.trim() ? ` ${stderr.trim()}` : ''}` })
   }

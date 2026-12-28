@@ -4,6 +4,7 @@
 // `--project <id>` before `task`. A task is therefore named by (project, id).
 // On backlog.md 1.x there are no workspaces, and `--project` after `task edit`
 // rewrites a task field: the project is dropped there and never sent.
+import { clean } from './clean.ts'
 import type { CliProfile } from './cli-version.ts'
 import type { TaskSummary } from './select-active-task.ts'
 
@@ -41,7 +42,7 @@ type ListEntry = { id: string; status: string; updatedAt?: string | null; create
 export const summariesOf = (tasks: readonly ListEntry[], cli: CliProfile): TaskSummary[] =>
   tasks.map(task => {
     const project = cli.major === 2 && typeof task.project === 'string' && task.project !== '' ? task.project : undefined
-    const projectName = project !== undefined && typeof task.projectName === 'string' && task.projectName.trim() !== '' ? task.projectName.trim() : undefined
+    const projectName = project !== undefined && typeof task.projectName === 'string' && task.projectName.trim() !== '' ? clean(task.projectName).trim() : undefined
 
     return {
       id: task.id,

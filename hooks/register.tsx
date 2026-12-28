@@ -8,6 +8,7 @@ import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { profileOf, type CliProfile } from './lib/cli-version.ts'
+import { clean } from './lib/clean.ts'
 import { statusMoves } from './lib/collapse.ts'
 import { createDirectCliCache, findDirectCli } from './lib/direct-cli.ts'
 import { createLease, type WithLease } from './lib/lease.ts'
@@ -112,6 +113,11 @@ const leaseFor = ($: $): WithLease =>
     { now: () => $.clock.now(), sleep: ms => $.clock.sleep(ms) },
   )
 
+/** Every toast the mod shows, without control characters (TASK-57). */
+const toast = ($: $, text: string): void => {
+  $.ui.toast(clean(text))
+}
+
 /** B5 (decision-9 D3): the upgrade notice of backlog.md 2.x, as one toast per notice per session. */
 async function noticeOnce($: $, line: string): Promise<void> {
   let fresh = false
@@ -120,7 +126,7 @@ async function noticeOnce($: $, line: string): Promise<void> {
 
     return fresh ? [...seen, line] : seen
   })
-  if (fresh) $.ui.toast(`backlog.md upgraded this project's Backlog.md files: "${line}". Review the change with git status and commit it.`)
+  if (fresh) toast($, `backlog.md upgraded this project's Backlog.md files: "${line}". Review the change with git status and commit it.`)
 }
 
 type Detected = { ok: true; cli: CliProfile } | { ok: false; state: PaneState }
@@ -375,7 +381,7 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     await update($, viewAtom, (): PaneState => state)
     await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
     await announce($, state)
-    for (const item of elsewhere) if (await toastOnce($, item.key)) $.ui.toast(elsewhereToast(item))
+    for (const item of elsewhere) if (await toastOnce($, item.key)) toast($, elsewhereToast(item))
     // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
     if (tasks) {
       let moved: string[] = []
@@ -425,8 +431,8 @@ async function collapseOnce($: $, key: string): Promise<void> {
     { client: clientFor($), cli: found.cli, withLease: leaseFor($), sleep: ms => $.clock.sleep(ms) },
     { id, ...(project === undefined ? {} : { project }) },
   )
-  const toast = collapseToast(id, outcome)
-  if (toast) $.ui.toast(toast)
+  const words = collapseToast(id, outcome)
+  if (words) toast($, words)
   if (outcome.kind === 'collapsed') await refresh($)
 }
 
@@ -443,14 +449,14 @@ async function announce($: $, state: PaneState): Promise<void> {
     return change.next
   })
   // TASK-50: a reason already toasted as an Also needs you line is not toasted again.
-  if (change.toast && change.next !== null && (await toastOnce($, change.next))) $.ui.toast(change.toast)
+  if (change.toast && change.next !== null && (await toastOnce($, change.next))) toast($, change.toast)
   let line: StatusChange = { next: null }
   await update($, statusAtom, previous => {
     line = statusChange(previous, state)
 
     return line.next
   })
-  if (line.status !== undefined) $.ui.status(line.status ?? undefined)
+  if (line.status !== undefined) $.ui.status(line.status === null ? undefined : clean(line.status))
 }
 
 /** TASK-50: whether a needs-you key is new this session (and records it): one toast per reason, banner or line. */
@@ -659,7 +665,7 @@ export const register: Register = (on, options) => {
     ensureWatching($, state)
     await $.ui.open({ id: PANE, title: TITLE })
 
-    return { text: summary(state, asked) }
+    return { text: clean(summary(state, asked)) }
   })
 
   // TASK-40: a prompt is activity: the file checks resume (and catch up on a hand edit made while they were stopped).

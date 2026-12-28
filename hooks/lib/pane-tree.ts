@@ -1,5 +1,6 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
+import { clean } from './clean.ts'
 import { elapsedFor } from './elapsed.ts'
 import { elsewhereLine, type Elsewhere } from './elsewhere.ts'
 import { errorCopy } from './error-copy.ts'
@@ -24,7 +25,7 @@ const box = (props: Record<string, unknown>, ...children: (PaneNode | false | un
   props,
   children: children.filter((child): child is PaneNode => Boolean(child)),
 })
-const text = (value: string, props: Record<string, unknown> = {}): PaneNode => ({ type: 'Text', props, text: value })
+const text = (value: string, props: Record<string, unknown> = {}): PaneNode => ({ type: 'Text', props, text: clean(value) })
 
 export const logText = (entry: LogEntry): string => `${entry.timestamp} ${entry.state} · ${entry.step}${entry.note ? ` — ${entry.note}` : ''}`
 

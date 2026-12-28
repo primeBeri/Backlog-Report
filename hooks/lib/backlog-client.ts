@@ -3,6 +3,7 @@
 // pass the fake CLI. Failures come back classified, never thrown, so the pane
 // can show a plain message (FR-9) and the tool can hand Claude the CLI's text.
 
+import { clean } from './clean.ts'
 import { CMD_LINE_END } from './direct-cli.ts'
 import type { WriteQueue } from './write-queue.ts'
 
@@ -76,7 +77,7 @@ const CANNOT_START = /failed to start|ENOENT|not found or is in an unsafe locati
 /** How the engine words a child it killed at its timeout ("still running" per its docs). */
 const TIMED_OUT = /timed? ?out|timeout|still running/i
 
-const messageOf = (thrown: unknown): string => (thrown instanceof Error ? thrown.message : String(thrown))
+const messageOf = (thrown: unknown): string => clean(thrown instanceof Error ? thrown.message : String(thrown))
 
 /** Classifies a failure to run at all. */
 export const runFailure = (thrown: unknown): CliError => {
@@ -90,8 +91,9 @@ export const runFailure = (thrown: unknown): CliError => {
 const timedOut = (args: readonly string[], error: CliError): CliError =>
   error.code === 'timeout' ? { ...error, message: `backlog ${args.join(' ')} did not answer within ${READ_TIMEOUT_MS / 1000} seconds.` } : error
 
-/** Classifies a run that exited non-zero, keeping stderr intact. */
-export const exitFailure = (ran: CliRun): CliError => {
+/** Classifies a run that exited non-zero, keeping its stderr but for colours and control characters (TASK-57: FORCE_COLOR). */
+export const exitFailure = (raw: CliRun): CliError => {
+  const ran = { ...raw, stdout: clean(raw.stdout), stderr: clean(raw.stderr) }
   const stderr = splitNotices(ran.stderr).rest
   const text = stderr.trim() || ran.stdout.trim() || `backlog exited with code ${ran.exitCode}`
   if (NO_PROJECT.test(ran.stderr) || NO_PROJECT.test(ran.stdout)) return { code: 'no-project', message: text, stderr: ran.stderr, exitCode: ran.exitCode }
@@ -114,7 +116,7 @@ export const createBacklogClient = (run: RunCli, options: ClientOptions = {}): B
       }
     }
 
-    for (const notice of splitNotices(ran.stderr).notices) options.onNotice?.(notice)
+    for (const notice of splitNotices(clean(ran.stderr)).notices) options.onNotice?.(notice)
 
     return ran.exitCode === 0 ? { ok: true, value: ran.stdout } : { ok: false, error: exitFailure(ran) }
   }
