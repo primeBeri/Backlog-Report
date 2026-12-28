@@ -14,7 +14,8 @@ export const LOG_SIZE = 5
 // step that ends in " —" keeps it (TASK-39); the note may hold more " — ".
 const LINE = /^- \[(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})\] (working|blocked|awaiting-approval|done) · (.+?)(?: — (?!—)(.*))?$/
 
-const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/
+/** Indentation, any list markers (`-`, `*`, `+`, `1.`, `1)`), then the fence. */
+const FENCE_OPEN = /^([ \t]*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}(?=[^`]*$)|~{3,})/
 
 const isRealDate = (year: number, month: number, day: number): boolean => {
   if (month < 1 || month > 12 || day < 1) return false
@@ -35,25 +36,65 @@ export const parseLogLine = (line: string): LogEntry | undefined => {
   return { timestamp: `${y}-${mo}-${d} ${h}:${mi}`, state: state as ReportState, step, note: (rawNote ?? '').trim() }
 }
 
+/** The column a text's end falls on, with tab stops every four columns. */
+const columnsOf = (text: string): number => {
+  let column = 0
+  for (const char of text) column += char === '\t' ? 4 - (column % 4) : 1
+
+  return column
+}
+
+type Fence = { char: string; length: number; /** For a fence on a list item's own line, the column its text starts at; else 0. */ indent: number }
+
+/** The fence a line opens: a run of three or more backticks or tildes, indented at most three spaces or after list markers (TASK-59). */
+const openedBy = (line: string): Fence | undefined => {
+  const match = FENCE_OPEN.exec(line)
+  if (!match) return undefined
+  const [, before, markers, run] = match as unknown as [string, string, string, string]
+  if (markers === '' && columnsOf(before) > 3) return undefined
+
+  return { char: run[0]!, length: run.length, indent: markers === '' ? 0 : columnsOf(before + markers) }
+}
+
+/** Where an open fence ends: the last line it covers, or undefined when nothing closes it. */
+const lastLineOf = (fence: Fence, lines: readonly string[], from: number): number | undefined => {
+  for (let index = from; index < lines.length; index++) {
+    const line = lines[index]!
+    const text = line.trim()
+    const column = columnsOf(line.slice(0, line.length - line.trimStart().length))
+    if (column <= fence.indent + 3 && text.length >= fence.length && text === fence.char.repeat(text.length)) return index
+    // A fence on a list item's line ends with the item: at the first text left of the item's own.
+    if (text !== '' && column < fence.indent) return index - 1
+  }
+
+  return undefined
+}
+
 /**
- * TASK-39: which lines are part of a fenced code block (CommonMark: a run of
- * three or more backticks or tildes, indented at most three spaces, closed by
- * a run of the same character at least as long, or by the end of the notes).
+ * TASK-39, TASK-59: which lines are part of a fenced code block, as in
+ * CommonMark: closed by a run of the same character at least as long, or by
+ * the end of the list item whose line opened it. Unlike CommonMark, a fence
+ * that nothing closes is ordinary text, so it cannot hide the reports after it.
  * Log-format lines in a fence are an example, not a report.
  */
-export const fencedLines = (lines: readonly string[]): boolean[] => {
-  let fence: { char: string; length: number } | undefined
-  return lines.map(raw => {
-    const line = raw.replace(/\r$/, '')
-    if (fence) {
-      const close = new RegExp(`^ {0,3}${fence.char === '`' ? '`' : '~'}{${fence.length},}\\s*$`)
-      if (close.test(line)) fence = undefined
-      return true
+export const fencedLines = (raw: readonly string[]): boolean[] => {
+  const lines = raw.map(line => line.replace(/\r$/, ''))
+  const fenced = lines.map(() => false)
+  // Once a fence outside a list is known to stay open, so does every later one at least as long: no second search.
+  const unclosed = new Map<string, number>()
+  for (let index = 0; index < lines.length; index++) {
+    const fence = openedBy(lines[index]!)
+    if (!fence || (fence.indent === 0 && fence.length >= (unclosed.get(fence.char) ?? Infinity))) continue
+    const last = lastLineOf(fence, lines, index + 1)
+    if (last === undefined) {
+      if (fence.indent === 0) unclosed.set(fence.char, fence.length)
+      continue
     }
-    const open = FENCE_OPEN.exec(line)
-    if (open) fence = { char: open[1]![0]!, length: open[1]!.length }
-    return open !== null
-  })
+    fenced.fill(true, index, last + 1)
+    index = last
+  }
+
+  return fenced
 }
 
 /** The log entries in the notes, in file order, with their line numbers; lines in code fences are skipped. */
