@@ -4,10 +4,10 @@ title: Verify and release v0.4.1
 status: In Progress
 assignee: []
 created_date: '2026-12-27T18:25:34Z'
-updated_date: '2026-12-28T10:07:48Z'
+updated_date: '2026-12-28T10:40:37Z'
 field_updated_at:
   status: '2026-12-28T02:16:43.350Z'
-  content: '2026-12-28T10:07:48.396Z'
+  content: '2026-12-28T10:40:37.388Z'
 labels: []
 milestone: m-4
 dependencies:
@@ -38,6 +38,8 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-28T10:07:48Z'
     checked: {ac: [1, 3]}
+  - at: '2026-12-28T10:40:37Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -51,7 +53,7 @@ v0.4.1 makes the mod work with the backlog.md version that npm installs now, and
 - [x] #1 All tasks in the v0.4.1 milestone are Done, or moved out with the reason noted
 - [x] #2 Build, with the type check actually run, and all tests pass on the current Claude Code release
 - [x] #3 A manual smoke test passes on Windows in the terminal on 1.57.4, 2.0.6 and 2.1.0, and in the desktop app on 2.x, including two sessions open on one project
-- [ ] #4 npm latest for backlog.md is checked on the release day and works by following the README
+- [x] #4 npm latest for backlog.md is checked on the release day and works by following the README
 - [ ] #5 The README and CLAUDE.md describe v0.4.1, and the release is tagged v0.4.1
 <!-- AC:END -->
 
@@ -78,4 +80,6 @@ Left for the user: AC 1 (TASK-67 waits for its Windows check), AC 3 (the smoke t
 
 2026-12-28: the user reports that the Windows smoke test passed (Manual-Checks.md, sections A to F): terminal on 1.57.4, 2.0.6 and 2.1.0, two sessions on 2.1.1, the desktop app on the global 2.1.0. Exception: E4, the small widget, could not be run, because this desktop version has no minimise control on the Task Report pane. The automated tests cover that layout, and AC 3 does not name it. Every other task in m-4 is Done.
 Left: AC 4 (npm latest on the release day) and AC 5 (the tag).
+
+npm latest is backlog.md 2.1.1 on the release day; installed by the README, the pane draws.
 <!-- SECTION:NOTES:END -->
