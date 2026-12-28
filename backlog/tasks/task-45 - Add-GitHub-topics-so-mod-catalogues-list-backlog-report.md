@@ -1,15 +1,15 @@
 ---
 id: TASK-45
 title: Add GitHub topics so mod catalogues list backlog-report
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:07Z'
-updated_date: '2026-12-28T02:14:26Z'
+updated_date: '2026-12-28T10:47:51Z'
 field_updated_at:
-  status: '2026-12-27T18:25:44.322Z'
+  status: '2026-12-28T10:47:51.708Z'
   assignee: '2026-12-26T12:27:11.108Z'
-  content: '2026-12-28T02:14:26.709Z'
+  content: '2026-12-28T10:47:51.708Z'
 labels:
   - outreach
 milestone: m-5
@@ -32,6 +32,10 @@ workflow_history:
   - at: '2026-12-27T18:25:44Z'
     from: In Progress
     status: To Do
+  - at: '2026-12-28T10:47:51Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -43,7 +47,7 @@ The repository has no GitHub topics, and backlog-report is missing from the larg
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 primeBeri/Backlog-Report carries the topics claude-code-mod, claude-code-plugin and backlog-md
-- [ ] #2 After the next push, the repository appears in the karanb192/awesome-claude-code-mods catalogue, or the reason it does not (for example a validation warning) is recorded in the notes
+- [x] #2 After the next push, the repository appears in the karanb192/awesome-claude-code-mods catalogue, or the reason it does not (for example a validation warning) is recorded in the notes
 - [ ] #3 Any access warnings the catalogue reports for the mod are reviewed and either fixed or explained in the README
 <!-- AC:END -->
 
@@ -63,4 +67,6 @@ The repository has no GitHub topics, and backlog-report is missing from the larg
 2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The topics stay on, so the catalogue may still list the mod by itself meanwhile.
 
 2026-12-28: the steps, and any text to post, are now in doc-3 (Outreach texts and steps), with the versions v0.4.1 was tested with. Manual-Checks.md holds the v0.4.1 smoke test.
+
+2026-12-28, v0.4.1 released: the catalogue was scanned today (10,538 mods) and does not list the mod. Reason: its scanner has found the repository but not checked it yet; it is number 18,406 of 21,270 in the deferred list of data/discovery.json. No validation problem is recorded. The way round the queue is a pull request that adds one line to data/seeds.txt (contributing.md); the user decides (doc-3, section 3). AC 3 waits for the listing.
 <!-- SECTION:NOTES:END -->

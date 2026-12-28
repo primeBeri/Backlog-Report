@@ -2,25 +2,25 @@
 id: doc-3
 title: Outreach texts and steps
 created_date: '2026-12-28T02:14:26Z'
+updated_date: '2026-12-28T10:47:51Z'
 ---
 The texts and steps for putting backlog-report forward (milestone m-5): TASK-47, TASK-49 and TASK-45. They were in Manual-Checks.md until 2026-12-28 and moved here so that the v0.4.1 smoke test could take that file.
 
-**On hold: post nothing until v0.4.1 is released (TASK-62).** The versions in both texts are those v0.4.1 was tested with. They leave out backlog.md 1.x, because v0.4.1 is the last release that supports it (decision-18). `npm run check:versions` fails if they no longer match the tested versions, so run it again before you post. If npm has a newer backlog.md by then, check doc-2 first.
+**Ready to send since v0.4.1 was released on 2026-12-28.** The versions in both texts are those v0.4.1 was tested with. They leave out backlog.md 1.x, because v0.4.1 is the last release that supports it (decision-18). `npm run check:versions` fails if they no longer match the tested versions, so run it again before you post. If npm has a newer backlog.md by then, check doc-2 first.
 
-The steps need your own accounts, so Claude prepared the texts and you send them. The sections can be done in any order, with section 4 after any of the others. Every command block is for PowerShell, in a terminal opened in this repository's folder.
+The posts go out under your own name, so Claude prepared the texts and you send them, or tell Claude to send one on GitHub for you. The sections can be done in any order. Whenever you have sent something, give Claude the link; Claude records it in the task.
 
 | Section | Task | What you do |
 | --- | --- | --- |
 | 1 | TASK-47 | Open an issue on Backlog.md |
 | 2 | TASK-49 | Publish a post on DEV |
-| 3 | TASK-45 | Look for the mod in the catalogue, from 2026-12-30 |
-| 4 | – | Commit the task records |
+| 3 | TASK-45 | Ask the catalogue to add the mod now, or wait for its queue |
 
 TASK-46 (the Claude plugin directory) is parked: the directory accepts mods only from Verified organisations. TASK-48 (awesome-claude-code) has left the milestone: that list asks for users first.
 
 ## 1. Ask Backlog.md to list the mod (TASK-47)
 
-Two similar requests (#1187 and #1210) have been open since November with no reply, so an answer may take a long time or never come. Open one issue only, and no pull request unless the maintainer agrees.
+Checked on 2026-12-28: the README section still lists one tool, the VS Code extension, and two similar requests (#1187 and #1210) have been open since November with no reply, so an answer may take a long time or never come. Open one issue only, and no pull request unless the maintainer agrees.
 
 - [ ] Open https://github.com/MrLesk/Backlog.md/issues/new/choose. Pick a blank issue, or the feature request form if there is no blank one, and paste the text below into its main description field.
 - [ ] Title:
@@ -41,7 +41,7 @@ Two similar requests (#1187 and #1210) have been open since November with no rep
   - It uses only the `backlog` CLI: the versioned `--json` output to read and `backlog task edit` to write. It never parses or writes task files itself, never changes a task's status and never passes `--force`.
   - It works with Backlog.md 2.1.x and 2.0.x (tested with 2.1.1 and 2.0.6), including workspaces and task questions. It does not use the MCP server.
   - The progress log goes into the task's implementation notes, so it stays in git with the task.
-  - MIT licensed, and it makes no network requests.
+  - MIT licensed, and the mod itself makes no network requests.
   - Disclosure: I am the author, so this is self-promotion. If it doesn't fit the list, that's completely fine.
 
   Proposed line:
@@ -53,23 +53,11 @@ Two similar requests (#1187 and #1210) have been open since November with no rep
   If you agree, I'll open a README-only PR with a Backlog task, following CONTRIBUTING.md.
   ```
 
-- [ ] Record it. Paste the issue's address when asked:
-
-  ```powershell
-  $url = Read-Host "Address of the issue"
-  backlog task edit TASK-47 --check-ac 3 --append-notes "Issue opened on MrLesk/Backlog.md on $(Get-Date -Format yyyy-MM-dd): $url"
-  ```
-
-- [ ] When the maintainer answers, record it:
-
-  ```powershell
-  $answer = Read-Host "The maintainer's answer, in a line"
-  backlog task edit TASK-47 --append-notes "Maintainer's answer, $(Get-Date -Format yyyy-MM-dd): $answer"
-  ```
+- [ ] Give Claude the issue's link, and the maintainer's answer when there is one.
 
 ## 2. Publish the DEV post (TASK-49)
 
-DEV's rules allow posts about your own work if they are useful in themselves and not mainly promotion, and they ask you to say when AI helped write one. Its AI guidelines also say AI-assisted articles should not promote the author's own program. The draft is therefore a short how-to and says both that you wrote the mod and that AI helped. **Rewrite it in your own words where you can**, and check that every sentence is true for you. The moderators decide what is acceptable.
+DEV's rules allow posts about your own work if they are useful in themselves and not mainly promotion, and they ask you to say when AI helped write one. Its [AI guidelines](https://dev.to/guidelines-for-ai-assisted-articles-on-dev) (read again on 2026-12-28) also say that AI-assisted articles should not promote the author's own program. The draft is a short how-to and says both that you wrote the mod and that AI helped, but **posted as it stands it may still break that rule**, and moderators can hide it. The safe way is to use it as notes and write the post yourself; then drop "and I used AI to help write this post" only if that is true. Check that every sentence is true for you.
 
 - [ ] Sign in at https://dev.to and open https://dev.to/new.
 - [ ] Title:
@@ -107,46 +95,21 @@ DEV's rules allow posts about your own work if they are useful in themselves and
   ```
 
 - [ ] Select **Preview**, check that the image and the code show properly, then **Publish**.
-- [ ] Record it. Paste the post's address when asked:
-
-  ```powershell
-  $url = Read-Host "Address of the post"
-  backlog task edit TASK-49 --check-ac 2 --append-notes "Published on DEV on $(Get-Date -Format yyyy-MM-dd): $url"
-  ```
-
+- [ ] Give Claude the post's link.
 - [ ] After about a week, ask Claude to turn any bug reports or requests in the comments into tasks and finish TASK-49.
 
-## 3. Look for the mod in the catalogue (TASK-45)
+## 3. Get into the catalogue (TASK-45)
 
-The topics were added on 2026-12-26. The catalogue scans GitHub every few hours, but lists a new mod only when its maintainer merges that scan.
+The topics have been on the repository since 2026-12-26 and the catalogue's scanner has found it. On 2026-12-28 it was not listed because it stood at place 18,406 of 21,270 in the scanner's list of repositories still to check (`data/discovery.json` in [the catalogue's repository](https://github.com/karanb192/awesome-claude-code-mods)). Nothing is wrong with the mod itself as far as that data shows. How long the queue takes is not known.
 
-- [ ] On or after 2026-12-30, run:
+Choose one:
+
+- **Ask for it now.** The catalogue's [contributing.md](https://github.com/karanb192/awesome-claude-code-mods/blob/main/contributing.md) accepts a pull request that adds one line, `primeBeri/Backlog-Report`, to `data/seeds.txt`, in alphabetical order ignoring case: not at the end of the file. First search https://mods.aidojo.si for the mod: if it is listed, no pull request is needed. A merged request is usually published the same day.
+- **Wait.** Look again about once a week:
 
   ```powershell
   $list = (Invoke-WebRequest https://mods.aidojo.si/mods.json).Content
   if ($list -match 'primeBeri/Backlog-Report') { 'Listed' } else { 'Not listed yet' }
   ```
 
-- [ ] If it says **Listed**, ask Claude to check its access warnings and finish TASK-45. If not, look again a week later.
-
-## 4. Commit the task records
-
-The commands above change task files in this repository. After recording one or more links:
-
-- [ ] Run:
-
-  ```powershell
-  $branch = "chore/outreach-$(Get-Date -Format yyyyMMdd-HHmm)"
-  git switch -c $branch
-  git add backlog
-  git commit -m "Record the outreach links"
-  git push -u origin $branch
-  gh pr create --base main --fill
-  ```
-
-- [ ] Merge the pull request on GitHub, then return to `main`:
-
-  ```powershell
-  git switch main
-  git pull --ff-only origin main
-  ```
+When it is listed, tell Claude, who checks its access warnings and finishes TASK-45.

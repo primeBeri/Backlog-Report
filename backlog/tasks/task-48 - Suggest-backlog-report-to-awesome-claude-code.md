@@ -4,9 +4,9 @@ title: Suggest backlog-report to awesome-claude-code
 status: To Do
 assignee: []
 created_date: '2026-12-20T22:02:24Z'
-updated_date: '2026-12-27T18:25:44Z'
+updated_date: '2026-12-28T10:47:52Z'
 field_updated_at:
-  content: '2026-12-27T18:25:44.786Z'
+  content: '2026-12-28T10:47:52.848Z'
 labels:
   - outreach
 milestone: m-5
@@ -43,4 +43,6 @@ hesreallyhim/awesome-claude-code (about 60k stars on 2026-12-20) is the most rea
 2026-12-26: moved out of m-3: no signs of use worth citing. 0 stars, 0 forks, no issues or mentions by others, 3 unique page visitors in 14 days. The 210 unique cloners in the same 14 days cannot be told apart from scanners and our own installs. The list's CONTRIBUTING.md now also closes a recommendation automatically unless the project is 14 days old with continued development (first commit 2026-12-18, so from 2027-01-01) or has 100 stars, asks for users first, and requires a human to fill in its web form. Look again once others star, mention or report issues on the mod.
 
 2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The earlier reason for parking it still stands.
+
+2026-12-28: looked again after v0.4.1. 1 star and no mentions found, so still parked.
 <!-- SECTION:NOTES:END -->
