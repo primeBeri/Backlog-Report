@@ -8,6 +8,7 @@ import { createBacklogClient, type BacklogClient } from './lib/backlog-client.ts
 import { buildEditArgs, reportProblem, type Report } from './lib/build-edit-args.ts'
 import { createWriteQueue, hasLine } from './lib/write-queue.ts'
 import { profileOf, type CliProfile } from './lib/cli-version.ts'
+import { clean } from './lib/clean.ts'
 import { statusMoves } from './lib/collapse.ts'
 import { createDirectCliCache, findDirectCli } from './lib/direct-cli.ts'
 import { createLease, type WithLease } from './lib/lease.ts'
@@ -17,14 +18,15 @@ import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
-import { LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane-state.ts'
-import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
+import { keepShown, LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane-state.ts'
+import { buildPaneTree, LATE_LINE, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { createDebounce, FILE_CHECK_MS, FILE_CHECK_WINDOW_MS, REREAD_AFTER_FILE_CHANGE_MS, REREAD_AFTER_WATCH_MS, stampChanged, type FileStamp } from './lib/reread.ts'
+import { schemaProblem } from './lib/schema.ts'
 import { startWatch, type SpawnCli, type Watch } from './lib/watcher.ts'
 import { shouldWatch } from './lib/watch-rule.ts'
-import { NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
+import { isTaskId, NEEDS_PROJECT, parseRef, projectFor, projectsWith, refKey, summariesOf, type TaskRef } from './lib/task-ref.ts'
 
 import type { BacklogReportView } from '../types/index.d.ts'
 
@@ -80,7 +82,7 @@ const reportedAtom = atom({ plugin: 'backlog-report', key: 'reported' } as const
 const elsewhereAtom = atom({ plugin: 'backlog-report', key: 'elsewhere' } as const, [] as Elsewhere[])
 const toastedAtom = atom({ plugin: 'backlog-report', key: 'toasted' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-8' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-9' })
 
 /** The CLI without its cmd.exe shim, looked up on a refusal (decision-8) and kept once found; a failed lookup is not kept (TASK-41). */
 let directCli: (() => Promise<string[] | undefined>) | undefined
@@ -94,6 +96,7 @@ const clientFor = ($: $): BacklogClient =>
         findDirectCli(
           argv => $.process.run(argv),
           path => $.fs.read(path) as Promise<string>,
+          () => $.session.cwd(),
         ),
       ))(),
     queue: writes,
@@ -112,6 +115,11 @@ const leaseFor = ($: $): WithLease =>
     { now: () => $.clock.now(), sleep: ms => $.clock.sleep(ms) },
   )
 
+/** Every toast the mod shows, without control characters (TASK-57). */
+const toast = ($: $, text: string): void => {
+  $.ui.toast(clean(text))
+}
+
 /** B5 (decision-9 D3): the upgrade notice of backlog.md 2.x, as one toast per notice per session. */
 async function noticeOnce($: $, line: string): Promise<void> {
   let fresh = false
@@ -120,7 +128,7 @@ async function noticeOnce($: $, line: string): Promise<void> {
 
     return fresh ? [...seen, line] : seen
   })
-  if (fresh) $.ui.toast(`backlog.md upgraded this project's Backlog.md files: "${line}". Review the change with git status and commit it.`)
+  if (fresh) toast($, `backlog.md upgraded this project's Backlog.md files: "${line}". Review the change with git status and commit it.`)
 }
 
 type Detected = { ok: true; cli: CliProfile } | { ok: false; state: PaneState }
@@ -195,6 +203,7 @@ type Asked =
   | { kind: 'none' }
   | { kind: 'found'; ref: TaskRef; status: string }
   | { kind: 'missing'; asked: string }
+  | { kind: 'no-id'; asked: string }
   | { kind: 'unread'; asked: string; message: string }
 
 const label = (ref: TaskRef): string => (ref.project === undefined ? ref.id : `${ref.project}/${ref.id}`)
@@ -205,14 +214,16 @@ const summary = (state: PaneState, asked: Asked): string => {
   const ref = shownRef(state)
   let before = ''
   if (asked.kind === 'missing') before = `No task ${asked.asked} was found. `
+  if (asked.kind === 'no-id') before = `"${asked.asked}" is not a task ID (for example BACK-12, or shop/BACK-12 in a workspace). `
   if (asked.kind === 'unread') before = `backlog could not read ${asked.asked}: ${asked.message.trim()} `
-  if (asked.kind === 'found' && ref && header) {
+  // A late view (TASK-60) says nothing about which task comes first.
+  if (asked.kind === 'found' && ref && header && state.kind === 'task' && !state.isLate) {
     const want = asked.ref
     const isShown = ref.id.toLowerCase() === want.id.toLowerCase() && (want.project === undefined || ref.project?.toLowerCase() === want.project.toLowerCase())
     if (!isShown)
       before = `${label(want)} (${asked.status}) is pinned, but ${header.project ? `${header.project.name} · ` : ''}${header.id} is ${header.status} and comes first: the pane shows the pinned task while it is ${inProgress} or no task is. `
   }
-  if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
+  if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.${state.kind === 'task' && state.isLate ? ` ${LATE_LINE}` : ''}`
 
   return `${before}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
 }
@@ -242,7 +253,7 @@ let generation = 0
 /** Bumped by session.start and session.end, so start-up work that outlives its session starts no watch. */
 let sessionCount = 0
 // TASK-40: the re-read of the shown task that the watch cannot see a reason for.
-/** The last task list a refresh used (the watch sends every change to it): a re-read reuses it, so only `task <id> --json` runs. */
+/** The newest task list: a watch value as soon as it arrives, or what a finished refresh read. A re-read reuses it, so only `task <id> --json` runs. */
 let lastList: unknown
 /** The shown task's file (relative to the session folder) and its last stat. */
 let shownFile: string | undefined
@@ -252,6 +263,9 @@ let checkingFile = false
 /** The checks run until this time (mocked in tests), FILE_CHECK_WINDOW_MS after the last activity. */
 let checkUntil = 0
 let rereadPoke: ((ms: number) => Promise<void>) | undefined
+/** TASK-58: whether the newest refresh is still running, and whether a re-read fell due meanwhile. */
+let isRefreshing = false
+let isRereadDue = false
 
 /** The time the pane's time-based parts read (decision-5): now, written to $.state. */
 async function stamp($: $): Promise<void> {
@@ -278,11 +292,24 @@ function stopTicking(): void {
 function rereadSoon($: $, ms: number): void {
   rereadPoke ??= createDebounce(
     wait => $.clock.sleep(wait),
-    async () => {
-      if (watch !== undefined) await refresh($, lastList)
-    },
+    () => reread($),
   )
   void rereadPoke(ms).catch(() => {})
+}
+
+/**
+ * TASK-58: reads the shown task again from the last list. A refresh still
+ * running may hold a newer list, so the re-read waits for it to end instead of
+ * replacing it, and then runs once.
+ */
+async function reread($: $): Promise<void> {
+  if (watch === undefined) return
+  if (isRefreshing) {
+    isRereadDue = true
+
+    return
+  }
+  await refresh($, lastList)
 }
 
 /**
@@ -330,26 +357,47 @@ function stopFileChecking(): void {
   fileStamp = undefined
   lastList = undefined
   rereadPoke = undefined
+  isRereadDue = false
 }
 
 /** Rebuilds the pane from the CLI (or from a watch value); the newest refresh wins. */
 async function refresh($: $, list?: unknown): Promise<PaneState> {
   generation += 1
   const mine = generation
+  isRefreshing = true
+  // TASK-58: a watch value's list is the newest from the moment it arrives, however long this refresh takes.
+  if (list !== undefined) lastList = list
+  try {
+    return await rebuild($, mine, list)
+  } finally {
+    if (mine === generation) {
+      isRefreshing = false
+      if (isRereadDue) {
+        isRereadDue = false
+        void reread($).catch(() => {})
+      }
+    }
+  }
+}
+
+/** The work of refresh `mine`: reads, and draws if no newer refresh has started. */
+async function rebuild($: $, mine: number, list?: unknown): Promise<PaneState> {
   const pinned = await read($, pinnedAtom)
   const lastActive = await read($, lastActiveAtom)
   const lastActiveNewer = (await read($, lastActiveAtAtom)) > (await read($, pinnedAtAtom))
   const found = await detect($)
-  const { state, tasks, file, list: used } = found.ok
+  const { state: answered, tasks, file, list: used } = found.ok
     ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, lastActiveNewer, cli: found.cli, ...(list === undefined ? {} : { list }) })
     : { state: found.state, tasks: null, file: undefined, list: undefined }
+  const state = keepShown(await read($, viewAtom), answered)
+  const isLate = state.kind === 'task' && state.isLate === true
   // TASK-50: other reported tasks still In Progress that need the user (no read unless there are any).
-  const candidates = found.ok && tasks ? elsewhereCandidates(await read($, reportedAtom), tasks, shownRef(state), inProgress) : []
+  const candidates = found.ok && tasks && !isLate ? elsewhereCandidates(await read($, reportedAtom), tasks, shownRef(state), inProgress) : []
   const elsewhere = found.ok && candidates.length > 0 ? await readElsewhere({ client: clientFor($), candidates, cli: found.cli, inProgress }) : []
   if (mine === generation) {
     if (used !== undefined) lastList = used
     // TASK-40: a new shown file starts its checks from the next stat.
-    if (file !== shownFile) {
+    if (file !== shownFile && !isLate) {
       shownFile = file
       fileStamp = undefined
     }
@@ -373,9 +421,9 @@ async function refresh($: $, list?: unknown): Promise<PaneState> {
     ensureTicking($)
     keepCheckingFile($, await $.clock.now())
     await update($, viewAtom, (): PaneState => state)
-    await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
+    if (!isLate) await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
     await announce($, state)
-    for (const item of elsewhere) if (await toastOnce($, item.key)) $.ui.toast(elsewhereToast(item))
+    for (const item of elsewhere) if (await toastOnce($, item.key)) toast($, elsewhereToast(item))
     // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
     if (tasks) {
       let moved: string[] = []
@@ -425,8 +473,8 @@ async function collapseOnce($: $, key: string): Promise<void> {
     { client: clientFor($), cli: found.cli, withLease: leaseFor($), sleep: ms => $.clock.sleep(ms) },
     { id, ...(project === undefined ? {} : { project }) },
   )
-  const toast = collapseToast(id, outcome)
-  if (toast) $.ui.toast(toast)
+  const words = collapseToast(id, outcome)
+  if (words) toast($, words)
   if (outcome.kind === 'collapsed') await refresh($)
 }
 
@@ -443,14 +491,14 @@ async function announce($: $, state: PaneState): Promise<void> {
     return change.next
   })
   // TASK-50: a reason already toasted as an Also needs you line is not toasted again.
-  if (change.toast && change.next !== null && (await toastOnce($, change.next))) $.ui.toast(change.toast)
+  if (change.toast && change.next !== null && (await toastOnce($, change.next))) toast($, change.toast)
   let line: StatusChange = { next: null }
   await update($, statusAtom, previous => {
     line = statusChange(previous, state)
 
     return line.next
   })
-  if (line.status !== undefined) $.ui.status(line.status ?? undefined)
+  if (line.status !== undefined) $.ui.status(line.status === null ? undefined : clean(line.status))
 }
 
 /** TASK-50: whether a needs-you key is new this session (and records it): one toast per reason, banner or line. */
@@ -470,6 +518,8 @@ async function showFailure($: $, failure: { code: 'watch-failed' | 'cli-missing'
   watch = undefined
   // A refresh already in flight must not draw over the failure (TASK-29).
   generation += 1
+  isRefreshing = false
+  isRereadDue = false
   const state: PaneState = { kind: 'error', code: failure.code, message: failure.message }
   await update($, viewAtom, (): PaneState => state)
   // No live data: clear the status line entry and any Needs-you marker.
@@ -547,12 +597,16 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   } catch {
     // The check and the progress below are courtesies; the edit has landed.
   }
-  // TASK-33: the pin is the CLI's own id (it reads `1` as BACK-1).
-  const key = refKey({ id: (fresh?.ok ? idIn(fresh.value) : undefined) ?? id, ...(project === undefined ? {} : { project }) })
+  // TASK-33: the pin is the CLI's own id (it reads `1` as BACK-1). TASK-61: with no id from the CLI, nothing is pinned.
+  const readBack = fresh?.ok && !schemaProblem(fresh.value, 'task-view', found.cli) ? fresh.value : undefined
+  const pinId = idIn(readBack)
+  const key = pinId === undefined ? undefined : refKey({ id: pinId, ...(project === undefined ? {} : { project }) })
   let state: PaneState = LOADING
   try {
-    await pin($, key)
-    await update($, reportedAtom, keys => (keys.includes(key) ? keys : [...keys, key]))
+    if (key !== undefined) {
+      await pin($, key)
+      await update($, reportedAtom, keys => (keys.includes(key) ? keys : [...keys, key]))
+    }
     state = await refresh($)
     ensureWatching($, state)
   } catch {
@@ -567,17 +621,24 @@ async function reportProgress($: $, input: Partial<Report>): Promise<{ result: s
   } catch {
     // No surface could place the pane: /report opens it later.
   }
+  // TASK-61: the CLI accepted the edit, so this is no refusal, but nothing shows that the line is there.
+  if (readBack === undefined || pinId === undefined) {
+    const why = fresh && !fresh.ok ? fresh.error.message.trim() : 'backlog did not answer with the task'
+
+    return {
+      result: `backlog accepted the report on ${id}, but the task could not be read back, so the line could not be confirmed (${why.replace(/\.$/, '')}). Look at the task's implementation notes before you send this report again. Line: ${line}`,
+    }
+  }
   let progress = ''
   try {
-    if (!fresh) throw new Error('no fresh read')
     // TASK-30: 1.57.4 has no file lock, so a concurrent edit can drop the line although the edit said it worked.
-    const notes = fresh.ok ? (fresh.value as { task?: { implementationNotes?: string | null } }).task?.implementationNotes : undefined
-    if (fresh.ok && notes !== undefined && !hasLine(notes, line)) {
+    const notes = (readBack as { task?: { implementationNotes?: string | null } }).task?.implementationNotes
+    if (notes !== undefined && !hasLine(notes, line)) {
       return {
         deny: `report_progress: the edit to ${id} exited without an error, but its line is not in the task's notes now: another edit to ${id} at the same moment may have overwritten it. Call report_progress again with the same input. Line: ${line}`,
       }
     }
-    progress = ` ${progressFrom(fresh.ok ? fresh.value : undefined, id, state, found.cli) ?? ''}`.trimEnd()
+    progress = ` ${progressFrom(readBack, id, state, found.cli) ?? ''}`.trimEnd()
   } catch {
     // Progress is a courtesy in the answer.
   }
@@ -601,6 +662,7 @@ function progressFrom(json: unknown, id: string, state: PaneState, cli: CliProfi
  * task that exists but is not shown. Nothing is pinned unless the read works.
  */
 async function resolve($: $, typed: string): Promise<Asked> {
+  if (!isTaskId(parseRef(typed).id)) return { kind: 'no-id', asked: typed }
   const found = await detect($)
   if (!found.ok) return { kind: 'unread', asked: typed, message: found.state.kind === 'error' ? found.state.message : '' }
   const want = parseRef(typed)
@@ -617,7 +679,8 @@ async function resolve($: $, typed: string): Promise<Asked> {
 async function retry($: $): Promise<void> {
   // The CLI may have been installed or changed since: ask its version again.
   detected = undefined
-  await update($, viewAtom, (): PaneState => LOADING)
+  // A late view keeps its task while the CLI is asked again (TASK-60).
+  await update($, viewAtom, (shown): PaneState => (shown.kind === 'task' ? shown : LOADING))
   const state = await refresh($)
   if (shouldWatch(state)) startWatching($)
 }
@@ -659,7 +722,7 @@ export const register: Register = (on, options) => {
     ensureWatching($, state)
     await $.ui.open({ id: PANE, title: TITLE })
 
-    return { text: summary(state, asked) }
+    return { text: clean(summary(state, asked)) }
   })
 
   // TASK-40: a prompt is activity: the file checks resume (and catch up on a hand edit made while they were stopped).

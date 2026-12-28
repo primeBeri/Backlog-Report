@@ -1,7 +1,7 @@
 {
   "name": "backlog-report",
-  "version": "0.4.0",
-  "description": "See what Claude is doing on your Backlog.md task: a docked pane with acceptance criteria progress, the current step, a Needs you banner and a running log, all kept in the task file. Needs the backlog CLI (backlog.md 1.57.4 or 2.x).",
+  "version": "0.4.1",
+  "description": "See what Claude is doing on your Backlog.md task: a docked pane with acceptance criteria progress, the current step, a Needs you banner and a running log, all kept in the task file. Needs the backlog CLI (backlog.md 2.1.x, 2.0.x or 1.57.4).",
   "author": {
     "name": "primeBeri"
   },

@@ -1,5 +1,6 @@
 // The Task Report pane as plain nodes. The adapter turns each node into the
 // drawing surface's element of the same name; nothing here touches the engine.
+import { clean } from './clean.ts'
 import { elapsedFor } from './elapsed.ts'
 import { elsewhereLine, type Elsewhere } from './elsewhere.ts'
 import { errorCopy } from './error-copy.ts'
@@ -24,7 +25,7 @@ const box = (props: Record<string, unknown>, ...children: (PaneNode | false | un
   props,
   children: children.filter((child): child is PaneNode => Boolean(child)),
 })
-const text = (value: string, props: Record<string, unknown> = {}): PaneNode => ({ type: 'Text', props, text: value })
+const text = (value: string, props: Record<string, unknown> = {}): PaneNode => ({ type: 'Text', props, text: clean(value) })
 
 export const logText = (entry: LogEntry): string => `${entry.timestamp} ${entry.state} · ${entry.step}${entry.note ? ` — ${entry.note}` : ''}`
 
@@ -79,6 +80,17 @@ const hint = (vm: TaskView, context: PaneContext): PaneNode | undefined => {
 
   return words ? text(words, { color: 'warning', wrap: 'wrap' }) : undefined
 }
+
+/** TASK-60: with a task the CLI did not answer about in time, so what shows is what it last said. */
+export const LATE_LINE = 'backlog did not answer in time: this may be out of date.'
+
+const RETRY: PaneNode = { type: 'Button', props: { key: 'retry', label: 'Retry', variant: 'primary' }, action: 'retry' }
+
+/** The late line, with Retry in the full layout; the compact one has no buttons (TASK-42). */
+const late = (layout: Layout): PaneNode =>
+  layout === 'compact'
+    ? text(LATE_LINE, { color: 'warning', wrap: 'wrap' })
+    : box({ flexDirection: 'column' }, text(LATE_LINE, { color: 'warning', wrap: 'wrap' }), box({ flexDirection: 'row' }, RETRY))
 
 export const DONE_PLACEHOLDER = 'No final summary was written.'
 /** TASK-33: under the summary of a task backlog.md 2.x has archived. */
@@ -135,14 +147,14 @@ export const buildPaneTree = (state: PaneState, layout: Layout, context: PaneCon
         { flexDirection: 'column', gap: 1 },
         text(copy.title, { bold: true, color: 'error' }),
         ...copy.lines.map(line => text(line, { wrap: 'wrap' })),
-        box({ flexDirection: 'row' }, { type: 'Button', props: { key: 'retry', label: 'Retry', variant: 'primary' }, action: 'retry' }),
+        box({ flexDirection: 'row' }, RETRY),
       )
     }
     case 'task':
-      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, alsoNeeds(context), header(state.vm), doneCard(state.vm))
+      if (state.vm.done) return box({ flexDirection: 'column', gap: 1 }, alsoNeeds(context), state.isLate && late(layout), header(state.vm), doneCard(state.vm))
 
       return layout === 'compact'
-        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
-        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), dodList(state.vm), log(state.vm))
+        ? box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), state.isLate && late(layout), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context))
+        : box({ flexDirection: 'column', gap: 1 }, banner(state.vm), alsoNeeds(context), state.isLate && late(layout), header(state.vm, layout, context), currentStep(state.vm), hint(state.vm, context), dodList(state.vm), log(state.vm))
   }
 }

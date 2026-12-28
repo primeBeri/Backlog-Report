@@ -5,11 +5,11 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:07Z'
-updated_date: '2026-12-27T18:25:44Z'
+updated_date: '2026-12-28T02:14:26Z'
 field_updated_at:
   status: '2026-12-27T18:25:44.322Z'
   assignee: '2026-12-26T12:27:11.108Z'
-  content: '2026-12-27T18:25:44.322Z'
+  content: '2026-12-28T02:14:26.709Z'
 labels:
   - outreach
 milestone: m-5
@@ -19,6 +19,8 @@ dependencies:
 references:
   - https://github.com/karanb192/awesome-claude-code-mods
   - https://github.com/testy-cool/awesome-claude-code-mods
+documentation:
+  - doc-3
 priority: low
 type: chore
 ordinal: 45000
@@ -59,4 +61,6 @@ The repository has no GitHub topics, and backlog-report is missing from the larg
 2026-12-26: topics claude-code-mod, claude-code-plugin and backlog-md added. Not in the catalogue yet: its last published scan is dated 2026-12-23, before the topics, and its open scan PR (karanb192/awesome-claude-code-mods#712) does not name the mod either. A scan finds a repository by its topic within a few hours of its next push, but the mod appears only when the maintainer merges that scan's PR. Look again on 2026-12-30: search https://mods.aidojo.si/mods.json for primeBeri/Backlog-Report. For AC #3, expect access level L2 (it runs processes); the README's new 'What it can access' section explains it.
 
 2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The topics stay on, so the catalogue may still list the mod by itself meanwhile.
+
+2026-12-28: the steps, and any text to post, are now in doc-3 (Outreach texts and steps), with the versions v0.4.1 was tested with. Manual-Checks.md holds the v0.4.1 smoke test.
 <!-- SECTION:NOTES:END -->

@@ -22,7 +22,7 @@ test('TASK-32 AC 2: any other CLI major is refused with the supported versions',
     const got = profileOf(version)
     expect(got.ok).toBe(false)
     expect(got.ok ? '' : got.message).toContain(`backlog.md ${version} is not supported`)
-    expect(got.ok ? '' : got.message).toContain('1.x (tested with 1.57.4, schemaVersion 1), 2.0.x (tested with 2.0.0 and 2.0.6, schemaVersion 2) and 2.1+ (tested with 2.1.0, schemaVersion 3)')
+    expect(got.ok ? '' : got.message).toContain('1.x (tested with 1.57.4, schemaVersion 1), 2.0.x (tested with 2.0.0 and 2.0.6, schemaVersion 2) and 2.1.x (tested with 2.1.0 and 2.1.1, schemaVersion 3)')
   }
   expect(profileOf('command not found').ok).toBe(false)
 })
@@ -33,11 +33,11 @@ test('TASK-53 AC 1: 2.0.x expects schemaVersion 2, and every later 2.x expects 3
   }
 })
 
-test('TASK-53 AC 1: a 2.x CLI answering with another line\'s schemaVersion, or a newer one, is a version error', () => {
+test('TASK-53 AC 1: a 2.x CLI answering with another line\'s schemaVersion is a version error (a newer one: tests/install-copy.test.tsx)', () => {
   const cases = [
     ['2.0.6', 3, 'backlog.md 2.0.x answers with schemaVersion 2'],
-    ['2.1.0', 2, 'backlog.md 2.1+ answers with schemaVersion 3'],
-    ['2.1.0', 4, 'backlog.md 2.1+ answers with schemaVersion 3'],
+    ['2.1.0', 2, 'backlog.md 2.1.x answers with schemaVersion 3'],
+    ['2.1.1', 1, 'backlog.md 2.1.x answers with schemaVersion 3'],
   ] as const
   for (const [version, schemaVersion, expected] of cases) {
     const problem = schemaProblem({ ...JSON.parse(jsonOf(version, 'task.BACK-1.json')), schemaVersion }, 'task-view', cliProfileOf(version))
@@ -48,7 +48,7 @@ test('TASK-53 AC 1: a 2.x CLI answering with another line\'s schemaVersion, or a
 })
 
 testV2('TASK-32 AC 2: a schemaVersion that does not match the CLI line is a version error naming both', () => {
-  const line = v2Profile().schema === 2 ? 'backlog.md 2.0.x answers with schemaVersion 2' : 'backlog.md 2.1+ answers with schemaVersion 3'
+  const line = v2Profile().schema === 2 ? 'backlog.md 2.0.x answers with schemaVersion 2' : 'backlog.md 2.1.x answers with schemaVersion 3'
   const cases = [
     [v1('task-list.schema-2.json'), 'task-list', V1_PROFILE, 'schemaVersion 2', 'backlog.md 1.x answers with schemaVersion 1'],
     [{ ...v1('task.BACK-1.json'), schemaVersion: 99 }, 'task-view', V1_PROFILE, 'schemaVersion 99', 'backlog.md 1.x answers with schemaVersion 1'],

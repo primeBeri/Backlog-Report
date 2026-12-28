@@ -4,6 +4,7 @@
 // stays as written. The write is one `backlog task edit`, which 1.57.4
 // applies all or nothing.
 import { allLogEntries, logLines, type LogEntry } from './parse-log.ts'
+import { clean } from './clean.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { schemaProblem } from './schema.ts'
 import type { TaskSummary } from './select-active-task.ts'
@@ -55,7 +56,7 @@ export const splitNotes = (notes: string | null | undefined): Split => {
   }
   while (kept.length > 0 && kept.at(-1) === '') kept.pop()
 
-  return { kept: kept.join('\n'), entries: allLogEntries(text).reverse() }
+  return { kept: kept.join('\n'), entries: allLogEntries(text).reverse().map(entry => ({ ...entry, step: clean(entry.step), note: clean(entry.note) })) }
 }
 
 /** A line that starts a digest this mod wrote, first or later. */

@@ -80,11 +80,13 @@ const FENCED = [
 
 test('TASK-39 AC 3: log-format lines inside code fences are not parsed', () => {
   expect(parseLog(FENCED).entries.map(e => e.step)).toEqual(['Second real entry', 'Real entry'])
-  expect(allLogEntries('```\n- [2026-12-18 09:00] working · In a fence never closed').map(e => e.step)).toEqual([])
+  // Changed by TASK-59 AC 2: a fence that is never closed hides nothing.
+  expect(allLogEntries('```\n- [2026-12-18 09:00] working · In a fence never closed').map(e => e.step)).toEqual(['In a fence never closed'])
 })
 
 test('TASK-39 AC 3: fencedLines marks the fence lines and everything between them', () => {
-  expect(fencedLines(['a', '```js', 'b', '```', 'c', '~~~~', '```', 'd'])).toEqual([false, true, true, true, false, true, true, true])
+  expect(fencedLines(['a', '```js', 'b', '```', 'c', '~~~~', '```', 'd'])).toEqual([false, true, true, true, false, false, false, false])
+  expect(fencedLines(['~~~~', '```', 'd', '~~~~~'])).toEqual([true, true, true, true])
 })
 
 test('TASK-39 AC 3: the collapse keeps log-format lines inside code fences as they are', () => {

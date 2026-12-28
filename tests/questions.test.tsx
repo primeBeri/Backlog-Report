@@ -79,6 +79,8 @@ test('TASK-53 AC 3: a question is open until its first answer, in answer (2.0.x)
     ['2.1.0', { answers: [] }, true],
     ['2.1.0', { answers: [answer] }, false],
     ['2.1.0', { answers: [answer, { ...answer, index: 2 }] }, false],
+    ['2.1.1', { answers: [] }, true],
+    ['2.1.1', { answers: [answer] }, false],
   ] as const
   for (const [version, given, open] of cases) {
     const view = JSON.parse(jsonOf(version, 'task.BACK-4.json')) as { task: Record<string, unknown> }

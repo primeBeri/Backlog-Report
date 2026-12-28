@@ -16,7 +16,7 @@ test('direct CLI: behind an npm .cmd shim, node and the shim\'s own cli.js are f
   fake.cmdShim = true
 
   expect(await findDirectCli(runOver(fake))).toEqual(['node', SHIM_CLI])
-  expect(fake.calls).toEqual([['where.exe', 'backlog'], ['backlog', '--version'], ['node', SHIM_CLI, '--version']])
+  expect(fake.calls).toEqual([['where.exe', '$PATH:backlog'], ['backlog', '--version'], ['node', SHIM_CLI, '--version']])
 })
 
 test('direct CLI: nothing is found when there is no .cmd shim or the versions differ', async (_, on) => {
@@ -52,4 +52,54 @@ test('direct CLI: with no direct CLI found the refusal comes back as a failure, 
   expect(got.ok ? '' : got.error.message).toMatch(/line end or Ctrl-Z cannot go through cmd\.exe/)
   expect(fake.calls).toEqual([['backlog', 'task', 'edit', 'BACK-1', '--notes', 'a\nb']])
   expect(fake.edits()).toEqual([])
+})
+
+// TASK-67: which shims the lookup takes. where.exe answers in the order given, the first folder first.
+const PROJECT = 'C:\\work\\shop'
+const NPM = 'C:\\Users\\me\\AppData\\Roaming\\npm'
+const cliIn = (folder: string) => `${folder}\\node_modules\\backlog.md\\cli.js`
+
+/** A machine whose PATH lists these folders, each with a backlog.cmd beside its own cli.js of one version. */
+const onPath = (...folders: string[]) => {
+  const calls: string[][] = []
+  const run = async (argv: readonly string[]) => {
+    calls.push([...argv])
+    const reply = (stdout: string, exitCode = 0) => ({ exitCode, stdout, stderr: '' })
+    // Without the PATH-only form, where.exe looks in the folder it runs in first (seen on Windows 11, 2026-12-28).
+    if (argv[0] === 'where.exe') return reply([...(argv[1] === '$PATH:backlog' ? [] : [PROJECT]), ...folders].map(folder => `${folder}\\backlog.cmd\r\n`).join(''))
+
+    return argv.at(-1) === '--version' ? reply('2.1.1\n') : reply('', 1)
+  }
+
+  return { run, calls, ran: () => calls.filter(argv => argv[0] === 'node').map(argv => argv[1]) }
+}
+
+test('TASK-67: the lookup searches PATH only', async () => {
+  const machine = onPath(NPM)
+  expect(await findDirectCli(machine.run, undefined, async () => PROJECT)).toEqual(['node', cliIn(NPM)])
+  expect(machine.ran()).toEqual([cliIn(NPM)])
+})
+
+test('TASK-67: a shim that sits directly in the project folder is passed over, however PATH spells that folder', async () => {
+  for (const spelt of [PROJECT, 'c:\\WORK\\Shop', `${PROJECT}\\.`, 'C:/work/shop', 'C:\\work\\other\\..\\shop']) {
+    const machine = onPath(spelt, NPM)
+    expect(await findDirectCli(machine.run, undefined, async () => PROJECT)).toEqual(['node', cliIn(NPM)])
+    expect(machine.ran()).toEqual([cliIn(NPM)])
+
+    const only = onPath(spelt)
+    expect(await findDirectCli(only.run, undefined, async () => `${PROJECT}\\`)).toBeUndefined()
+    expect(only.ran()).toEqual([])
+  }
+})
+
+test('TASK-67: an install inside the project that is on PATH still works (node_modules\\.bin)', async () => {
+  const bin = `${PROJECT}\\node_modules\\.bin`
+  const machine = onPath(bin, NPM)
+  expect(await findDirectCli(machine.run, undefined, async () => PROJECT)).toEqual(['node', cliIn(bin)])
+})
+
+test('TASK-67: when the project folder is not known, nothing is looked up', async () => {
+  const machine = onPath(NPM)
+  expect(await findDirectCli(machine.run, undefined, async () => Promise.reject(new Error('no session')))).toBeUndefined()
+  expect(machine.ran()).toEqual([])
 })

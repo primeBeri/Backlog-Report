@@ -13,6 +13,8 @@ export const SURFACES = ['terminal', 'desktop', 'vscode', 'mobile'] as const
 export type Surface = (typeof SURFACES)[number]
 
 export const PANE_ID = 'backlog-report'
+/** What `$.session.cwd()` answers (TASK-67: a Windows path, as its one use is the Windows CLI lookup). */
+export const PROJECT_DIR = 'C:\\work\\shop'
 
 
 export const paneTarget = (surface: Surface, placement: 'dock' | 'inline' | 'widget' = 'dock') =>
@@ -147,6 +149,7 @@ export const standIns = (on: On, options: StandInOptions = {}) => {
     return { deny: 'no model calls in tests' }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.cwd', () => ({ value: PROJECT_DIR }))
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
 
   return seen

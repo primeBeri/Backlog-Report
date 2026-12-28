@@ -72,7 +72,15 @@ test('TASK-29 AC 3: report_progress returns its result string even when the refr
   const answer = (await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Still going', state: 'working' } as never)) as { result?: unknown; deny?: unknown }
 
   expect(answer.deny).toBeUndefined()
-  expect(answer.result).toBe('Reported on BACK-1. Logged: - [2026-12-18 15:00] working · Still going')
+  // TASK-61 AC 4: it no longer says "Reported on" when the line could not be read back.
+  expect(answer.result).toBe(
+    "backlog accepted the report on BACK-1, but the task could not be read back, so the line could not be confirmed (boom). Look at the task's implementation notes before you send this report again. Line: - [2026-12-18 15:00] working · Still going",
+  )
+
+  // With the task readable and only the list failing, the line is confirmed.
+  fake.liveTask('BACK-1', 'task.BACK-1.json')
+  const second = (await $.tool.call({ tool: TOOL, taskId: 'BACK-1', step: 'Going on', state: 'working' } as never)) as { result?: unknown }
+  expect(second.result).toBe('Reported on BACK-1. 2 / 5 AC. Logged: - [2026-12-18 15:00] working · Going on')
 })
 
 test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($, on) => {
@@ -87,16 +95,16 @@ test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($
   await endSession($)
 })
 
-test('TASK-29 AC 4: a read the CLI does not answer within 10 s shows "backlog did not answer" with Retry, and Retry asks again', async ($, on) => {
+test('TASK-29 AC 4: a read the CLI does not answer within 20 s shows "backlog did not answer" with Retry, and Retry asks again', async ($, on) => {
   const { fake, seen } = world(on)
   fake.hang('task list --json')
   await startSession($)
 
-  expect(fake.timeouts[fake.calls.findIndex(argv => argv.join(' ') === 'backlog task list --json')]).toBe(10_000)
+  expect(fake.timeouts[fake.calls.findIndex(argv => argv.join(' ') === 'backlog task list --json')]).toBe(20_000)
   const ui = await $.ui.mount(paneTarget('desktop'))
   const texts = await textsOf(ui)
   expect(texts[0]).toBe('backlog did not answer')
-  expect(texts).toContain('backlog task list --json did not answer within 10 seconds.')
+  expect(texts).toContain('backlog task list --json did not answer within 20 seconds.')
   expect(fake.watch.starts).toBe(0)
   const asked = fake.calls.length
   await ui.press({ key: 'retry' })

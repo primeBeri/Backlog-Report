@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 3,
+  "kind": "task-view",
+  "task": {
+    "id": "BACK-1",
+    "title": "Shop task",
+    "status": "In Progress",
+    "archived": false,
+    "type": null,
+    "priority": null,
+    "assignees": [],
+    "reporter": null,
+    "labels": [],
+    "milestone": null,
+    "parentTaskId": null,
+    "acceptanceCriteriaCompleted": 1,
+    "acceptanceCriteriaCount": 1,
+    "dependencies": [],
+    "references": [],
+    "modifiedFiles": [],
+    "ordinal": 1000,
+    "createdAt": "2026-12-28T02:11:05Z",
+    "updatedAt": "2026-12-28T02:11:06Z",
+    "dueDate": null,
+    "isReady": false,
+    "isBlocked": false,
+    "needsFeedback": false,
+    "openQuestionCount": 0,
+    "revision": "6ccfc2700cbe",
+    "path": "backlog/tasks/back-1 - Shop-task.md",
+    "description": null,
+    "dependencyGraph": {
+      "root": "BACK-1",
+      "nodes": [
+        {
+          "id": "BACK-1",
+          "title": "Shop task",
+          "status": "In Progress",
+          "state": "resolved",
+          "completed": false,
+          "dependencyDepth": 0,
+          "dependentDepth": 0
+        }
+      ],
+      "edges": []
+    },
+    "readiness": {
+      "isReady": false,
+      "isBlocked": false,
+      "blockingDependencies": [],
+      "missingDependencies": []
+    },
+    "documentation": [],
+    "decisions": [],
+    "resolvedDecisions": [],
+    "decisionNotices": [],
+    "subtasks": [],
+    "acceptanceCriteria": [
+      {
+        "index": 1,
+        "text": "Shop AC",
+        "checked": true
+      }
+    ],
+    "definitionOfDone": [],
+    "implementationPlan": null,
+    "implementationNotes": "- [2026-12-18 14:40] working · Shop step",
+    "comments": [],
+    "questions": [],
+    "finalSummary": null,
+    "workflowHistory": [
+      {
+        "at": "2026-12-28T02:11:05Z",
+        "author": null,
+        "from": null,
+        "status": "In Progress",
+        "checked": {
+          "ac": [],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      },
+      {
+        "at": "2026-12-28T02:11:06Z",
+        "author": null,
+        "from": null,
+        "status": null,
+        "checked": {
+          "ac": [
+            1
+          ],
+          "dod": []
+        },
+        "unchecked": {
+          "ac": [],
+          "dod": []
+        }
+      }
+    ]
+  }
+}

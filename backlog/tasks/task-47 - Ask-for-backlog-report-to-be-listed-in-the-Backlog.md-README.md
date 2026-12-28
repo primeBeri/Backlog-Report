@@ -5,11 +5,11 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T22:02:23Z'
-updated_date: '2026-12-27T19:07:55Z'
+updated_date: '2026-12-28T02:14:27Z'
 field_updated_at:
   status: '2026-12-27T18:25:44.438Z'
   assignee: '2026-12-26T12:27:13.330Z'
-  content: '2026-12-27T19:07:55.948Z'
+  content: '2026-12-28T02:14:27.065Z'
 labels:
   - outreach
 milestone: m-5
@@ -21,6 +21,8 @@ references:
   - https://github.com/MrLesk/Backlog.md/issues/1187
   - https://github.com/MrLesk/Backlog.md/issues/1210
   - https://github.com/MrLesk/Backlog.md/blob/main/CONTRIBUTING.md
+documentation:
+  - doc-3
 priority: low
 type: task
 ordinal: 47000
@@ -64,4 +66,6 @@ Backlog.md has no Discord, forum or GitHub Discussions: the maintainer declined 
 2026-12-27: on hold until v0.4.1 is released (TASK-62), at the user's decision, because npm now installs backlog.md 2.1.0, which v0.4.0 refuses. The drafted text is in Manual-Checks.md at commit b1266a8, in case the file is replaced by the v0.4.1 smoke test. Update its backlog.md versions before posting.
 
 2026-12-27: leave backlog.md 1.57.4 out of the text when posting, as v0.4.1 is the last release that supports it (decision-18).
+
+2026-12-28: the steps, and any text to post, are now in doc-3 (Outreach texts and steps), with the versions v0.4.1 was tested with. Manual-Checks.md holds the v0.4.1 smoke test.
 <!-- SECTION:NOTES:END -->

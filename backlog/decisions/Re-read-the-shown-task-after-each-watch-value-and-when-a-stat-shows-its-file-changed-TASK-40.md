@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-26T10:33:44Z'
+updated_date: '2026-12-28T01:58:01Z'
 id: decision-14
 title: >-
   Re-read the shown task after each watch value and when a stat shows its file
@@ -21,6 +21,7 @@ The watch (`task list --json --watch`) emits only when the list JSON changes. A 
 - The checks run for 5 minutes after any activity: a refresh (every watch value, report_progress, /report, Retry and session start cause one) or a submitted prompt. Then they stop until the next activity, which catches up on a change made meanwhile.
 - Re-reads and checks run only while the watch runs, so a failed watch's message is never drawn over (TASK-29), and both stop at session end.
 - The minute tick is unchanged and makes no CLI calls.
+- A re-read never replaces a running refresh (added by TASK-58, 2026-12-28). A watch value's list counts as the newest as soon as it arrives, not when its refresh ends. A re-read that falls due while the newest refresh is still reading waits for it to end, then runs once, so a slow refresh is not discarded and a second edit in the same second still reaches the pane.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

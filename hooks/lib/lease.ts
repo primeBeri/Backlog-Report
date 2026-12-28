@@ -14,7 +14,7 @@ export type LeaseClock = { now: () => Promise<number>; sleep: (ms: number) => Pr
 /** Runs `work` while this session alone holds `key`; `isHeld` is false when the lease was not free in time and `work` did not run. */
 export type WithLease = <T>(key: string, work: () => Promise<T>) => Promise<{ isHeld: true; value: T } | { isHeld: false }>
 
-/** Longer than a collapse can take: four tries of a 10 s read and a 30 s edit, and the edits queued before it. */
+/** Longer than a collapse can take: four tries of a 20 s read and a 30 s edit, and the edits queued before it. */
 export const LEASE_MS = 5 * 60_000
 /** How often a taken lease is asked for again, and the wait between. */
 export const LEASE_TRIES = 10

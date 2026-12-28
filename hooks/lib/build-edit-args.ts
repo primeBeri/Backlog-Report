@@ -1,9 +1,10 @@
 // Turns one report_progress call into the arguments of a single
 // `backlog task edit` call. An argument array, never a shell string, so a
 // note holding quotes or symbols reaches the CLI exactly as written.
+import { clean } from './clean.ts'
 import { V1_PROFILE, type CliProfile } from './cli-version.ts'
 import { REPORT_STATES, type ReportState } from './parse-log.ts'
-import { projectArgs } from './task-ref.ts'
+import { isTaskId, projectArgs } from './task-ref.ts'
 
 /** `project`: backlog.md 2.x workspace project id (`.` is the root); never sent to 1.x (TASK-24). */
 /** `checkDod`: Definition of Done items met (TASK-23), one `--check-dod` each. */
@@ -15,14 +16,15 @@ const pad = (n: number): string => String(n).padStart(2, '0')
 export const formatLocalMinute = (at: Date): string =>
   `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`
 
-/** One line of text: line breaks and runs of space become one space. */
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim()
+/** One line of text without control characters (TASK-57): line breaks and runs of space become one space. */
+const oneLine = (text: string): string => clean(text).replace(/\s+/g, ' ').trim()
 
 /** Checks a report and says what is wrong with it, or nothing. */
 export const reportProblem = (report: Partial<Report>): string | undefined => {
   if (typeof report.taskId !== 'string' || report.taskId.trim() === '') return 'taskId is required (for example "BACK-12").'
+  if (!isTaskId(report.taskId)) return `taskId "${oneLine(report.taskId).slice(0, 80)}" is not a task ID. Give the ID alone, for example "BACK-12"; in a workspace, name the project in project.`
   if (!REPORT_STATES.includes(report.state as ReportState)) return `state must be one of ${REPORT_STATES.join(', ')}.`
-  if (typeof report.step !== 'string' || report.step.trim() === '') return 'step must not be empty.'
+  if (typeof report.step !== 'string' || oneLine(report.step) === '') return 'step must not be empty.'
   if (report.note !== undefined && typeof report.note !== 'string') return 'note must be text.'
   const ac = report.checkAc ?? []
   if (!Array.isArray(ac) || !ac.every(n => Number.isInteger(n) && n > 0)) return 'checkAc must be a list of AC numbers (1, 2, 3, ...).'

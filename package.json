@@ -1,6 +1,6 @@
 {
   "name": "backlog-report",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "MIT",
   "private": true,
   "description": "Claude Code mod: a Task Report pane for the Backlog.md task Claude is working on.",
@@ -8,8 +8,9 @@
     "fixtures": "node scripts/gen-fixtures.mjs",
     "typecheck": "node scripts/typecheck.mjs",
     "check:adapter": "node scripts/check-adapter.mjs",
-    "build": "node scripts/gen-fixtures.mjs --check && node scripts/typecheck.mjs && node scripts/check-adapter.mjs && claude plugin validate .",
-    "test": "node scripts/gen-fixtures.mjs --check && claude plugin test ."
+    "check:versions": "node scripts/check-versions.mjs",
+    "build": "node scripts/gen-fixtures.mjs --check && node scripts/check-versions.mjs && node scripts/typecheck.mjs && node scripts/check-adapter.mjs && claude plugin validate .",
+    "test": "node scripts/gen-fixtures.mjs --check && node scripts/check-versions.mjs && claude plugin test ."
   },
   "devDependencies": {
     "typescript": "7.1.2"

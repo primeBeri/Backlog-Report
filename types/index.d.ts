@@ -29,7 +29,8 @@ export type BacklogReportTaskView = {
 export type BacklogReportView =
   | { kind: 'loading' }
   | { kind: 'empty'; message: string }
-  | { kind: 'task'; vm: BacklogReportTaskView }
+  /** isLate: a later read timed out, so this is the last good view (TASK-60). */
+  | { kind: 'task'; vm: BacklogReportTaskView; isLate?: true }
   | { kind: 'error'; code: 'cli-missing' | 'no-project' | 'failed' | 'timeout' | 'watch-failed' | 'schema' | 'bad-json' | 'unsupported'; message: string }
 
 export type BacklogReportPinned = string | null
