@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-20T19:38:28Z'
+updated_date: '2026-12-28T02:10:09Z'
 id: decision-8
 title: >-
   Send multi-line edits to the CLI through node when its Windows cmd shim
@@ -16,7 +16,7 @@ The collapse edit (TASK-21) carries line ends: the kept notes keep their hand-wr
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-Keep running `backlog` as before. Only when the engine refuses a call with that cmd.exe line-end error: find the shim with `where.exe backlog`, take `<its folder>\node_modules\backlog.md\cli.js` (the file the npm shim itself runs), check that `node <cli.js> --version` answers exactly as `backlog --version`, and send the same argument array as `node <cli.js> ...`. The lookup runs once per module load. If any step fails, the original refusal is reported and nothing is written.
+Keep running `backlog` as before. Only when the engine refuses a call with that cmd.exe line-end error: find the shim with `where.exe $PATH:backlog` (PATH only, and never a shim that sits directly in the project folder: TASK-67, decision-15), take `<its folder>\node_modules\backlog.md\cli.js` (the file the npm shim itself runs), check that `node <cli.js> --version` answers exactly as `backlog --version`, and send the same argument array as `node <cli.js> ...`. The lookup runs once per module load. If any step fails, the original refusal is reported and nothing is written.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

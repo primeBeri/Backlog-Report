@@ -96,6 +96,7 @@ const clientFor = ($: $): BacklogClient =>
         findDirectCli(
           argv => $.process.run(argv),
           path => $.fs.read(path) as Promise<string>,
+          () => $.session.cwd(),
         ),
       ))(),
     queue: writes,

@@ -260,10 +260,12 @@ export type FakeBacklog = {
   missing: boolean
   /**
    * When true, `backlog` is an npm .cmd shim as on Windows: an argument with a
-   * line end is refused before it starts, `where.exe backlog` finds the shim,
+   * line end is refused before it starts, `where.exe $PATH:backlog` finds the shim,
    * and `node <SHIM_CLI> ...` runs the CLI itself.
    */
   cmdShim: boolean
+  /** The PATH folders with a backlog.cmd, in order, when `cmdShim` is on; only SHIM_DIR holds the CLI (TASK-67). */
+  shimDirs: string[]
   /** The timeout each run asked for, in call order (undefined for the engine's default). */
   timeouts: (number | undefined)[]
   /** Holds every run matching `match` until the returned release is called (a slow CLI). */
@@ -368,6 +370,7 @@ export const createFakeBacklog =
       watch: new FakeWatch(),
       missing: false,
       cmdShim: false,
+      shimDirs: [SHIM_DIR],
       timeouts: [],
       hold: match => {
         let release = () => {}
@@ -405,7 +408,7 @@ export const createFakeBacklog =
         if (argv[0] === 'backlog' && !fake.missing && hangs.some(match => matches(match, argv.slice(1)))) throw timedOut(argv, timeoutMs ?? 30_000)
         let reply: CliReply
         if (fake.cmdShim && !fake.missing) {
-          if (argv[0] === 'where.exe' && argv[1] === 'backlog') return ok(`${SHIM_DIR}\\backlog\r\n${SHIM_DIR}\\backlog.cmd\r\n`)
+          if (argv[0] === 'where.exe' && argv[1] === '$PATH:backlog') return ok(fake.shimDirs.map(dir => `${dir}\\backlog\r\n${dir}\\backlog.cmd\r\n`).join(''))
           if (argv[0] === 'node' && argv[1] === SHIM_CLI) {
             reply = warned(answer(asBacklog(argv)))
             if (reply.exitCode !== 0) rejected.add(call)

@@ -10,6 +10,10 @@
 // relative to the shim or absolute), and a Volta shim, which names none, is
 // looked up in Volta's package image beside its bin folder. Every candidate is
 // still checked against `backlog --version`.
+//
+// TASK-67: only an install found through PATH counts. `where.exe backlog`
+// looks in the folder it runs in before PATH (seen on Windows 11), so PATH is
+// named, and a shim that sits directly in the project folder is passed over.
 import type { RunCli } from './backlog-client.ts'
 
 /** The engine's refusal of a line end bound for cmd.exe. */
@@ -56,12 +60,18 @@ export const cliPathsInShim = (text: string, folder: string): string[] => {
  * `['node', '<cli.js>']` for the CLI behind the backlog .cmd shim, or undefined
  * when there is no such shim or no candidate answers `--version` as backlog
  * does. The npm layout is tried first; only then is the shim's text read.
+ * `projectFolder` gives the folder whose own shim does not count (TASK-67);
+ * when it cannot, nothing is looked up.
  */
-export const findDirectCli = async (run: RunCli, readText?: ReadText): Promise<string[] | undefined> => {
+export const findDirectCli = async (run: RunCli, readText?: ReadText, projectFolder?: () => Promise<string>): Promise<string[] | undefined> => {
   try {
-    const where = await run(['where.exe', 'backlog'])
+    const where = await run(['where.exe', '$PATH:backlog'])
     if (where.exitCode !== 0) return undefined
-    const shim = where.stdout.split(/\r?\n/).map(line => line.trim()).find(line => /\.cmd$/i.test(line))
+    const project = projectFolder ? foldPath(await projectFolder()).toLowerCase() : undefined
+    const shim = where.stdout
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .find(line => /\.cmd$/i.test(line) && foldPath(parentOf(line)).toLowerCase() !== project)
     if (!shim) return undefined
     const folder = parentOf(shim)
     const expected = await run(['backlog', '--version'])

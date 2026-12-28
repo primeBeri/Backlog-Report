@@ -3,7 +3,7 @@ import { expect } from 'claude-code/testing'
 import { logDigest, planCollapse as planCollapseFor, splitNotes, statusMoves } from '../hooks/lib/collapse.ts'
 import { allLogEntries } from '../hooks/lib/parse-log.ts'
 import { json, liveTaskJson, ok, recorded, SHIM_CLI, withSchema } from './support/fake-backlog.ts'
-import { endSession, passCollapseWait, paneTarget, startSession, textsOf, world } from './support/session.ts'
+import { endSession, passCollapseWait, paneTarget, startSession, textsOf, world, PROJECT_DIR } from './support/session.ts'
 import { forEachCli } from './support/session.ts'
 import { cliProfileOf } from './support/fake-backlog.ts'
 
@@ -268,6 +268,21 @@ test('TASK-21 AC 1, AC 3: on Windows, where backlog is an npm .cmd shim that ref
   expect(fake.calls.filter(argv => argv[0] === 'node' && argv[2] === 'task')).toEqual([['node', SHIM_CLI, ...COLLAPSE_EDIT.slice(1)]])
   expect(liveTask(fake).implementationNotes).toBe(KEPT)
   expect(liveTask(fake).finalSummary).toBe(`${SUMMARY}\n\n${DIGEST}`)
+})
+
+test('TASK-67: the collapse passes over a shim that sits directly in the session folder', async ($, on) => {
+  const { fake, seen } = world(on)
+  fake.cmdShim = true
+  fake.shimDirs = [PROJECT_DIR, ...fake.shimDirs]
+  await startSession($)
+  finishBack1(fake)
+
+  await $.command.run({ command: 'report', args: '' } as never)
+  await passCollapseWait(seen)
+  await endSession($)
+
+  expect(new Set(fake.calls.filter(argv => argv[0] === 'node').map(argv => argv[1]))).toEqual(new Set([SHIM_CLI]))
+  expect(liveTask(fake).implementationNotes).toBe(KEPT)
 })
 
 })

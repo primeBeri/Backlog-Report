@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-26T10:33:25Z'
+updated_date: '2026-12-28T02:10:09Z'
 id: decision-15
 title: >-
   Find cli.js from the .cmd shim's text when the npm layout does not answer, and
@@ -20,6 +20,7 @@ decision-8 sends multi-line edits through `node <cli.js>` when the engine refuse
 - If it does not answer, the backlog `.cmd` shim's text is read (`$.fs.read`; the shim, never a task file). Every quoted path to a `.js`, `.cjs` or `.mjs` file under a `backlog.md` folder is a candidate, with `%~dp0` and `%dp0%` replaced by the shim folder and `..` folded. A shim that names no such path but runs Volta gives `<shim folder>\..\tools\image\packages\backlog.md\node_modules\backlog.md\cli.js`.
 - A candidate is used only if `node <candidate> --version` answers exactly as `backlog --version`, as before.
 - A found CLI is kept for the module's life; a failed lookup is not kept, so the next refusal looks again. Callers at the same moment share one lookup.
+- Only an install found through PATH counts (added by TASK-67, 2026-12-28). The lookup runs `where.exe $PATH:backlog`, because `where.exe backlog` looks in the folder it runs in before PATH (seen on Windows 11). A shim that sits directly in the session folder is passed over, even with that folder on PATH, and the next one on PATH is used. If the session folder is not known, nothing is looked up. An install inside the project whose own folder is on PATH, such as `node_modules\.bin`, still counts.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

@@ -122,7 +122,7 @@ test('TASK-41 AC 1: when the npm layout does not match, the cli.js path is read 
   expect(found).toEqual(['node', PNPM_CLI])
   expect(read).toEqual([`${PNPM_DIR}\\backlog.cmd`])
   expect(calls).toEqual([
-    ['where.exe', 'backlog'],
+    ['where.exe', '$PATH:backlog'],
     ['backlog', '--version'],
     ['node', `${PNPM_DIR}\\node_modules\\backlog.md\\cli.js`, '--version'],
     ['node', PNPM_CLI, '--version'],
