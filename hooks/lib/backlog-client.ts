@@ -14,8 +14,14 @@ export type CliRun = { exitCode: number; stdout: string; stderr: string }
 export type RunInit = { timeoutMs?: number }
 export type RunCli = (argv: readonly string[], init?: RunInit) => Promise<CliRun>
 
-/** How long a read may take before the pane says the CLI did not answer (TASK-29). Edits keep the engine's 30 s. */
-export const READ_TIMEOUT_MS = 10_000
+/**
+ * How long a read may take before the pane says the CLI did not answer
+ * (TASK-29). backlog.md 2.x may first run `git fetch origin`, which it gives
+ * 10 s: with an origin that hangs, `task list` answers after about 10.3 s
+ * (2.0.6 and 2.1.1 on Windows). A shorter limit stops every such read just
+ * before its answer, Retry included (TASK-60). Edits keep the engine's 30 s.
+ */
+export const READ_TIMEOUT_MS = 20_000
 
 export type BacklogClient = {
   /** `backlog --version`: its stdout. */
@@ -57,12 +63,15 @@ export type ClientOptions = {
  */
 export const UPGRADE_NOTICE = /^(Upgraded Backlog 1\.x data\b|Updated Backlog instructions\b)/
 
-/** The upgrade notices in a stderr text, and the text without them. */
+/** What 2.x writes when its `git fetch origin` fails or takes too long: it says nothing about the call itself (TASK-60). */
+const REMOTE_REFS = /^Failed to refresh remote refs\b/
+
+/** The upgrade notices in a stderr text, and the text without them and the remote-refs line. */
 export const splitNotices = (stderr: string): { notices: string[]; rest: string } => {
   const lines = stderr.replace(/\r\n?/g, '\n').split('\n')
   const notices = lines.map(line => line.trim()).filter(line => UPGRADE_NOTICE.test(line))
 
-  return { notices, rest: lines.filter(line => !UPGRADE_NOTICE.test(line.trim())).join('\n') }
+  return { notices, rest: lines.filter(line => !UPGRADE_NOTICE.test(line.trim()) && !REMOTE_REFS.test(line.trim())).join('\n') }
 }
 
 /** backlog.md 2.0's refusal while another process edits the same task (B4): nothing was applied. */

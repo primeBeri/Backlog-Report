@@ -13,10 +13,15 @@ export type PaneErrorCode = CliErrorCode | 'watch-failed' | 'schema' | 'bad-json
 export type PaneState =
   | { kind: 'loading' }
   | { kind: 'empty'; message: string }
-  | { kind: 'task'; vm: TaskView }
+  /** `isLate`: a later read timed out, so this is the last good view and may be out of date (TASK-60). */
+  | { kind: 'task'; vm: TaskView; isLate?: true }
   | { kind: 'error'; code: PaneErrorCode; message: string }
 
 export const LOADING: PaneState = { kind: 'loading' }
+
+/** TASK-60: a read that timed out says nothing about the task on show, so that view stays, marked late. */
+export const keepShown = (shown: PaneState, next: PaneState): PaneState =>
+  next.kind === 'error' && next.code === 'timeout' && shown.kind === 'task' ? { ...shown, isLate: true } : next
 
 /**
  * A refresh's pane state, the task list it read (null when there was none to

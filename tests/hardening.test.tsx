@@ -87,16 +87,16 @@ test('TASK-29 AC 4: session.start does not wait for the first refresh', async ($
   await endSession($)
 })
 
-test('TASK-29 AC 4: a read the CLI does not answer within 10 s shows "backlog did not answer" with Retry, and Retry asks again', async ($, on) => {
+test('TASK-29 AC 4: a read the CLI does not answer within 20 s shows "backlog did not answer" with Retry, and Retry asks again', async ($, on) => {
   const { fake, seen } = world(on)
   fake.hang('task list --json')
   await startSession($)
 
-  expect(fake.timeouts[fake.calls.findIndex(argv => argv.join(' ') === 'backlog task list --json')]).toBe(10_000)
+  expect(fake.timeouts[fake.calls.findIndex(argv => argv.join(' ') === 'backlog task list --json')]).toBe(20_000)
   const ui = await $.ui.mount(paneTarget('desktop'))
   const texts = await textsOf(ui)
   expect(texts[0]).toBe('backlog did not answer')
-  expect(texts).toContain('backlog task list --json did not answer within 10 seconds.')
+  expect(texts).toContain('backlog task list --json did not answer within 20 seconds.')
   expect(fake.watch.starts).toBe(0)
   const asked = fake.calls.length
   await ui.press({ key: 'retry' })

@@ -80,7 +80,7 @@ test('backlog client: any other failure to run is reported as failed with its te
   expect(got.ok === false && got.error).toEqual({ code: 'failed', message: '$.process.run(backlog) failed: EPERM: operation not permitted' })
 })
 
-test('TASK-29 AC 4: reads ask for a 10 s timeout, and a read the engine kills at it is reported as timeout', async () => {
+test('TASK-29 AC 4: reads ask for a 20 s timeout, and a read the engine kills at it is reported as timeout', async () => {
   const inits: unknown[] = []
   const client = createBacklogClient(async (argv, init) => {
     inits.push(init)
@@ -88,9 +88,9 @@ test('TASK-29 AC 4: reads ask for a 10 s timeout, and a read the engine kills at
   })
 
   const got = await client.listTasks()
-  expect(got.ok === false && got.error).toEqual({ code: 'timeout', message: 'backlog task list --json did not answer within 10 seconds.' })
+  expect(got.ok === false && got.error).toEqual({ code: 'timeout', message: 'backlog task list --json did not answer within 20 seconds.' })
   await client.getTask('BACK-1')
   await client.edit(['task', 'edit', 'BACK-1', '--append-notes', 'x'])
-  // Reads take 10 s; an edit keeps the engine's default, so a slow write is never cut off part way.
-  expect(inits).toEqual([{ timeoutMs: 10_000 }, { timeoutMs: 10_000 }, undefined])
+  // Reads take 20 s (TASK-60); an edit keeps the engine's default, so a slow write is never cut off part way.
+  expect(inits).toEqual([{ timeoutMs: 20_000 }, { timeoutMs: 20_000 }, undefined])
 })

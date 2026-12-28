@@ -51,6 +51,18 @@ It runs alongside [backlog-pane](https://github.com/ezmg/backlog-pane): its comm
   **Commit your Backlog.md projects before you first run backlog.md 2.x in them.** Its first command in a 1.x project, any `backlog` command, upgrades that project's files in place. When the mod's own call is the one that upgrades, a toast quotes backlog.md's notice and asks you to review the change with `git status`.
 - A Backlog.md project (`backlog init`) in the folder where you run Claude Code.
 
+### Reads can contact your git remote (backlog.md 2.x)
+
+The mod makes no network requests of its own, but backlog.md 2.x can run `git fetch origin` when it reads tasks, so that it can show tasks from other branches. If the remote does not answer, for example because a VPN has dropped, backlog.md gives up after 10 seconds and answers from what it fetched last. The mod waits up to 20 seconds; after that it keeps showing the task it last read and says that it may be out of date.
+
+To stop backlog.md contacting the remote, run this in the project:
+
+```sh
+backlog config set remoteOperations false
+```
+
+This changes `backlog/config.yml`, which is normally committed, so it applies to everyone who works on the project.
+
 ## Install
 
 At the prompt of a Claude Code terminal session:

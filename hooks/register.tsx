@@ -18,8 +18,8 @@ import { needsYouChange, type NeedsYouChange } from './lib/needs-you.ts'
 import { statusChange, type StatusChange } from './lib/status-line.ts'
 import { REPORT_STATES } from './lib/parse-log.ts'
 import { PROMPT_SECTION_ID, PROMPT_SECTION_TEXT } from './lib/prompt-guide.ts'
-import { LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane-state.ts'
-import { buildPaneTree, type PaneNode } from './lib/pane-tree.ts'
+import { keepShown, LOADING, refreshPane, TASK_NOT_FOUND, type PaneState } from './lib/pane-state.ts'
+import { buildPaneTree, LATE_LINE, type PaneNode } from './lib/pane-tree.ts'
 import { toViewModel } from './lib/view-model.ts'
 import { DEFAULT_IN_PROGRESS } from './lib/select-active-task.ts'
 import { createDebounce, FILE_CHECK_MS, FILE_CHECK_WINDOW_MS, REREAD_AFTER_FILE_CHANGE_MS, REREAD_AFTER_WATCH_MS, stampChanged, type FileStamp } from './lib/reread.ts'
@@ -81,7 +81,7 @@ const reportedAtom = atom({ plugin: 'backlog-report', key: 'reported' } as const
 const elsewhereAtom = atom({ plugin: 'backlog-report', key: 'elsewhere' } as const, [] as Elsewhere[])
 const toastedAtom = atom({ plugin: 'backlog-report', key: 'toasted' } as const, [] as string[])
 // Change the tag when PaneState changes shape: a reload keeps what the old code stored.
-const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-8' })
+const viewAtom = atom({ plugin: 'backlog-report', key: 'view' } as const, LOADING, { shape: 'view-9' })
 
 /** The CLI without its cmd.exe shim, looked up on a refusal (decision-8) and kept once found; a failed lookup is not kept (TASK-41). */
 let directCli: (() => Promise<string[] | undefined>) | undefined
@@ -212,13 +212,14 @@ const summary = (state: PaneState, asked: Asked): string => {
   let before = ''
   if (asked.kind === 'missing') before = `No task ${asked.asked} was found. `
   if (asked.kind === 'unread') before = `backlog could not read ${asked.asked}: ${asked.message.trim()} `
-  if (asked.kind === 'found' && ref && header) {
+  // A late view (TASK-60) says nothing about which task comes first.
+  if (asked.kind === 'found' && ref && header && state.kind === 'task' && !state.isLate) {
     const want = asked.ref
     const isShown = ref.id.toLowerCase() === want.id.toLowerCase() && (want.project === undefined || ref.project?.toLowerCase() === want.project.toLowerCase())
     if (!isShown)
       before = `${label(want)} (${asked.status}) is pinned, but ${header.project ? `${header.project.name} · ` : ''}${header.id} is ${header.status} and comes first: the pane shows the pinned task while it is ${inProgress} or no task is. `
   }
-  if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.`
+  if (shown) return `${before}Task Report: ${shown}${state.kind === 'task' && state.vm.progress ? ` (${state.vm.progress.label} AC)` : ''}.${state.kind === 'task' && state.isLate ? ` ${LATE_LINE}` : ''}`
 
   return `${before}Task Report: ${state.kind === 'empty' || state.kind === 'error' ? state.message : 'loading.'}`
 }
@@ -381,16 +382,18 @@ async function rebuild($: $, mine: number, list?: unknown): Promise<PaneState> {
   const lastActive = await read($, lastActiveAtom)
   const lastActiveNewer = (await read($, lastActiveAtAtom)) > (await read($, pinnedAtAtom))
   const found = await detect($)
-  const { state, tasks, file, list: used } = found.ok
+  const { state: answered, tasks, file, list: used } = found.ok
     ? await refreshPane({ client: clientFor($), pinned, inProgress, lastActive, lastActiveNewer, cli: found.cli, ...(list === undefined ? {} : { list }) })
     : { state: found.state, tasks: null, file: undefined, list: undefined }
+  const state = keepShown(await read($, viewAtom), answered)
+  const isLate = state.kind === 'task' && state.isLate === true
   // TASK-50: other reported tasks still In Progress that need the user (no read unless there are any).
-  const candidates = found.ok && tasks ? elsewhereCandidates(await read($, reportedAtom), tasks, shownRef(state), inProgress) : []
+  const candidates = found.ok && tasks && !isLate ? elsewhereCandidates(await read($, reportedAtom), tasks, shownRef(state), inProgress) : []
   const elsewhere = found.ok && candidates.length > 0 ? await readElsewhere({ client: clientFor($), candidates, cli: found.cli, inProgress }) : []
   if (mine === generation) {
     if (used !== undefined) lastList = used
     // TASK-40: a new shown file starts its checks from the next stat.
-    if (file !== shownFile) {
+    if (file !== shownFile && !isLate) {
       shownFile = file
       fileStamp = undefined
     }
@@ -414,7 +417,7 @@ async function rebuild($: $, mine: number, list?: unknown): Promise<PaneState> {
     ensureTicking($)
     keepCheckingFile($, await $.clock.now())
     await update($, viewAtom, (): PaneState => state)
-    await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
+    if (!isLate) await update($, elsewhereAtom, (): Elsewhere[] => elsewhere)
     await announce($, state)
     for (const item of elsewhere) if (await toastOnce($, item.key)) toast($, elsewhereToast(item))
     // TASK-21: a task seen In Progress this session moved off it; the CLI says whether it is final.
@@ -660,7 +663,8 @@ async function resolve($: $, typed: string): Promise<Asked> {
 async function retry($: $): Promise<void> {
   // The CLI may have been installed or changed since: ask its version again.
   detected = undefined
-  await update($, viewAtom, (): PaneState => LOADING)
+  // A late view keeps its task while the CLI is asked again (TASK-60).
+  await update($, viewAtom, (shown): PaneState => (shown.kind === 'task' ? shown : LOADING))
   const state = await refresh($)
   if (shouldWatch(state)) startWatching($)
 }
